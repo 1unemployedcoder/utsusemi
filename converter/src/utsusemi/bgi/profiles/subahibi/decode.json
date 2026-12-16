@@ -1,0 +1,21 @@
+{
+ "format": "utsusemi-decode/1",
+ "copies": {
+  "jp": {
+   "counts": {
+    "cbg2": 5105,
+    "cbg1": 47,
+    "bf_movie_frames": 15
+   },
+   "sha256": "6fd3ba131474be655a650a3dd09b1fa076368203f1341f0eca2b3130ac24a638"
+  },
+  "en": {
+   "counts": {
+    "cbg2": 4817,
+    "cbg1": 47,
+    "bf_movie_frames": 8
+   },
+   "sha256": "4e05ae8bfaf7bf70ce3b8427ab23f9b7245d7ff50d9f1936abd09bee68bcaecc"
+  }
+ }
+}

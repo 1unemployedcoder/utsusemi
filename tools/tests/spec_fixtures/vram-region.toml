@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation: an allocation that names no region
+spec = "spec/vram.toml"
+check = "vram-region"
+[[replace]]
+old = 'region = "R1"'
+new = 'region = "R9"'

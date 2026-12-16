@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+#
+# The public release (tools/publish.py, `tools/publish.sh export`): what of this repository's files the published
+# repository leaves out, each with its reason. The export writes one new git repository with one commit (the owner's
+# decisions of 2026-11-30 «Новый корень» and 2026-12-13 «Публиковать свежую историю»: the full history stays on the
+# owner's Mac) and audits it before that commit: G-DATA-2 keyed and by its forms, a secrets scan, the provenance rules,
+# every file's licence, and the owner's personal data. A path is a glob over the repository's paths (`*` within a
+# folder, `**` across folders).
+
+[[exclude]]
+path = "PLAN.md"
+reason = "the owner's Russian plan with his decisions and dates: the owner's decision of 2026-12-17, PLAN.md «Не включать (Рекомендую)»"
+
+[[exclude]]
+path = ".claude/**"
+reason = "a coding agent's local settings and worktrees of this checkout, never a file of the product"
+
+[[exclude]]
+path = "**/names.key"
+reason = "a names key (G-DATA-2) lives only on the owner's Mac; the lint fixtures' synthetic keys are kept (tools/lint_fixtures/)"
+keep = ["tools/lint_fixtures/**"]
+
+# Not excluded, each a file of the product the release needs: AGENTS.md and CLAUDE.md (how an agent works here; the
+# owner's goal, PLAN.md 2026-11-28: the engine easy to work on with agents), docs/design (the design the code is written
+# from, its decision records and analysis notes: facts, our words), bench/ and bench/results (Stage 0's measured
+# hardware results, which the design cites as [r:]), tools/patches/openbgi (GPL-2.0-only, the reference player's
+# patches: a development tool, never linked or shipped with the engine or the converter), third-party-licenses (the
+# notices the EBOOT and the font pack carry), the game profile (identifiers, hashes, offsets and coordinates only;
+# names.json keyed). Data the owner keeps outside the repository (the copies, DATA_OUT, the decision records of
+# psp3000-data/out) is never a file of this repository, so no entry needs to name it: the audit fails if any appears.

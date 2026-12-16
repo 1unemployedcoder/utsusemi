@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+#
+# Licence and copyright of the tracked files that cannot carry a comment header (G-SPDX-1):
+# measured result files, data tables, lock and version files, and the owner's files that only
+# the owner edits. Every other file carries its own SPDX and copyright lines. The third-party
+# notices in third-party-licenses/ keep their original names, which REUSE does not cover.
+
+version = 1
+
+[[annotations]]
+path = ["PLAN.md", "CLAUDE.md", "AUTHORS"]
+SPDX-FileCopyrightText = "2026 The Utsusemi Authors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["bench/results/**"]
+SPDX-FileCopyrightText = "2026 The Utsusemi Authors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["converter/src/utsusemi/bgi/profiles/**/*.json"]
+SPDX-FileCopyrightText = "2026 The Utsusemi Authors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["converter/src/utsusemi/cli/review_strings.json"]
+SPDX-FileCopyrightText = "2026 The Utsusemi Authors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["spec/schemas/**/*.json"]
+SPDX-FileCopyrightText = "2026 The Utsusemi Authors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["converter/uv.lock", "converter/.python-version"]
+SPDX-FileCopyrightText = "2026 The Utsusemi Authors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["tools/lint_fixtures/**"]
+SPDX-FileCopyrightText = "2026 The Utsusemi Authors"
+SPDX-License-Identifier = "MIT"

@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation: a field off its natural alignment (sizes still sum)
+spec = "spec/formats.toml"
+check = "struct-align"
+[[replace]]
+old = '''
+  { name = "src", type = "u32", doc = "BGI token offset of the source command" },
+  { name = "kind", type = "u8",'''
+new = '  { name = "kind", type = "u8",'
+[[replace]]
+old = '''
+  { name = "pad", type = "u8[3]" },
+]
+
+[key.asset]'''
+new = '''
+  { name = "src", type = "u32", doc = "BGI token offset of the source command" },
+  { name = "pad", type = "u8[3]" },
+]
+
+[key.asset]'''

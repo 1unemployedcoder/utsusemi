@@ -1,0 +1,507 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# Binary formats shared by the converter (writer) and the runtime (reader).
+# Generated code (tooling wave, tools/codegen.py): engine/src/gen/us_formats.h (packed structs
+# with _Static_assert on size and offsets, little-endian readers), converter/.../gen/formats.py
+# (struct.Struct packers/unpackers), docs/generated/formats.md.
+# All integers little-endian; `pad` fields are zero and checked; sizes in bytes.
+# Every struct has a `size`; the generator asserts sum(fields) == size and natural alignment.
+#
+# Identity rules (ADR-0017, ADR-0090): nothing that outlives one build (saves, the seen
+# registry, the backlog) stores an id this file assigns per build (asset id, unit index, file
+# index, page id, curve index). It stores keys: site keys, asset keys, curve keys.
+
+[meta]
+format = "utsusemi-formats/1"
+sector = 2048          # asset data alignment inside a pack file (ADR-0056)
+block = 65536          # RAM cache block (ADR-0057)
+tile_8888 = { block_px = 128, gutter_px = 1, payload_px = 126 }   # one 8888 tile per block, 1-px duplicated border
+tile_t8   = { block_px = 256, gutter_px = 1, payload_px = 254 }   # one T8 tile per block
+page_t4   = { width_px = 512, height_px = 256 }   # one T4 glyph atlas page per block (4 bits a texel), no gutter: glyphs are drawn 1:1 with a one-texel gap between bitmaps (ruling LR-2)
+fat32_max_file = 4294967295
+
+# ------------------------------------------------------------------------------------------
+# Keys
+# ------------------------------------------------------------------------------------------
+pcm_rate_hz = 44100  # the one sample rate of all PCM in the package
+bg_tiles_x = 4  # derived: 8888 tiles across a canvas-size background ([[derive]])
+bg_tiles_y = 3  # derived: 8888 tiles down a canvas-size background ([[derive]])
+[key.site]                           # an op's stable identity (ADR-0017)
+size = 24
+fields = [
+  { name = "file", type = "u64", doc = "FNV-1a 64 of the source scenario file name (ASCII, lower case)" },
+  { name = "revision", type = "u8[8]", doc = "SHA-256 prefix of the decoded JP scenario file" },
+  { name = "src", type = "u32", doc = "BGI token offset of the source command" },
+  { name = "kind", type = "u8", doc = "op kind class: 1 MSG or BACKLOG_ADD (a backlog line a load finds again as a message's: ruling LR-53), 2 CHOICE, 3 MENU, 4 WAIT, 5 WAIT_CLICK, 6 SAVE_INFO, 7 CALL (a return point of a save's call stack: the op after the CALL this key names, ruling LR-35); at most one per (file, src) (INV-SCR-5)" },
+  { name = "pad", type = "u8[3]" },
+]
+
+[key.asset]                          # an asset's stable identity (ADR-0090)
+size = 8
+fields = [
+  { name = "key", type = "u64", doc = "FNV-1a 64 of the asset's identity string: source assets 'src:<archive>/<entry>:<SHA-256 of the decoded content, its first 16 [s:formats:key.asset.source_hash_hex=16] hex digits>'; derived assets '<kind>:<parameters>:<source keys>' (e.g. 'half:<halvings>:<key>', 'crop:<x>,<y>,<w>,<h>,<halvings>:<key>', 'bake-mask:<x>,<y>:<picture key>,<mask key>', 'diffuse:<seed>,<strength>,<placement>:<key>', 'clip-r::<key>', 'audio::<movie key>', 'mask::<key>', 'flipbook:<n>,<interval>:<key>')" },
+]
+source_hash_hex = 16  # hex digits of the decoded content's SHA-256 in a source asset's identity string
+class_bits = 5  # the asset id's class field (runtime ids, assigned per package)
+index_bits = 27  # the asset id's dense index per class
+
+[key.curve]
+size = 8
+fields = [
+  { name = "key", type = "u64", doc = "FNV-1a 64 of the curve's source identity (e.g. 'bgi:progress:4'); the 257 [s:formats:key.curve.samples=257] samples are data, the key names them" },
+]
+
+# ------------------------------------------------------------------------------------------
+# Pack files: one per asset class (+ parts when a class exceeds part_max_bytes), ADR-0025, ADR-0056
+# ------------------------------------------------------------------------------------------
+samples = 257  # u16 samples per curve table
+# Asset ids are dense per class, in the order of the assets' keys ([key.asset]), with three exceptions (rulings LR-4,
+# LR-35): the script class's asset 0 is its directory ([script.header] and the tables after it), its unit blocks follow
+# in key order; the font class's asset 0 is the glyph table ([font.glyph]), its atlas pages follow in page order; the
+# movie class's movies come first in key order, their audio streams after them, so a movie's index (the seen registry's
+# bit, [save.system] seen_movie) depends only on the game's movie set, never on its streams' keys (INV-DATA-3); the ui
+# class's asset 0 is the interface layout ([ui.layout]), its pieces' pictures follow at ids 1 to its count in its items'
+# order, the class's other assets after them in key order.
+[pack]
+classes = { script = 1, text = 2, font = 3, ui = 4, bg = 5, cg = 6, obj = 7, fx = 8, voice = 9, se = 10, music = 11, movie = 12 }
+file_name = "{class}{part:02d}.usp"   # e.g. voice00.usp, voice01.usp
+part_max_bytes = 2013265920  # a pack file is split into parts of at most this size: a margin under the offset PPSSPP's file reads cannot pass (2^31: lane SLICE's run, ruling LR-64), itself under FAT32's limit (meta.fat32_max_file)
+
+[pack.header]
+size = 128
+fields = [
+  { name = "magic", type = "u8[4]", value = "USPK" },
+  { name = "version", type = "u16", value = 1 },
+  { name = "class", type = "u8" },
+  { name = "part", type = "u8" },
+  { name = "asset_first", type = "u32", doc = "index (within the class) of the first asset in this part" },
+  { name = "asset_count", type = "u32" },
+  { name = "index_offset", type = "u32", doc = "bytes from file start" },
+  { name = "data_offset", type = "u32", doc = "bytes from file start, multiple of sector" },
+  { name = "package_id", type = "u8[16]", doc = "SHA-256 of the build manifest (its canonical JSON without the id: `psp.manifest`), truncated to the field; equal in every pack of one build. The manifest records each pack's SHA-256 taken with this field and header_crc32 zeroed, so the id hashes no hash of itself (ruling LR-4)" },
+  { name = "index_crc32", type = "u32" },
+  { name = "header_crc32", type = "u32", doc = "CRC32 of the whole 128-byte [s:formats:pack.header.size=128] header with this field set to zero" },
+  { name = "pad", type = "u8[80]" },
+]
+
+[pack.index_entry]
+size = 12
+fields = [
+  { name = "sector", type = "u32", doc = "data offset / sector from data_offset" },
+  { name = "size", type = "u32" },
+  { name = "meta", type = "u32", doc = "class-specific small facts the loader needs before reading: picture = `format | smaller << 4 | stored_scale << 9`, its header's format, how many smaller variants of its chain follow it at the next ids (each half the scale of the one before, ADR-0020: the runtime reaches the level a draw takes without reading the levels above it, render.md section 10) and its header's stored_scale; clip = its size in the clip allocator's granules ([asset.clip] granules); unit = arena bytes / sector. Tile counts live only in the picture header (u8 each)" },
+]
+picture_smaller_shift = 4  # a picture's meta: where its count of smaller variants starts
+picture_smaller_max = 31  # a picture's meta: the most smaller variants it counts (5 bits)
+picture_scale_shift = 9  # a picture's meta: where its stored scale starts (23 bits: native, 8/3 in 16.16, needs 18)
+
+# ------------------------------------------------------------------------------------------
+# Assets
+# ------------------------------------------------------------------------------------------
+[asset.picture]                      # classes bg, cg, obj, fx, ui
+size = 48
+fields = [
+  { name = "w", type = "u16", doc = "pixels at the stored scale" },
+  { name = "h", type = "u16" },
+  { name = "stored_scale", type = "u32", doc = "16.16, relative to canvas scale (the source at canvas.scale_num / canvas.scale_den); at most the inverse of that scale = native source resolution (ADR-0020)" },
+  { name = "crop_x", type = "i16", doc = "offset of the stored rectangle inside the full picture (alpha crop), at the stored scale; the full picture's frame starts at column -c of the lattice anchored at `anchor_x`, `anchor_y`, c the ceiling of the anchor times the stored scale (render.md section 10, Grid), so it is -1 in a rounding corner (ruling LR-2)" },
+  { name = "crop_y", type = "i16" },
+  { name = "full_w", type = "u16" },
+  { name = "full_h", type = "u16" },
+  { name = "format", type = "u8", doc = "0 = 8888 premultiplied, 1 = T8 + 8888 premultiplied palette, 2 = T4 (glyph atlases), 3 = I8 (rule masks)" },
+  { name = "tiles_x", type = "u8", doc = "payload tiles across (payload_px each; a u8 count)" },
+  { name = "tiles_y", type = "u8" },
+  { name = "frames", type = "u8", doc = "one for a still picture, else the frame count of a flipbook/sequence; a hard-light picture holds its two terms, the multiply term first and the screen term second (render.md section 2, ruling LR-2)" },
+  { name = "frame_ms", type = "u16", doc = "a flipbook's pattern interval (ms); a frame sequence's frames fall due by its seq_fps instead" },
+  { name = "seq_style", type = "u8" },
+  { name = "seq_fps", type = "u8", doc = "a frame sequence's rate (frames per second; zero for anything else): its frame k falls due at its BG_SEQ's virtual start plus `floor(k * 1000 / seq_fps)` ms, the original's cumulative whole-ms frame lengths (census `e015f21ba7b8b23e:1214-1223`, from the BF_Movie header's rate, the inventory's fps; ruling W3-R59)" },
+  { name = "palette_offset", type = "u32", doc = "0 or offset of the palette of 256 [s:formats:asset.picture.t8_palette_colours=256] × u32" },
+  { name = "tile_offset", type = "u32", doc = "first tile; tiles follow row-major, each exactly `block` bytes: payload plus a 1-px [s:formats:meta.tile_8888.gutter_px=1] gutter that duplicates the neighbouring tile's (or the picture's own) edge pixels" },
+  { name = "opaque_mask_offset", type = "u32", doc = "bitset over tiles: tile payload fully opaque (opaque-cell culling, render.md §6)" },
+  { name = "src_w", type = "u16", doc = "the picture's frame in source pixels (a crop level's: the whole picture's), every level of a chain the same: the size its ops place it by (a background's centre, a scroll's wrap, the lights' source size; render.md sections 2, 8)" },
+  { name = "src_h", type = "u16" },
+  { name = "anchor_x", type = "i32", doc = "the point its lattice is anchored at (px of the picture at canvas scale; render.md section 10, Grid), every level of a chain the same: stored column x of the frame lies at picture point anchor + (x - c) / stored_scale, so the runtime places it exactly whatever origin a draw gives it. A variant chain's levels follow it at the next ids ([pack.index_entry] meta)" },
+  { name = "anchor_y", type = "i32" },
+]
+t8_palette_colours = 256
+
+[asset.clip]                         # SAS ADPCM (VAG blocks), classes voice, se, and the short music loops played as clips (ruling W4-R7)
+size = 32
+fields = [
+  { name = "rate", type = "u32", doc = "meta.pcm_rate_hz for every clip (voices, ADR-0009; SE resampled to it)" },
+  { name = "blocks", type = "u32", doc = "16-byte [s:formats:asset.clip.adpcm_block_bytes=16] VAG blocks of 28 [s:formats:asset.clip.adpcm_block_samples=28] samples" },
+  { name = "loop_start_block", type = "u32", doc = "0xFFFFFFFF = no loop" },
+  { name = "lead_samples", type = "u16", doc = "silence padded in front so the loop start sits on a block (at most 27 [s:formats:asset.clip.lead_samples_max=27])" },
+  { name = "channels", type = "u8", doc = "mono only; stereo SE are two clips played on two SAS voices" },
+  { name = "pad0", type = "u8" },
+  { name = "duration_us", type = "u32", doc = "its play length in us: the original's sample frames / rate rounded up to a whole us, the length the timeline paces its play by (ir.clock.us), whatever the blocks' samples hold (ruling LR-66)" },
+  { name = "partner", type = "u32", doc = "asset id of the right channel clip, or 0" },
+  { name = "granules", type = "u32", doc = "the clip's size in the clip allocator's granules (audio.md §5: first fit over runtime.audio.params.clip_region_bytes in granules of clip_granule_bytes, ruling W4-R19): its blocks' bytes rounded up to a granule" },
+  { name = "pad", type = "u8[4]" },
+]
+adpcm_block_bytes = 16  # SAS ADPCM (VAG) block
+adpcm_block_samples = 28  # samples per ADPCM block
+lead_samples_max = 27  # derived: the most silence that puts a loop start on a block ([[derive]])
+loop_error_samples_max = 14  # derived: the largest change of a loop length rounded to whole blocks ([[derive]])
+adpcm_bytes_per_s = 25200  # derived: the byte rate of a mono ADPCM clip at meta.pcm_rate_hz ([[derive]])
+
+[asset.stream]                       # MP3 CBR, classes music, se (long), movie audio
+size = 48
+fields = [
+  { name = "rate", type = "u32" },
+  { name = "channels", type = "u8" },
+  { name = "pad0", type = "u8[3]" },
+  { name = "frames", type = "u32", doc = "MP3 frames" },
+  { name = "decoder_delay", type = "u32", doc = "samples: encoder delay + 529 [s:formats:asset.stream.decoder_delay_samples=529] (audio.md §1)" },
+  { name = "total_samples", type = "u32" },
+  { name = "loop_start", type = "u32", doc = "sample, 0xFFFFFFFF = no loop" },
+  { name = "loop_end", type = "u32", doc = "sample (exclusive)" },
+  { name = "index_offset", type = "u32", doc = "frame index: one u32 byte offset from data_offset per 32 [s:formats:asset.stream.index_every_frames=32] frames, then a bitset of the padding bit per frame (CBR frames differ by one byte: LAME has no switch to disable padding)" },
+  { name = "data_offset", type = "u32" },
+  { name = "duration_us", type = "u32", doc = "its play length in us, as [asset.clip] duration_us (a movie's audio stream: the movie's); the decoder ends at total_samples (ruling LR-66)" },
+  { name = "pad", type = "u8[8]" },
+]
+index_every_frames = 32  # the frame index holds one byte offset per this many MP3 frames
+lame_delay_samples = 576  # LAME's encoder delay
+decoder_delay_samples = 529  # the ISO decoder's delay
+
+[asset.movie]                        # class movie
+size = 32
+fields = [
+  { name = "psmf_offset", type = "u32" },
+  { name = "psmf_size", type = "u32" },
+  { name = "audio", type = "u32", doc = "asset id of the MP3 stream" },
+  { name = "frames", type = "u32" },
+  { name = "fps_num", type = "u16", doc = "the source rate (the JP copy's MPEG-1, 25 fps [s1:facts.json#jp.movie_fps=25])" },
+  { name = "fps_den", type = "u16" },
+  { name = "duration_us", type = "u32", doc = "the play length in whole us the session waits on: the timeline's, the source container's duration (`ir.plan.Asset.length_us`, as a sound's; ruling LR-87), not frames / fps" },
+  { name = "crop", type = "u8", doc = "0 crop to 16:9, 1 fit with bars, 2 stretched (owner's choice per movie, ADR-0035; LR-144)" },
+  { name = "pad", type = "u8[7]" },
+]
+
+[asset.track]                        # OBJ_TRACK keyframes (class fx)
+size = 8
+fields = [
+  { name = "count", type = "u16", doc = "at most 256 [s:bytecode:limits.keyframes=256]" },
+  { name = "style", type = "u16", doc = "bit 0 loop: after the last keyframe the track continues at keyframe `loop` (a looping keyframed motion holds its first pass, then one steady period)" },
+  { name = "props", type = "u16", doc = "bytecode flags tween_props: the properties the track drives (render.md §3.2)" },
+  { name = "loop", type = "u16", doc = "with style bit 0: the keyframe the loop restarts at" },
+]
+item = { size = 28, fields = ["time_ms u32", "x px", "y px", "scale u32", "opacity u32", "angle angle i32", "curve u32"] }
+# item `curve`: the curve index (bytecode type `curve`, 0 linear) that eases the segment that reaches this keyframe,
+# from the keyframe before it; the first keyframe's is unused
+
+[asset.menu]                         # MENU definitions (class ui)
+size = 16
+fields = [
+  { name = "buttons", type = "u16" },
+  { name = "pad", type = "u8[14]", doc = "a menu's music is the script's own music ops around its MENU (ruling LR-52)" },
+]
+item = { size = 16, fields = ["label text-id u32", "enable_gflag u16", "x u16", "y u16", "pad u8[6]"] }
+
+[ui.layout]                          # the interface layout (ui.md section 2): the ui class's asset 0, resident from boot
+size = 4
+fields = [
+  { name = "count", type = "u16", doc = "the items after this header, at most ui.layout.pieces_max; item k's picture is the ui class's asset k + 1, an [asset.picture] (8888, one frame, at native scale: drawn 1:1)" },
+  { name = "art", type = "u16", doc = "the menus' art items ([ui.art]) after the pieces' items, at most ui.art.max" },
+]
+item = { size = 16, fields = ["piece u16", "pad u16", "x i16", "y i16", "colour u32", "shadow u32"] }
+# item `piece`: which interface piece (`pieces`), each at most once; x, y: its picture's full frame's top-left on the
+# screen, px; colour, shadow: the colours of the window's text and of its baked shadow over this piece, straight
+# 0xAABBGGRR (the copy's own text colours where its art is drawn: they replace runtime.text.params colours[0] and
+# shadow_colour for the window's page and name plate; ui's own texts keep those). The pieces are the copy's own interface art the converter relaid for the screen (ui.md section 2): a
+# package without them holds a layout of count 0, and the runtime then draws the provisional panels.
+pieces = { adv_frame = 0, nvl_frame = 1 }  # the message window's frame (the ADV window's panel), the thoughts' backdrop (the NVL window's panel)
+pieces_max = 2
+
+[ui.art]                             # an art item of the menus (ui.md section 2): a rectangle of a ui class picture the cache loads when its screen opens, drawn 1:1
+size = 24
+fields = [
+  { name = "role", type = "u8", doc = "what it shows (`roles`); a role's items of one state are one element (the first is drawn)" },
+  { name = "state", type = "u8", doc = "0 as shown, 1 selected (the copy's button under its cursor), 2 on (a choice's of two, a slider's step)" },
+  { name = "asset", type = "u16", doc = "its picture: the ui class's asset (an [asset.picture], 8888, one frame, stored 1:1: at native or canvas scale)" },
+  { name = "x", type = "i16", doc = "where its rectangle's top-left is drawn on the screen, px" },
+  { name = "y", type = "i16" },
+  { name = "sx", type = "u16", doc = "its rectangle in the picture's full frame, px" },
+  { name = "sy", type = "u16" },
+  { name = "w", type = "u16" },
+  { name = "h", type = "u16" },
+  { name = "arg0", type = "u32", doc = "its role's argument: a config widget's setting (`settings`), a speaker button's speaker; else none (zero)" },
+  { name = "arg1", type = "u32", doc = "a config widget's value: a choice button's value; a slider's squares in the low byte and the step between them in the next (px; its item the first square); a speaker button's global flag, whose setting lets it be switched (greyed until then); else none (zero)" },
+]
+roles = { title_bg = 0, title_new_game = 1, title_continue = 2, title_load = 3, title_extra = 4, title_config = 5, title_exit = 6, menu_save = 7, menu_load = 8, menu_quick_save = 9, menu_quick_load = 10, menu_last_choice = 11, menu_backlog = 12, menu_auto = 13, menu_skip = 14, menu_config = 15, menu_hide = 16, menu_title = 17, menu_exit = 18, config_bg = 19, config_choice = 20, config_slider = 21, config_voice = 22, backlog_frame = 23, backlog_knob = 24, save_bg = 25, save_tab = 26, save_slot = 27, save_panel = 28, confirm_yes = 29, confirm_no = 30 }
+max = 160
+settings = { text_speed = 0, auto_wait = 1, window = 2, skip_unread = 3, effects = 4, music = 5, se = 6, voice = 7, voice_stop = 8, skip_after_choice = 9, auto_after_choice = 10, master = 11 }  # ui_config.c's rows (the copy's, display mode left out: ruling LR-285)
+
+# ------------------------------------------------------------------------------------------
+# Script pack (class script): a small resident directory + one block per unit (ADR-0085)
+# The directory is the class's asset 0 (ruling LR-4): the header, then `files` [script.file], `units` [script.unit],
+# `curves` [script.curve] and `characters` [script.character], each section 64-byte
+# [s:formats:unit.block.section_align_bytes=64] aligned, then the auto and speed tables at their offsets.
+# ------------------------------------------------------------------------------------------
+[script.header]                      # resident from boot
+size = 64
+auto_table_entries = 8  # entries of the auto-mode table k(w) (ADR-0031)
+extra_none = 0xFFFFFFFF  # extra_entry when the package names no title extra root
+fields = [
+  { name = "units", type = "u32" },
+  { name = "files", type = "u32" },
+  { name = "curves", type = "u32", doc = "curve tables ([script.curve]), sorted by key: a curve operand names a table by its rank in that order, counted from one; the index below the first table's is the linear curve, which has no table (ruling LR-4)" },
+  { name = "characters", type = "u32", doc = "the per-speaker voice mute table ([script.character]): the copy's speakers in its config's buttons' order (ruling LR-286 (c)); `VOICE_PLAY.character` indexes it, one past it for a voice of no speaker (never muted)" },
+  { name = "seen_bits", type = "u32", doc = "size of the seen bitset: one bit per original command and command-less statement (save.system seen)" },
+  { name = "arena_floor", type = "u32", doc = "bytes the script arena needs: max over all call chains of the resident unit blocks + one prefetch block (computed by the converter)" },
+  { name = "pool_floor_blocks", type = "u32", doc = "cache blocks the converter's working-set check assumed; boot fails below it" },
+  { name = "auto_table_offset", type = "u32", doc = "bytes from the directory's start: k(w) in microseconds per byte, a u32 for each of the 8 [s:formats:script.header.auto_table_entries=8] auto-wait settings (ADR-0031)" },
+  { name = "speed_table_offset", type = "u32", doc = "bytes from the directory's start: `speeds` [script.speed] records, one per text speed: the glyph interval, the glyph fade-in and a page break's form feed, in microseconds (the original's text-display procedure; the typing primitive counts its steps at its polls, analysis note A-15, ruling W3-R46; script.md section 6)" },
+  { name = "skip_frames_per_page", type = "u32", doc = "skip pacing measured on the reference's skip traces (script.md §7)" },
+  { name = "speeds", type = "u32", doc = "records of the speed table: the text speeds `TEXT_SPEED` and the config can set" },
+  { name = "entry", type = "u32", doc = "the unit a new game's session starts at (its index among the [script.unit] records): the new-game root the front end names; a header whose entry is not below `units` is refused at boot (ruling LR-134)" },
+  { name = "extra_entry", type = "u32", doc = "a second new-game root the title offers (its index among the [script.unit] records; 0xFFFFFFFF: none): the game's extra chapter the front end's profile names, a title entry shown once global flag `extra_flag` is set (ruling LR-210); a header whose extra entry is neither none nor below `units` is refused at boot" },
+  { name = "extra_flag", type = "u32", doc = "the global flag whose setting shows the title's extra entry (below limits gflag; any value while `extra_entry` is none)" },
+  { name = "pad", type = "u8[8]" },
+]
+
+[script.file]                        # sorted by name hash
+size = 24
+fields = [
+  { name = "name_hash", type = "u64", doc = "= key.site.file" },
+  { name = "revision", type = "u8[8]" },
+  { name = "unit", type = "u32" },
+  { name = "seen_first", type = "u32", doc = "first seen-bit index of this file's original commands and command-less statements (save.system seen)" },
+]
+
+[script.curve]                       # a curve table (ADR-0019; ir.curves): the key saves store, then the samples
+size = 528
+fields = [
+  { name = "key", type = "u64", doc = "= key.curve" },
+  { name = "samples", type = "u16[257]", doc = "the shape at u = i / (samples - 1) in units of the full scale 0xFFFF, interpolated linearly between samples (ir.curves)" },
+  { name = "pad", type = "u8[6]" },
+]
+
+[script.character]                   # a voice mute table entry: one of the copy's speakers, in its config's buttons' order (ruling LR-286 (c))
+size = 8
+fields = [
+  { name = "key", type = "u64", doc = "FNV-1a 64 of the speaker's identity, which the front end names (`speaker:<k>`, k its button): the config stores a mute by it, never by the index" },
+]
+
+[script.speed]                       # a text speed's typing (script.md section 6)
+size = 12
+fields = [
+  { name = "glyph_us", type = "u32", doc = "the interval between two glyphs' starts" },
+  { name = "fade_us", type = "u32", doc = "a glyph's fade-in" },
+  { name = "form_feed_us", type = "u32", doc = "a page break's form feed" },
+]
+
+[script.unit]                        # resident directory entry, in the order of the blocks' keys (the unit operand indexes it)
+size = 16
+fields = [
+  { name = "file", type = "u32", doc = "index into script.file (this build only)" },
+  { name = "block", type = "u32", doc = "asset id of the unit block" },
+  { name = "block_bytes", type = "u32" },
+  { name = "pad", type = "u8[4]" },
+]
+
+[unit.block]                         # one per unit, loaded on CALL / entry, freed on RET (LIFO)
+size = 36
+fields = [
+  { name = "code_words", type = "u32" },
+  { name = "site_count", type = "u32", doc = "the ops whose kind has a site key ([key.site] kind: the resumable ops, SAVE_INFO, CALL, BACKLOG_ADD; rulings LR-35, LR-53), all ops in oracle builds" },
+  { name = "pages", type = "u32" },
+  { name = "glyphs", type = "u32" },
+  { name = "asset_keys", type = "u32", doc = "keys of every asset the unit references and of every asset a save taken at one of its resumable sites can name, a state its callers or a returned callee started included (system.md section 1; ruling LR-35)" },
+  { name = "pairs", type = "u32", doc = "cross-fade pair table entries (render.md §9)" },
+  { name = "variants", type = "u32", doc = "diffusion variant table entries (render.md §8.1)" },
+  { name = "runs", type = "u32", doc = "name-plate glyph runs ([text.run]; ruling LR-4)" },
+  { name = "seen", type = "u32", doc = "seen rows ([unit.seen]): where the VM reads the seen flags of the unit's original commands and command-less statements (ruling W3-R31)" },
+]
+order = "header, code, sites, seen, pages, glyphs, runs, asset keys, pairs, variants — each 64-byte [s:formats:unit.block.section_align_bytes=64] aligned"
+section_align_bytes = 64  # the alignment of each section of a unit block
+
+[unit.site]                          # sorted by pc: every op whose kind has a site key (an oracle build: every op)
+size = 8
+fields = [
+  { name = "pc", type = "u32", doc = "word offset in the unit" },
+  { name = "src", type = "u32", doc = "BGI token offset; with the file and revision of the unit and the op kind it forms key.site. Distinct within a unit outside oracle builds (INV-SCR-5): the runtime finds a key's op by its src alone; a CALL's site keys the return point after it (kind 7), so a save can be taken at any call depth (ruling LR-35)" },
+]
+
+[unit.seen]                          # sorted by pc, rows of one pc in the order the original reads them (ADR-0075, ruling W3-R31)
+size = 8
+fields = [
+  { name = "pc", type = "u32", doc = "word offset of the op before which the flag is read (`code_words`: the unit's end, read when the VM runs past its last op). Before it runs the op at pc, however it got there (falling through, a jump, a return from a `CALL`, the unit's entry), the VM reads the flags of pc's rows in order (text.md section 7): a jump target's flags are read where the converter put its label, so where rows stand before a label at its pc the converter separates them by a `JUMP` to that label" },
+  { name = "bit", type = "u32", doc = "the rank of the command's or command-less statement's source offset among its file's: its seen bit is the file's `[script.file] seen_first` plus this (by file and source offset, ADR-0075)" },
+]
+
+[unit.asset_key]                     # sorted by key: what the unit references and what its saves can name (unit.block asset_keys)
+size = 16
+fields = [
+  { name = "key", type = "u64" },
+  { name = "asset", type = "u32" },
+  { name = "pad", type = "u8[4]" },
+]
+
+[unit.pair]                          # sorted by (from, to)
+size = 20
+fields = [
+  { name = "from", type = "u32", doc = "asset id of O" },
+  { name = "to", type = "u32", doc = "asset id of N" },
+  { name = "method", type = "u8", doc = "0 GE composite drawing each picture once (identical alpha), 1 GE coverage composite of the difference box, 2 approximation (listed): the old picture over the new one at 1 - t, 3 approximation (listed): the new picture over the old one at t (render.md section 9: the converter gives a pair the GE remedy moves, and a pair whose pictures lie off one lattice (render.md section 10), the order with the smaller error area)" },
+  { name = "pad0", type = "u8" },
+  { name = "box_x0", type = "i16", doc = "difference box in swizzle blocks of the pair's lattice at the larger scale both pictures have (the smaller of their stored scales; render.md section 9): block (i, j) covers lattice columns [i w, (i + 1) w) and rows [j h, (j + 1) h) (`runtime.render.params` crossfade_box_w_px, crossfade_box_h_px), the lattice of both pictures, each anchored where it lies the same way from the origin it is drawn with ([asset.picture] anchor_x); x1, y1 exclusive. Counted from the lattice's anchor, not from a level's crop, so the runtime needs no level of a chain above the one it draws (ruling LR-83)" },
+  { name = "box_y0", type = "i16" },
+  { name = "box_x1", type = "i16" },
+  { name = "box_y1", type = "i16" },
+  { name = "pad", type = "u8[2]" },
+]
+
+[unit.variant]                       # sorted by (asset, step)
+size = 12
+fields = [
+  { name = "asset", type = "u32" },
+  { name = "step", type = "u32" },
+  { name = "variant", type = "u32", doc = "the diffused picture or mask" },
+]
+
+# Text pages live in the unit block (ADR-0034, ADR-0085)
+[text.page]
+size = 16
+fields = [
+  { name = "first_glyph", type = "u32" },
+  { name = "glyphs", type = "u16" },
+  { name = "style", type = "u8", doc = "0 ADV, 1 NVL, 2 backlog-only, 3 choice option" },
+  { name = "speaker", type = "u8", doc = "the name plate: an index into the unit block's runs ([text.run]), or 0xFF for none (ruling LR-4)" },
+  { name = "lang", type = "u8", doc = "0 English, 1 Japanese fallback (ADR-0032)" },
+  { name = "pad", type = "u8[7]", doc = "a page a MSG continues on is its `pages` operand's (ruling LR-17)" },
+]
+
+[text.glyph]
+size = 8
+fields = [
+  { name = "glyph", type = "u16", doc = "index into the font pack's glyph table" },
+  { name = "x", type = "u16", doc = "whole pixels in the window's text area (the GE places sprites on integer pixels; the layout accumulates advances in 1/64 [s:modules:runtime.text.params.advance_subpixels=64] px and rounds each glyph)" },
+  { name = "y", type = "u16", doc = "whole pixels" },
+  { name = "color", type = "u8", doc = "palette index of the window style" },
+  { name = "flags", type = "u8", doc = "bit 0 ruby (no reveal delay); from bit 1 [s:formats:text.glyph.spaces_shift=1] up the spaces typed before this glyph since the previous glyph of its row, at most 127 [s:formats:text.glyph.spaces_max=127], each a typing node that draws nothing (the original types every space inside a line; a space at a wrap makes none: analysis note A-15, ruling W3-R48; script.md section 6)" },
+]
+spaces_shift = 1  # flags: the lowest bit of the spaces typed before the glyph (bit 0 is ruby)
+spaces_max = 127  # the most spaces a glyph record counts: all of the u8 flags' bits from spaces_shift up
+atlas_alpha_levels = 16  # T4 glyph atlases: 4 bits of coverage
+
+[text.run]                           # a name plate's glyphs in the unit block's glyph section (ruling LR-4)
+size = 8
+fields = [
+  { name = "first_glyph", type = "u32", doc = "index of its first [text.glyph] in the unit block" },
+  { name = "glyphs", type = "u16" },
+  { name = "pad", type = "u16" },
+]
+
+[text.ui]                            # the interface text block (ui.md section 2; rulings LR-7 #4, LR-28): the text-class pack's asset 0
+layout = "a block of [unit.block]'s layout holding only pages ([text.page], style 3) and their glyphs ([text.glyph]): no code, sites, seen rows, runs, asset keys, pairs or variants. Page `id` is interface text `id` (engine/src/ui/ui.h us_ui_text_t), its glyph records placed in the area it is drawn in: a label (a button's, a config value's, a notice's, a line's label) on one line of the choice window's text area (runtime.text.params.window.choice), a message in the error screen's message area (runtime.ui.params.error text_w, text_h, lines), a digit as one glyph at the area's left edge, a date's mark (slash, colon, dash) as one glyph centred in a digit's cell (runtime.ui.params.error digit_pitch). From id `characters` + the script directory's character count on, one page per [text.strings] entry in its order: that save string laid out centred in the save screen's panel lines (runtime.ui.params.save line_w, at the small size, at most line_rows lines). A text that names a button has two layouts: `id` with the circle as the confirm button, the id after it with the cross. An id with no text is a page of no glyphs. Our words, English (ADR-0032's fallback is the game's text, not the port's)"
+ids = { new_game = 0, continue = 1, load = 2, hide_window = 3, config = 4, save = 5, quick_save = 6, quick_load = 7, last_choice = 8, backlog = 9, auto = 10, skip = 11, title = 12, text_speed = 13, auto_wait = 14, skip_unread = 15, effects = 16, music = 17, se = 18, voice = 19, on = 20, off = 21, saving = 22, loading = 23, code = 24, site = 25, quit = 26, retry = 28, window = 30, extra = 31, hint_menu = 32, hint_choice = 34, hint_config = 36, hint_backlog = 38, hint_save = 40, exit = 42, ask_overwrite = 43, hint_to_load = 44, yes = 45, no = 46, ask_title = 47, ask_exit = 48, voice_stop = 49, skip_after_choice = 50, auto_after_choice = 51, master = 52, hint_load = 53, hint_to_save = 55, hint_back = 56, hint_page = 58, slash = 59, colon = 60, dash = 61 }
+two_layouts = ["quit", "retry", "hint_menu", "hint_choice", "hint_config", "hint_backlog", "hint_save", "hint_load", "hint_back"]  # the ids whose text names the confirm button (and the cancel one): `id` (circle confirms), `id` + 1 (cross)
+digits = 62  # the 16 hex digits 0-9, a-f, one glyph each: ids digits .. digits + 15
+errors = 78  # error code -(family << 8 | n), family and n below 16: its message at errors + 2 (16 family + n), two layouts (spec/errors.toml)
+characters = 590  # derived: the voice mute table's characters' names, one each in [script.character] order, from here ([[derive]])
+
+[text.strings]                       # the save list's strings (system.md section 1; ruling LR-74): the text-class pack's asset 1
+size = 8
+fields = [
+  { name = "count", type = "u32", doc = "the [text.string] entries after this header, sorted by (file, src), each key once" },
+  { name = "pad", type = "u8[4]" },
+]
+layout = "the header, `count` [text.string] entries, then the strings, each UTF-8 with no terminator. One entry per SAVE_INFO op that sets a scene name or a comment, keyed by the op's site (key.site's file and src: at most one op per (file, src), INV-SCR-5), holding the text that op sets as the package shows its text (English from the translation; a line only the original has, the original's: ADR-0032), its pieces joined by a space; an op whose text is empty has no entry. A save's subtitle is the string of the SAVE_INFO that set the scene name, its detail the comment's with the in-game date and the play time (ui, from play's info keys: a key finds its string after a load whether its op's unit is on the call stack or not)"
+
+[text.string]                        # an entry of the save list's strings ([text.strings])
+size = 24
+fields = [
+  { name = "file", type = "u64", doc = "= key.site.file of the SAVE_INFO op that sets the string" },
+  { name = "src", type = "u32", doc = "= key.site.src of that op" },
+  { name = "offset", type = "u32", doc = "bytes from the asset's start to the string" },
+  { name = "size", type = "u32", doc = "the string's length in bytes" },
+  { name = "pad", type = "u8[4]" },
+]
+
+[font.glyph]                         # the font pack's glyph table (its first asset), in glyph id order: (face, pixel size, code point) sorted
+size = 20
+fields = [
+  { name = "x", type = "u16", doc = "the glyph bitmap's texel position on its atlas page" },
+  { name = "y", type = "u16" },
+  { name = "shadow_x", type = "u16", doc = "the shadow bitmap's (the second glyph set: text.md section 4)" },
+  { name = "shadow_y", type = "u16" },
+  { name = "page", type = "u8", doc = "the atlas page of the glyph bitmap: a T4 picture of the font pack, which holds the glyph table first and then the pages in this field's order (ruling LR-4)" },
+  { name = "w", type = "u8", doc = "bitmap size in texels (zero for a glyph that draws nothing)" },
+  { name = "h", type = "u8" },
+  { name = "dx", type = "i8", doc = "the bitmap's top-left corner from the pen on the baseline, whole pixels, y down" },
+  { name = "dy", type = "i8" },
+  { name = "shadow_page", type = "u8" },
+  { name = "shadow_w", type = "u8" },
+  { name = "shadow_h", type = "u8" },
+  { name = "shadow_dx", type = "i8" },
+  { name = "shadow_dy", type = "i8" },
+  { name = "pad", type = "u8[2]" },
+]
+
+# ------------------------------------------------------------------------------------------
+# Saves (ADR-0050, ADR-0051): DATA.BIN of a game slot and of the SYSTEM slot
+# Each section is written and read by its owning module through the save writer interface
+# (`base` us_serial_*), so `save` itself depends on no subsystem (C-16).
+# ------------------------------------------------------------------------------------------
+[save]
+section_frame = "after its header a record holds each section in a frame: id u32, the FNV-1a 32 of the section's name below (no build changes it); version u16, its owner's layout version; pad u16, zero; bytes u32, the section's length. A load finds each section by its id (INV-DATA-3); a section marked optional below may be absent (a record of a build before it), its owner then reading none"
+
+[save.game]
+max_size = 32768
+sections = [
+  { name = "header", owner = "save", fields = "magic USSV u8[4], version u16, flags u16, crc32 u32 (of the record after this field), size u32, generation u32 (from the system data's counter), play_ms u64" },
+  { name = "position", owner = "vm", fields = "resume key.site; call stack: depth u8 + limits.call_depth × key.site of return points; lflag bits in u32 words (limits.lflag); lwork i32 (limits.lwork); rng u32; modes u32; session_us u64: the VM's virtual time at the save, in us: the session's clock, which a load resumes (script.md section 5: a resumed wait ends where it would have, by the time less its vblank's; the motion manager's tick grid and the rain layer's redraws run on that clock from the session's start, so they keep their phase, ruling W3-R47); flags u8: bit 0 step_presented, set when the resume op's step presents at its virtual start by script.md section 5's presents rule (something drawn since the vblank before that start, a running effect's request, a scroll, the shown particle layer, a rain redraw or a flipbook's pattern falling due; nothing while a screen quake holds presents), which a load restores as the state of the step it resumes in, so the resumed op's first pass (a MSG's first typing poll, a CHOICE's open yields) waits for the next vblank exactly where the uninterrupted run's does (ruling W3-R55 M6; how many resumable starts set it over the planning run: `ir/timeline.json` `clock.resumable_state.presented`)" },
+  { name = "scene", owner = "scene", fields = "background (key.asset, offset, scale in canvas units, tint); limits.objects objects (key.asset, x, y, scale in canvas units, angle, origin, opacity, sort key, blend, flags, flipbook frame, scroll, the mask's key.asset or none: OBJ_MASK); camera; window style, visibility and the button-bar bit (WINDOW_BAR) (not the faded mark of a CHOICE: every session starts unfaded, a loaded one too, script.md section 10); filter, blur, magnify, diffusion step and levels; the pending staged batch; each object's outgoing layer (key.asset, transform in canvas units, opacity, sort key, elapsed ms, duration); every running tween, track, motion and effect fade as (start, end, elapsed ms, duration, key.curve) in canvas units — never curve indices, stored scales or page ids; the original's own threads as of the resume op's virtual start (script.md section 5, rulings W3-R43, W3-R47): the animation queue's messages in order (kind free or start, object, a start's pattern interval in us) and whether its head, a free of a running animation, has had its first pass; each running flipbook (object, the us since the pass that started it, its pattern interval in us); each removal record (object, the us left to its fade's end, zero once it has ended, taken, posted); each running frame sequence (the background's, and the one a background change replaces until its fade ends: the us since its anchor, the us left until it ends or none, ruling W3-R59)" },
+  { name = "text", owner = "text", fields = "nothing but the window state: the page is rebuilt at load from the resume MSG key (the PAGE op preceding it in the unit and every MSG between them are re-revealed), so a re-laid-out page still shows lines 1..n-1 (INV-DATA-3)" },
+  { name = "backlog", owner = "text", fields = "up to 128 [s:modules:runtime.text.params.backlog_entries=128] entries: key.site of the MSG + voice key.asset" },
+  { name = "audio", owner = "audio", fields = "12 [s:bytecode:limits.music_channels=12] music channels (key.asset, volume, running ramp, sample position); looping SE channels (key.asset, volume, block position); the line's voice (key.asset: restarted from its start on load); timer base" },
+  { name = "effects", owner = "fx", fields = "particles and rain parameters and seed (the fields are restarted from their parameters on load, ADR-0050)" },
+  { name = "info", owner = "play", fields = "key.site of the SAVE_INFO ops for scene name and comment; date" },
+]
+
+[save.system]
+max_size = 32768
+sections = [
+  { name = "header", owner = "save", fields = "magic USSS u8[4], version u16, flags u16, crc32 u32 (of the record after this field), size u32 (the record's bytes: a load reads the record by it, whatever length the utility reports), generation u32 (incremented by every save write of any kind; QA/QB and SYSA/SYSB pick the valid record with the higher generation)" },
+  { name = "newest", owner = "save", fields = "slot u8 (the newest game save as save knows it: its place in Continue's scan order, QA, QB, then the manual slots, plus one; zero when none is known), pad u8[3] (zero), generation u32 (its generation; zero with no slot): a game save that completes names itself, the record following at the next safe point; Continue loads the save named when it is valid and of that generation, else reads every game save (ruling LR-56)" },
+  { name = "flags", owner = "vm", fields = "gflag bits in u32 words (limits.gflag), gwork i32 (limits.gwork)" },
+  { name = "seen", owner = "play", fields = "revision_set u8[8] (SHA-256 prefix over all file revisions); seen bitset: one bit per original command and per command-less statement of the base machine (a store, jump, branch or return), by file and source offset, the original's seen flags (ADR-0075, ruling W3-R31; runtime.play.params.seen_bytes); seen_cg bitset (by key.asset); seen_movie bitset" },
+  { name = "slots", owner = "save", optional = true, fields = "the slot index (the save screen's, the owner's decision of 2026-12-12): known u8 (zero: not known, nothing follows: a record whose build had no index, or one written before the index was learnt; one: known), pad u8[3] (zero); when known, per manual slot S01 .. (runtime.save.params.slots) in order: state u8 (save.h us_save_slot_state_t: empty, valid, or unreadable: a save there whose record did not pass), pad u8[3] (zero), generation u32 (a valid slot's; zero otherwise), written: year u16, month u8, day u8, hour u8, minute u8, second u8, pad u8 (the local time this build wrote it at; all zero: unknown, a slot found by a read), info u8[US_SAVE_SLOT_INFO_BYTES] (its writer's: ui's, the scene's and the comment's SAVE_INFO sites, zero for a slot found by a read)" },
+  { name = "config", owner = "ui", fields = "volumes (music, SE, voice, master), text speed, auto wait, skip unread, effects on/off (default on), voice stop, skip and auto after a choice, the message window's transparency, per-speaker voice mutes (by key), button layout; the layout before this one (no master, voice stop or after-choice rows, mutes by voice prefix) read and migrated (ruling LR-286 (c))" },
+]
+
+
+# ------------------------------------------------------------------------------------------
+# Derived values (ruling C1; tools/speckit/derive.py)
+# ------------------------------------------------------------------------------------------
+[[derive]]
+path = "meta.bg_tiles_x"
+expr = "ceil(width / payload)"
+inputs = { width = "s:bytecode:canvas.width", payload = "s:formats:meta.tile_8888.payload_px" }
+
+[[derive]]
+path = "meta.bg_tiles_y"
+expr = "ceil(height / payload)"
+inputs = { height = "s:bytecode:canvas.height", payload = "s:formats:meta.tile_8888.payload_px" }
+
+[[derive]]
+path = "text.ui.characters"
+expr = "errors + 2 * 16 * 16"
+inputs = { errors = "s:formats:text.ui.errors" }
+
+[[derive]]
+path = "asset.clip.lead_samples_max"
+expr = "block - 1"
+inputs = { block = "s:formats:asset.clip.adpcm_block_samples" }
+
+[[derive]]
+path = "asset.clip.loop_error_samples_max"
+expr = "block // 2"
+inputs = { block = "s:formats:asset.clip.adpcm_block_samples" }
+
+[[derive]]
+path = "asset.clip.adpcm_bytes_per_s"
+expr = "rate * block_bytes // block_samples"
+inputs = { rate = "s:formats:meta.pcm_rate_hz", block_bytes = "s:formats:asset.clip.adpcm_block_bytes", block_samples = "s:formats:asset.clip.adpcm_block_samples" }

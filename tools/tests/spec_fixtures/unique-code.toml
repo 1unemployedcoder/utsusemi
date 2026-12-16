@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation: two ops share an opcode
+spec = "spec/bytecode.toml"
+check = "unique-code"
+[[replace]]
+old = '''
+name = "JUMP_IF"
+code = 0x02'''
+new = '''
+name = "JUMP_IF"
+code = 0x01'''

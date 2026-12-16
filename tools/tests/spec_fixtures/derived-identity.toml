@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation (fix round F6; retargeted by ruling W4-R23, which removed the Check 3 threshold it edited): a
+# value derived as one input (the object rate, Check 3 item 12's tile rate), edited as a copy
+spec = "spec/cost-model.toml"
+check = "derived"
+[[replace]]
+old = 'object_ns_px = 15.597 '
+new = 'object_ns_px = 15.7 '

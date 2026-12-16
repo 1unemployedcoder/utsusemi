@@ -1,0 +1,108 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "trace.json",
+ "title": "utsusemi trace --json",
+ "description": "One scene through the headless reference player. Exit 1 when it did not finish or a check differs.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "command",
+  "ok",
+  "exit"
+ ],
+ "allOf": [
+  {
+   "$ref": "common.json#/$defs/outcome"
+  }
+ ],
+ "properties": {
+  "command": {
+   "const": "trace"
+  },
+  "ok": {
+   "type": "boolean",
+   "description": "true exactly when exit is 0"
+  },
+  "exit": {
+   "$ref": "common.json#/$defs/exit"
+  },
+  "error": {
+   "$ref": "common.json#/$defs/error"
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "argc_mismatches",
+    "choices",
+    "commands_executed",
+    "finished",
+    "fold_equal",
+    "out",
+    "repeats_equal",
+    "scene",
+    "sites_executed",
+    "static_command_sites",
+    "stop",
+    "token_mismatches"
+   ],
+   "properties": {
+    "scene": {
+     "type": "string",
+     "description": "the scenario file"
+    },
+    "finished": {
+     "type": "boolean",
+     "description": "the scene was left before the budget ran out"
+    },
+    "stop": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "why the run stopped early, if it did"
+    },
+    "commands_executed": {
+     "$ref": "common.json#/$defs/count",
+     "description": "commands the trace holds"
+    },
+    "sites_executed": {
+     "$ref": "common.json#/$defs/count",
+     "description": "static command sites executed"
+    },
+    "static_command_sites": {
+     "$ref": "common.json#/$defs/count",
+     "description": "static command sites of the scene"
+    },
+    "token_mismatches": {
+     "$ref": "common.json#/$defs/count",
+     "description": "offsets traced with another token than the file has"
+    },
+    "argc_mismatches": {
+     "$ref": "common.json#/$defs/count",
+     "description": "commands whose traced argument count differs from the simulation"
+    },
+    "choices": {
+     "$ref": "common.json#/$defs/count",
+     "description": "choices answered"
+    },
+    "repeats_equal": {
+     "type": "boolean",
+     "description": "every repeated run equals the first but for the clock"
+    },
+    "fold_equal": {
+     "type": [
+      "boolean",
+      "null"
+     ],
+     "description": "the engine's folding equals utsusemi.bgi.fold's (null without --fold-check)"
+    },
+    "out": {
+     "$ref": "common.json#/$defs/path",
+     "description": "the scene's output folder"
+    }
+   },
+   "description": "the scene's trace"
+  }
+ }
+}

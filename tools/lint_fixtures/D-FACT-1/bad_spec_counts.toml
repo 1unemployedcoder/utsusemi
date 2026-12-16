@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# lint-path: spec/fixture.toml
+# lint-what: counted things that look like an enumeration of codes
+[meta]
+format = "utsusemi-fixture/1"
+
+[[estimate]]
+doc = "the reading frame: 3 bust-shots, 4 sprites and the window"

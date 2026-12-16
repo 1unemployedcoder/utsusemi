@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation (fix round F1): the synthetic worst frame edited by hand away from its derivation
+spec = "spec/cost-model.toml"
+check = "derived"
+[[replace]]
+old = 'estimate_ms = 18.0 '
+new = 'estimate_ms = 18.1 '

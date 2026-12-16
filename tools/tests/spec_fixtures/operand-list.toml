@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation: a list operand counted by an operand that does not exist
+spec = "spec/bytecode.toml"
+check = "operand-list"
+[[replace]]
+old = '{ name = "options", type = "list", of = "text", count = "count" }'
+new = '{ name = "options", type = "list", of = "text", count = "how_many" }'

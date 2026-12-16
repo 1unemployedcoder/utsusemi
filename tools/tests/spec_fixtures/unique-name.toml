@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation: two operands of one op share a name
+spec = "spec/bytecode.toml"
+check = "unique-name"
+[[replace]]
+old = '{ name = "a", type = "val" }, { name = "cmp", type = "enum:cmp" }, { name = "b", type = "val" }'
+new = '{ name = "a", type = "val" }, { name = "cmp", type = "enum:cmp" }, { name = "a", type = "val" }'

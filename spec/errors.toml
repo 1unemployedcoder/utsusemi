@@ -1,0 +1,253 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# Error codes of Utsusemi (ADR-0053). Generated: engine/src/base/us_errors.{h,c} (enum us_err_t,
+# names, severities, message keys; base's vocabulary), converter/.../gen/errors.py (to decode crash records),
+# docs/generated/errors.md.
+#
+# us_err_t is int32: 0 = US_OK, errors are negative: -(family << 8 | n).
+# severity
+#   retry     the user can fix it and continue (screen with "press {confirm} to retry")
+#   recover   the current action is abandoned, play continues (e.g. a save that failed)
+#   fatal     error screen with the code, the site key if any, and "press {confirm} to quit"
+# {confirm} is replaced by the glyph of the confirm button of the system setting (○ or ×),
+# never hard-coded (C-23).
+# Each entry: message (shown to the player; our own English words), hint (for developers and
+# agents: where to look). Firmware codes are logged raw next to ours, never shown alone.
+
+[meta]
+format = "utsusemi-errors/1"
+
+[family]
+platform = 0x01
+pack = 0x02
+mem = 0x03
+vm = 0x04
+save = 0x05
+audio = 0x06
+video = 0x07
+render = 0x08   # no render error remains: conflicts resolve by forcing the older effect to its end (ADR-0086); VRAM is one static allocation (ADR-0042)
+system = 0x09
+
+[[error]]
+name = "US_E_IO_OPEN"
+family = "platform"
+n = 1
+severity = "retry"
+message = "The game data could not be opened. Check that the Memory Stick is inserted."
+hint = "io: sceIoOpen failed; raw code in the log; pack name in the breadcrumb"
+
+[[error]]
+name = "US_E_IO_READ"
+family = "platform"
+n = 2
+severity = "retry"
+message = "The game data could not be read. Check that the Memory Stick is inserted."
+hint = "io: short read or negative sceIoRead; the loader retried 3 [s:modules:runtime.io.params.read_retries=3] times"
+
+[[error]]
+name = "US_E_IO_MS_REMOVED"
+family = "platform"
+n = 3
+severity = "retry"
+message = "The Memory Stick was removed. Insert it and press {confirm}."
+hint = "io: MS presence callback / read errors on every open file"
+
+[[error]]
+name = "US_E_CODEC_INIT"
+family = "platform"
+n = 4
+severity = "fatal"
+message = "The sound system could not start."
+hint = "snd at boot or resume: sceAudiocodecCheckNeedMem/GetEDRAM/Init, __sceSasInit or sceAudioSRCChReserve failed; raw code logged"
+
+[[error]]
+name = "US_E_MODULE_LOAD"
+family = "platform"
+n = 5
+severity = "fatal"
+message = "A system module could not be loaded."
+hint = "sys: sceUtilityLoadModule (avcodec 0x80111102 'already loaded' is success)"
+
+[[error]]
+name = "US_E_THREAD"
+family = "platform"
+n = 6
+severity = "fatal"
+message = "The game could not start."
+hint = "sys: the kernel refused a thread (sceKernelCreateThread, sceKernelStartThread) or the callbacks thread's exit or power callback; raw code logged (us_sys_last_firmware_code)"
+
+[[error]]
+name = "US_E_PACK_MAGIC"
+family = "pack"
+n = 1
+severity = "fatal"
+message = "The game data is damaged or incomplete. Copy it to the Memory Stick again."
+hint = "pack: header magic/version/crc; run tools/psp.sh verify"
+
+[[error]]
+name = "US_E_PACK_MISMATCH"
+family = "pack"
+n = 2
+severity = "fatal"
+message = "The game data files come from different builds. Copy all of them again."
+hint = "pack: package_id differs between packs"
+
+[[error]]
+name = "US_E_PACK_ASSET"
+family = "pack"
+n = 3
+severity = "fatal"
+message = "The game data is damaged or incomplete."
+hint = "pack: asset id out of range for its class (the converter guarantees every reference resolves: INV-DATA-2)"
+
+[[error]]
+name = "US_E_MEM_BUDGET"
+family = "mem"
+n = 1
+severity = "fatal"
+message = "Not enough memory."
+hint = "mem: the module arenas, or the pool floor / script arena floor from the script header, do not fit the largest free block at boot; compare docs/generated/modules.md with the boot log"
+
+[[error]]
+name = "US_E_MEM_SEALED"
+family = "mem"
+n = 2
+severity = "fatal"
+message = "Internal error."
+hint = "mem: arena allocation after us_mem_seal (INV-MEM-1)"
+
+[[error]]
+name = "US_E_MEM_POOL"
+family = "mem"
+n = 3
+severity = "fatal"
+message = "Not enough memory."
+hint = "cache: no evictable block for a needed asset (pins exceed the pool); the converter's working-set check against pool_floor_blocks should have caught it (INV-MEM-3)"
+
+[[error]]
+name = "US_E_VM_BAD_HEADER"
+family = "vm"
+n = 1
+severity = "fatal"
+message = "The game script is damaged. Run the converter again."
+hint = "vm: reserved header bits set or operand count mismatch at the site key shown"
+
+[[error]]
+name = "US_E_VM_BAD_OP"
+family = "vm"
+n = 2
+severity = "fatal"
+message = "The game script is damaged. Run the converter again."
+hint = "vm: unknown opcode or invalid operand (enum range, asset class) at the site key shown"
+
+[[error]]
+name = "US_E_VM_STACK"
+family = "vm"
+n = 3
+severity = "fatal"
+message = "Internal error in the game script."
+hint = "vm: a push CALL beyond limits.call_depth, deferrals of tail and terminal calls beyond limits.deferred, or RET with an empty call stack inside a CALL chain"
+
+[[error]]
+name = "US_E_VM_UNIT"
+family = "vm"
+n = 4
+severity = "fatal"
+message = "The game script is damaged."
+hint = "vm: CALL to a unit index out of range"
+
+[[error]]
+name = "US_E_VM_VAR"
+family = "vm"
+n = 5
+severity = "fatal"
+message = "The game script is damaged."
+hint = "vm: variable index out of its limit"
+
+[[error]]
+name = "US_E_SAVE_CANCELLED"
+family = "save"
+n = 1
+severity = "recover"
+message = ""
+hint = "dlg: the player cancelled the dialog (not an error on screen)"
+
+[[error]]
+name = "US_E_SAVE_NO_DATA"
+family = "save"
+n = 2
+severity = "recover"
+message = "There is no saved data."
+hint = "dlg: 0x80110307 LOAD_NO_DATA"
+
+[[error]]
+name = "US_E_SAVE_CORRUPT"
+family = "save"
+n = 3
+severity = "recover"
+message = "This saved data is damaged and cannot be loaded."
+hint = "save: magic/version/crc32 of DATA.BIN"
+
+[[error]]
+name = "US_E_SAVE_REVISION"
+family = "save"
+n = 4
+severity = "recover"
+message = "This saved data was made with a different version of the game data."
+hint = "save: site key revision not in the current script pack (ADR-0017)"
+
+[[error]]
+name = "US_E_SAVE_FULL"
+family = "save"
+n = 5
+severity = "recover"
+message = "There is not enough free space on the Memory Stick."
+hint = "dlg: the system dialog reports it; autosave shows our own message"
+
+[[error]]
+name = "US_E_SAVE_FAILED"
+family = "save"
+n = 6
+severity = "recover"
+message = "The data could not be saved."
+hint = "dlg: any other savedata result; raw code logged"
+
+[[error]]
+name = "US_E_AUDIO_DECODE"
+family = "audio"
+n = 1
+severity = "recover"
+message = ""
+hint = "audio: an audio firmware call during play failed (snd: sceAudiocodecDecode or its re-Init on a stream, a SAS voice call, the grain's __sceSasCoreWithMix or SRC output); a stream is re-created and re-sought once, then muted; what failed stays silent (logged)"
+
+[[error]]
+name = "US_E_AUDIO_UNDERRUN"
+family = "audio"
+n = 2
+severity = "recover"
+message = ""
+hint = "audio: a stream ring ran dry (loader starvation, INV-TIME-2); counted, never shown"
+
+[[error]]
+name = "US_E_VIDEO_DECODE"
+family = "video"
+n = 1
+severity = "recover"
+message = ""
+hint = "video: an sceMpeg call failed (set-up, ring, decode or teardown; the raw code is logged beside it); the movie ends and the script continues"
+
+[[error]]
+name = "US_E_ASSERT"
+family = "system"
+n = 1
+severity = "fatal"
+message = "Internal error."
+hint = "US_ASSERT failed: file id and line in the crash record"
+
+[[error]]
+name = "US_E_WATCHDOG"
+family = "system"
+n = 2
+severity = "fatal"
+message = "The game stopped responding."
+hint = "diag: no main-loop progress for 10 s [s:modules:runtime.diag.params.watchdog_timeout_s=10] of awake time; breadcrumbs and last site key in crash.txt"

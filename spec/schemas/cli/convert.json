@@ -1,0 +1,368 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "convert.json",
+ "title": "utsusemi convert --json",
+ "description": "A package built by the back end (bytecode, packs, manifest) into a folder outside the repository and re-read before it is reported: with --synthetic the gate's synthetic package (T-SYNTH-PKG), else the copies' (passes 1-10 into <out>/ir, the package plan, every asset encoded through the incremental cache, the packs and the manifest into <out>). Exit 1 when a pass's check failed (the package is still written and re-read: its failures are counted, `middle_failures`), 3 when an input is missing.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "command",
+  "ok",
+  "exit"
+ ],
+ "allOf": [
+  {
+   "$ref": "common.json#/$defs/outcome"
+  }
+ ],
+ "properties": {
+  "command": {
+   "const": "convert"
+  },
+  "ok": {
+   "type": "boolean",
+   "description": "true exactly when exit is 0"
+  },
+  "exit": {
+   "$ref": "common.json#/$defs/exit"
+  },
+  "error": {
+   "$ref": "common.json#/$defs/error"
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "out",
+    "package_id",
+    "packs",
+    "classes"
+   ],
+   "properties": {
+    "out": {
+     "$ref": "common.json#/$defs/path",
+     "description": "the package's folder: the pack files and manifest.json"
+    },
+    "package_id": {
+     "type": "string",
+     "description": "the package id every pack's header holds, 32 lowercase hex digits: the manifest's hash"
+    },
+    "packs": {
+     "$ref": "common.json#/$defs/count",
+     "description": "pack files written"
+    },
+    "calls": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "the script's calls over every path a session can take (ir.calls, ADR-0018; the whole-game replay's with the copies, every unit's calls with --synthetic): the deepest call stack, the most deferrals pending at once, the most unit-block bytes resident at once and the script arena's floor they give (the script header's arena_floor)",
+     "required": [
+      "deepest",
+      "deferred",
+      "resident_bytes",
+      "arena_floor"
+     ],
+     "properties": {
+      "deepest": {
+       "$ref": "common.json#/$defs/count",
+       "description": "return points on the call stack at once, at most limits.call_depth"
+      },
+      "deferred": {
+       "$ref": "common.json#/$defs/count",
+       "description": "deferrals of tail and terminal calls pending at once, at most limits.deferred"
+      },
+      "resident_bytes": {
+       "$ref": "common.json#/$defs/count",
+       "description": "unit-block bytes (whole sectors) resident at once"
+      },
+      "arena_floor": {
+       "$ref": "common.json#/$defs/count",
+       "description": "resident_bytes plus the largest block (the prefetch slot)"
+      }
+     }
+    },
+    "check3_voices": {
+     "$ref": "common.json#/$defs/count",
+     "description": "with --check3-voices: Check 3 item 7 (a)'s voice lines written as MP3 onto the card (psp.voicelines)"
+    },
+    "classes": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "script",
+      "text",
+      "font",
+      "ui",
+      "bg",
+      "cg",
+      "obj",
+      "fx",
+      "voice",
+      "se",
+      "music",
+      "movie"
+     ],
+     "description": "per asset class, as the re-read found it",
+     "properties": {
+      "script": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "assets",
+        "bytes"
+       ],
+       "properties": {
+        "assets": {
+         "$ref": "common.json#/$defs/count",
+         "description": "assets of the class"
+        },
+        "bytes": {
+         "$ref": "common.json#/$defs/count",
+         "description": "their bytes (without the sector padding)"
+        }
+       }
+      },
+      "text": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "assets",
+        "bytes"
+       ],
+       "properties": {
+        "assets": {
+         "$ref": "common.json#/$defs/count",
+         "description": "assets of the class"
+        },
+        "bytes": {
+         "$ref": "common.json#/$defs/count",
+         "description": "their bytes (without the sector padding)"
+        }
+       }
+      },
+      "font": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "assets",
+        "bytes"
+       ],
+       "properties": {
+        "assets": {
+         "$ref": "common.json#/$defs/count",
+         "description": "assets of the class"
+        },
+        "bytes": {
+         "$ref": "common.json#/$defs/count",
+         "description": "their bytes (without the sector padding)"
+        }
+       }
+      },
+      "ui": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "assets",
+        "bytes"
+       ],
+       "properties": {
+        "assets": {
+         "$ref": "common.json#/$defs/count",
+         "description": "assets of the class"
+        },
+        "bytes": {
+         "$ref": "common.json#/$defs/count",
+         "description": "their bytes (without the sector padding)"
+        }
+       }
+      },
+      "bg": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "assets",
+        "bytes"
+       ],
+       "properties": {
+        "assets": {
+         "$ref": "common.json#/$defs/count",
+         "description": "assets of the class"
+        },
+        "bytes": {
+         "$ref": "common.json#/$defs/count",
+         "description": "their bytes (without the sector padding)"
+        }
+       }
+      },
+      "cg": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "assets",
+        "bytes"
+       ],
+       "properties": {
+        "assets": {
+         "$ref": "common.json#/$defs/count",
+         "description": "assets of the class"
+        },
+        "bytes": {
+         "$ref": "common.json#/$defs/count",
+         "description": "their bytes (without the sector padding)"
+        }
+       }
+      },
+      "obj": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "assets",
+        "bytes"
+       ],
+       "properties": {
+        "assets": {
+         "$ref": "common.json#/$defs/count",
+         "description": "assets of the class"
+        },
+        "bytes": {
+         "$ref": "common.json#/$defs/count",
+         "description": "their bytes (without the sector padding)"
+        }
+       }
+      },
+      "fx": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "assets",
+        "bytes"
+       ],
+       "properties": {
+        "assets": {
+         "$ref": "common.json#/$defs/count",
+         "description": "assets of the class"
+        },
+        "bytes": {
+         "$ref": "common.json#/$defs/count",
+         "description": "their bytes (without the sector padding)"
+        }
+       }
+      },
+      "voice": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "assets",
+        "bytes"
+       ],
+       "properties": {
+        "assets": {
+         "$ref": "common.json#/$defs/count",
+         "description": "assets of the class"
+        },
+        "bytes": {
+         "$ref": "common.json#/$defs/count",
+         "description": "their bytes (without the sector padding)"
+        }
+       }
+      },
+      "se": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "assets",
+        "bytes"
+       ],
+       "properties": {
+        "assets": {
+         "$ref": "common.json#/$defs/count",
+         "description": "assets of the class"
+        },
+        "bytes": {
+         "$ref": "common.json#/$defs/count",
+         "description": "their bytes (without the sector padding)"
+        }
+       }
+      },
+      "music": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "assets",
+        "bytes"
+       ],
+       "properties": {
+        "assets": {
+         "$ref": "common.json#/$defs/count",
+         "description": "assets of the class"
+        },
+        "bytes": {
+         "$ref": "common.json#/$defs/count",
+         "description": "their bytes (without the sector padding)"
+        }
+       }
+      },
+      "movie": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "assets",
+        "bytes"
+       ],
+       "properties": {
+        "assets": {
+         "$ref": "common.json#/$defs/count",
+         "description": "assets of the class"
+        },
+        "bytes": {
+         "$ref": "common.json#/$defs/count",
+         "description": "their bytes (without the sector padding)"
+        }
+       }
+      }
+     }
+    },
+    "seconds": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "with the copies: the run's stages in whole seconds (the middle's passes, the encoding, the pack's layout, the writing and re-read)",
+     "required": [
+      "middle",
+      "encode",
+      "pack",
+      "write"
+     ],
+     "properties": {
+      "middle": {
+       "$ref": "common.json#/$defs/count",
+       "description": "passes 1-10 and the plan"
+      },
+      "encode": {
+       "$ref": "common.json#/$defs/count",
+       "description": "the assets encoded into the cache"
+      },
+      "pack": {
+       "$ref": "common.json#/$defs/count",
+       "description": "the packs laid out"
+      },
+      "write": {
+       "$ref": "common.json#/$defs/count",
+       "description": "the packs and the manifest written, read back and re-read"
+      }
+     }
+    },
+    "plan": {
+     "type": "object",
+     "description": "with the copies: the package plan's counts (cli.plan.facts: per class its assets per kind, the units, curve tables, characters, the pictures stored at canvas scale for want of a stored scale, the movies whose fit or crop is provisional, whether the unit-block preload plan is given, the saves: resumable and CALL sites and the keys the units add for them, the speed table's fades: the longest, the shortest interval of a fading speed, the most glyphs fading at once)"
+    },
+    "middle_failures": {
+     "$ref": "common.json#/$defs/count",
+     "description": "with the copies: the failures of the middle's checks (printed one per line without --json)"
+    },
+    "unit_blocks": {
+     "type": "object",
+     "description": "with the copies: the unit blocks' PRELOADs priced at the final sizes (ir.blocks.Blocks.check): the CALL sites and uses pass 9's sessions run, the PRELOADs placed, the short uses and their sites (no lead-in point admits the callee's block), the residency stalls and their sites the replayed loader finds at a CALL, the blocks' reads late for their deadlines and the other reads they make late (INV-IO-1)"
+    }
+   }
+  }
+ }
+}

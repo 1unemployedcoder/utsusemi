@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+#
+# CI on GitHub's hosted runners (the owner's decision of 2026-12-17: Windows built and tested on GitHub). Synthetic
+# data only: no game copy, no converter output and no names key ever reach a runner. Per runner (macOS, Windows): the
+# converter and its two C extensions built from the lock, G-DATA-2 by its forms and the provenance rules (lint.py data
+# prov: without the names key the keyed search is skipped in one line, the public mode), and the converter's tests.
+# A runner has neither the Homebrew encoders at their pins nor PSPDEV, so a test that stops on such a tool is reported
+# as skipped there (converter/tests/conftest.py, UTSUSEMI_CI_RUNNER); the gate on the developer's Mac is `make check`.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  converter:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      UTSUSEMI_CI_RUNNER: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Build the converter and its C extensions
+        run: uv sync --locked --project converter
+      - name: Lint (G-DATA-2 by its forms, provenance)
+        run: uv run --locked --project converter python -I -B tools/lint.py data prov
+      - name: Converter tests (synthetic data)
+        run: uv run --locked --project converter python -I -B -m pytest -q -p no:cacheprovider -rs converter/tests

@@ -1,0 +1,62 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "evidence.json",
+ "title": "utsusemi evidence --json",
+ "description": "What the traced commands made the engine do.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "command",
+  "ok",
+  "exit"
+ ],
+ "allOf": [
+  {
+   "$ref": "common.json#/$defs/outcome"
+  }
+ ],
+ "properties": {
+  "command": {
+   "const": "evidence"
+  },
+  "ok": {
+   "type": "boolean",
+   "description": "true exactly when exit is 0"
+  },
+  "exit": {
+   "$ref": "common.json#/$defs/exit"
+  },
+  "error": {
+   "$ref": "common.json#/$defs/error"
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "commands",
+    "executed",
+    "out",
+    "traces"
+   ],
+   "properties": {
+    "commands": {
+     "$ref": "common.json#/$defs/count",
+     "description": "commands of the census"
+    },
+    "executed": {
+     "$ref": "common.json#/$defs/count",
+     "description": "commands executed in the traces"
+    },
+    "traces": {
+     "$ref": "common.json#/$defs/count",
+     "description": "traces read"
+    },
+    "out": {
+     "$ref": "common.json#/$defs/path",
+     "description": "the output folder"
+    }
+   },
+   "description": "the evidence table"
+  }
+ }
+}

@@ -1,0 +1,162 @@
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (c) 2026 The Utsusemi Authors (the changes; the context lines are OpenBGI's)
+
+Local patch to OpenBGI (https://github.com/Cytlan/openbgi, GPL-2.0-only), made against the
+upstream commit pinned in tools/versions.toml; applied in file-name order by tools/build-openbgi-player.sh.
+
+0006 - the scenario trace's clock: each present and the vertical blank the clock jumped to
+
+Why: the headless host's clock counts whole ms and moves only between frames; a frame that presented
+waits for the next vertical blank of the display, k * 1000 / 60 ms rounded up, so after it the clock
+runs that blank's rounding (0, 1/3 or 2/3 ms) ahead of exact time. The port's trace comparison (T-TRACE,
+ruling W3-R39) needs, at every logged time, the blank the clock last jumped to; the trace logged only
+the presents counted so far, from which the converter inferred it and counted the spans it could not
+decide (ruling W3-R40: log it instead).
+
+What: after each frame that presented, the headless host calls OpenBGI_TraceClock (openbgi.h) with
+the blank its wait ended at (0 when it ended elsewhere); src/vm/tracejl.c writes a line
+{"ev":"clock","f","t"[,"k"][,"h"]}: the f-th present, the engine's clock after the wait, the blank's
+index k, and the host's ms when the engine's clock is not the host's. The boundary in force at any
+logged time is the last "k" whose "t" is not later. Nothing else changes; without BGI_TRACE_JSONL
+nothing is written.
+
+Evidence (JP copy, 2026-12-04): two standard traces re-run by `utsusemi retrace` (an auto trace from
+the title's START, 353 commands; a skip trace, 139) came back with their commands and background lines
+byte for byte (the auto trace's return lines too); 8006 and 7777 clock lines, one per present, each with its blank k and its
+time k * 1000 / 60 rounded up. The boundary the converter inferred from the present counters differed
+from the logged one at 25 of the auto trace's 1060 distinct logged times (64 of its spans ambiguous),
+at none of the skip trace's 716.
+---
+diff --git a/include/openbgi.h b/include/openbgi.h
+index 61441a6..ae5a713 100644
+--- a/include/openbgi.h
++++ b/include/openbgi.h
+@@ -1735,4 +1735,12 @@ OPENBGI_API int OpenBGI_TraceChoose(OpenBGI_t* o, uint32_t seq, int n, const int
+ OPENBGI_API int OpenBGI_TraceShot(OpenBGI_t* o, char* path, int size);
+ OPENBGI_API void OpenBGI_TraceShotTaken(OpenBGI_t* o, int width, int height);
+ 
++/* Local addition of the Subarashiki Hibi PSP port, as above: the clock of
++ * the scenario trace (src/vm/tracejl.c, BGI_TRACE_JSONL).  After a frame
++ * that presented, once its wait moved the clock, a host on a clock of its
++ * own calls OpenBGI_TraceClock with the vertical blank the wait ended at
++ * (k: at k * 1000 / the display's rate ms, rounded up), 0 when it ended
++ * elsewhere; the trace writes its "clock" line. */
++OPENBGI_API void OpenBGI_TraceClock(OpenBGI_t* o, uint32_t blank);
++
+ #endif // OPENBGI_H_
+diff --git a/src/host/headless/main.c b/src/host/headless/main.c
+index 84178f4..139b482 100644
+--- a/src/host/headless/main.c
++++ b/src/host/headless/main.c
+@@ -1255,16 +1255,21 @@ static void HostQuit(void* user)
+ /* How far the clock moves after frame `f`: the wait it asked for, or the
+  * step; one that presented a picture waits for the next vertical blank,
+  * the first one after the clock's millisecond (blank k is at k * 1000 / HZ
+- * ms, rounded up). */
+-static uint32_t Advance(const Options_t* opt, const OpenBGI_Frame_t* f)
++ * ms, rounded up).  *landed: k when the wait ends at blank k, else 0 (the
++ * scenario trace's clock line, OpenBGI_TraceClock). */
++static uint32_t Advance(const Options_t* opt, const OpenBGI_Frame_t* f, uint32_t* landed)
+ {
+ 	uint32_t d = (uint32_t)f->idleMs > opt->stepMs ? (uint32_t)f->idleMs : opt->stepMs;
++	*landed = 0;
+ 	if(f->presented && opt->refreshHz)
+ 	{
+ 		uint64_t k = (uint64_t)gNow * opt->refreshHz / 1000u + 1;
+ 		uint32_t blank = (uint32_t)((k * 1000u + opt->refreshHz - 1) / opt->refreshHz);
+-		if(blank - gNow > d)
++		if(blank - gNow >= d)
++		{
+ 			d = blank - gNow;
++			*landed = (uint32_t)k;
++		}
+ 	}
+ 	return d;
+ }
+@@ -1458,7 +1463,7 @@ int main(int argc, char** argv)
+ 		rc = OpenBGI_Start(run.o, opt.cmdLine);
+ 		while(rc == OPENBGI_RUNNING && gNow < endMs)
+ 		{
+-			uint32_t d;
++			uint32_t d, landed;
+ 			OS_AnswerRequests(run.o);
+ 			OpenBGI_PointerPlace(run.o, run.pointerX, run.pointerY); // where the pointer is, as a host says before each frame (a move is the script's)
+ 			rc = OpenBGI_RunFrame(run.o, &f);                        // (it mixes the sound up to the clock first)
+@@ -1478,7 +1483,7 @@ int main(int argc, char** argv)
+ 			while(OS_PumpMessages())
+ 				; // (a signal's quit)
+ 			OpenBGI_PumpEvents(run.o);
+-			for(d = Advance(&opt, &f); d > SOUND_SLICE_MS; d -= SOUND_SLICE_MS)
++			for(d = Advance(&opt, &f, &landed); d > SOUND_SLICE_MS; d -= SOUND_SLICE_MS)
+ 			{ // a long wait: the sound mixed as it goes, as a host's output would have it
+ 				gNow += SOUND_SLICE_MS;
+ 				OsHeadless_SetNow(gNow);
+@@ -1487,6 +1492,8 @@ int main(int argc, char** argv)
+ 			}
+ 			gNow += d;
+ 			OsHeadless_SetNow(gNow);
++			if(f.presented)
++				OpenBGI_TraceClock(run.o, landed); // the scenario trace's clock line (BGI_TRACE_JSONL)
+ 			for(;;)
+ 			{ // the pictures (and targets) due: of --every and of the script, in time order, each time once
+ 				uint32_t t = nextEvery;
+diff --git a/src/vm/tracejl.c b/src/vm/tracejl.c
+index 435a31d..042ec3d 100644
+--- a/src/vm/tracejl.c
++++ b/src/vm/tracejl.c
+@@ -167,10 +167,26 @@
+  *                                            its button clicked again
+  *   {"ev":"state", "op":"load"|"save", "file", "regions", "t", "f"}
+  *   {"ev":"stop", "reason", "seq", "t", "f"}  a stop of BGI_TRACE_JSONL_STOP
++ *   {"ev":"clock", "f", "t" [, "k"] [, "h"]} a frame presented: the f-th; the
++ *                                            host's wait after it took the
++ *                                            clock to "t", with "k" when
++ *                                            that is vertical blank k of
++ *                                            the host's display (the first
++ *                                            after the frame's ms, at
++ *                                            k * 1000 / its rate ms rounded
++ *                                            up; OpenBGI_TraceClock), and
++ *                                            "h" the host's ms when the
++ *                                            engine's clock is not the
++ *                                            host's (a stall it stood still
++ *                                            across).  The boundary in force
++ *                                            at any logged time is the last
++ *                                            "k" whose "t" is not later
+  *   {"ev":"end", "commands", "base_tokens", "unterminated"}
+  * "t" is GetTicks ("80 04", the engine's milliseconds), "f" the frames
+  * presented so far.  Everything else is the same on every run of the
+- * deterministic test host (src/host/headless).
++ * deterministic test host (src/host/headless).  Lines are written when
++ * they are complete (a command's at its end), so they are in the order of
++ * their times only within a kind.
+  *
+  * The manifest of BGI_TRACE_POINTS_DIR (one JSON object a line):
+  *   {"ev":"points", "points", "source"}      the points read; "error" instead
+@@ -1448,6 +1464,27 @@ int OpenBGI_TraceChoose(OpenBGI_t* o, uint32_t seq, int n, const int* buttons)
+ 	return chosen;
+ }
+ 
++// ---- the clock (OpenBGI_TraceClock) ------------------------------------------------------------
++
++void OpenBGI_TraceClock(OpenBGI_t* o, uint32_t blank)
++{
++	JlTrace_t* jl = o ? o->trace.jl : NULL;
++	JlBuf_t b = {0, 0, 0};
++	uint32_t now, host;
++	if(!jl || jl->stopped)
++		return;
++	now = GetTicks(o);
++	host = Clock_HostMs(o);
++	JbFmt(&b, "{\"ev\":\"clock\",\"f\":%u,\"t\":%u", (unsigned)JlFrames(o), (unsigned)now);
++	if(blank)
++		JbFmt(&b, ",\"k\":%u", (unsigned)blank);
++	if(host != now)
++		JbFmt(&b, ",\"h\":%u", (unsigned)host);
++	JbStr(&b, "}");
++	JlLine(jl, &b);
++	free(b.p);
++}
++
+ // ---- the pictures of the pixel oracle (BGI_TRACE_POINTS) -------------------------------------
+ 
+ // FNV-1a 64 of a scenario file's name, lower case (the port names its files so)

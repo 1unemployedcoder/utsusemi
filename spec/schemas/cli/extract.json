@@ -1,0 +1,52 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "extract.json",
+ "title": "utsusemi extract --json",
+ "description": "Entries of one archive written to a folder outside the repository. Exit 1 when the archive is malformed.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "command",
+  "ok",
+  "exit"
+ ],
+ "allOf": [
+  {
+   "$ref": "common.json#/$defs/outcome"
+  }
+ ],
+ "properties": {
+  "command": {
+   "const": "extract"
+  },
+  "ok": {
+   "type": "boolean",
+   "description": "true exactly when exit is 0"
+  },
+  "exit": {
+   "$ref": "common.json#/$defs/exit"
+  },
+  "error": {
+   "$ref": "common.json#/$defs/error"
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "entries_written",
+    "out"
+   ],
+   "properties": {
+    "entries_written": {
+     "$ref": "common.json#/$defs/count",
+     "description": "entries written (a BF_Movie's frames count as one entry)"
+    },
+    "out": {
+     "$ref": "common.json#/$defs/path",
+     "description": "the output folder"
+    }
+   },
+   "description": "what was written"
+  }
+ }
+}

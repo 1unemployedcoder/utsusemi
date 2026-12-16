@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation (INV-MEM-2): two VRAM regions overlap
+spec = "spec/vram.toml"
+check = "vram-disjoint"
+[[replace]]
+old = 'R2  = { offset = 0x198000, bytes = 278528 }'
+new = 'R2  = { offset = 0x190000, bytes = 278528 }'

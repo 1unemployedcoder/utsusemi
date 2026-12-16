@@ -1,0 +1,9 @@
+{
+ "format": "utsusemi-alignment/3",
+ "file": "fa7005f6fc495b78",
+ "jp_sha256": "a580c4470d50222384433ba66cc55c0938db0220789ab9729c32ffcce27a6f5e",
+ "en_sha256": "da915cb5a0abcfffd22ec2d91f282d3e918c2902a51608c21b4abe4f9c72f008",
+ "columns": ["kind", "jp", "en", "opt", "class", "conf", "basis", "voice", "jp_hash", "en_hash", "en_cursor"],
+ "rows": [
+ ]
+}

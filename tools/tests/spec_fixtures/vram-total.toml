@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation: the VRAM total is not an integer
+spec = "spec/vram.toml"
+check = "vram-total"
+[[replace]]
+old = 'total_bytes = 2097152 '
+new = 'total_bytes = "2 MiB" '

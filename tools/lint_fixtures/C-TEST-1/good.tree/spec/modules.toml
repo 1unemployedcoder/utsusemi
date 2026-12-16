@@ -1,0 +1,4 @@
+# The fixture's own manifest: its one module is a stand-in that no lane builds, so a module the repository
+# gains never changes what this fixture finds (ruling LR-11)
+[runtime.standin]
+layer = 3

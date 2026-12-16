@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation (INV-MEM-4): the arenas no longer leave a cache pool in the application RAM
+# (the scene arena, a design parameter: no derivation follows it)
+spec = "spec/modules.toml"
+check = "budget"
+[[replace]]
+old = "ram_bytes = 65536\n"
+new = "ram_bytes = 41065536\n"

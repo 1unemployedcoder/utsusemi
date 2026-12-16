@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation (INV-MEM-2): two allocations of one region overlap
+spec = "spec/vram.toml"
+check = "vram-alloc-disjoint"
+[[replace]]
+old = '''
+region = "R3"
+at = 73728'''
+new = '''
+region = "R3"
+at = 65536'''

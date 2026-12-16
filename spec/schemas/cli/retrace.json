@@ -1,0 +1,93 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "retrace.json",
+ "title": "utsusemi retrace --json",
+ "description": "A standard trace re-run by the headless reference player with its own inputs (input script, state, stub, choices, stop rule) and the side files T-TRACE reads written beside it: background.jsonl (the other threads' calls) and, where the trace has sprite commands that took time, returns.jsonl (the motion record threads' primitive returns from the re-run's instruction trace). Exit 1 when the re-run's commands differ from the trace's (nothing written), 3 when the copy, the trace's files or the player are missing.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "command",
+  "ok",
+  "exit"
+ ],
+ "allOf": [
+  {
+   "$ref": "common.json#/$defs/outcome"
+  }
+ ],
+ "properties": {
+  "command": {
+   "const": "retrace"
+  },
+  "ok": {
+   "type": "boolean",
+   "description": "true exactly when exit is 0"
+  },
+  "exit": {
+   "$ref": "common.json#/$defs/exit"
+  },
+  "error": {
+   "$ref": "common.json#/$defs/error"
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "background_lines",
+    "commands",
+    "returns",
+    "trace",
+    "work"
+   ],
+   "properties": {
+    "commands": {
+     "$ref": "common.json#/$defs/count",
+     "description": "the trace's commands, which the re-run ran alike"
+    },
+    "background_lines": {
+     "$ref": "common.json#/$defs/count",
+     "description": "the other threads' lines written to background.jsonl"
+    },
+    "returns": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "additionalProperties": false,
+     "required": [
+      "commands",
+      "returns",
+      "window_ms"
+     ],
+     "description": "returns.jsonl, null when no sprite command of the trace took time (none written)",
+     "properties": {
+      "window_ms": {
+       "type": "array",
+       "items": {
+        "type": "integer"
+       },
+       "description": "the span (first start, last end) of the trace's sprite commands that took time: the instruction trace's window"
+      },
+      "commands": {
+       "$ref": "common.json#/$defs/count",
+       "description": "the trace's first commands the file's digest covers (those that start in the window or before)"
+      },
+      "returns": {
+       "$ref": "common.json#/$defs/count",
+       "description": "the motion record threads' returns written"
+      }
+     }
+    },
+    "trace": {
+     "type": "string",
+     "description": "the trace's folder, where the files were written: its kind folder and the FNV-1a 64 of its name (a folder is named after its scene)"
+    },
+    "work": {
+     "type": "string",
+     "description": "the re-run's folder: its parent folder and the FNV-1a 64 of its name"
+    }
+   },
+   "description": "the side files written"
+  }
+ }
+}

@@ -1,0 +1,2 @@
+lint-what: the link probe linked with psp-gcc's default library spec (pthread pulled in)
+US_PSP_DEFAULT_LIBS=1

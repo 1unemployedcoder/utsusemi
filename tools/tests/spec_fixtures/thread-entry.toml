@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation: a thread whose body module exists names no entry function
+spec = "spec/modules.toml"
+check = "thread-entry"
+[[replace]]
+old = 'module = "diag", entry = "us_diag_wdog_thread", '
+new = 'module = "diag", '

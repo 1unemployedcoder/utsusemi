@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# lint-path: spec/fixture.toml
+# lint-what: a string value whose number disagrees with its own citation
+[meta]
+format = "utsusemi-fixture/1"
+
+[[estimate]]
+doc = "the screen is 480 [s:vram:meta.screen[0]=480] by 270 [s:vram:meta.screen[1]=272] pixels"

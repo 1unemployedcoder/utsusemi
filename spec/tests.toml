@@ -1,0 +1,299 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# Test and oracle thresholds of the design (testing.md, check3.md): tolerances of T-PIX and
+# T-TRACE, limits of T-HW-PERF, pass criteria of the Check 3 items, keyed by test ID or Check 3
+# item. The design cites them as [s:tests:<path>=<value>]; codegen emits them for the tests (part C).
+
+[meta]
+format = "utsusemi-tests/1"
+
+[check.G-SIZE-1]
+file_lines = 800  # lines of a source file at most (lint.py size)
+function_lines = 80  # lines of a function at most (clang-tidy, ruff)
+
+[check.C-VLA-1]
+frame_bytes = 2048  # bytes of one stack frame at most (lint.py stack, the compiler flag)
+
+[check.T-HW-PERF]
+stack_free_min_pct = 25  # per cent of each thread's stack left at its high-water mark
+dropped_vblanks_max = 0
+residency_stalls_max = 0
+underruns_max = 0
+# The frame-counter build's dump request (engine/tests/psp/perf; lane PERFIO: its main thread makes no file or link call
+# while a session plays, so the channel's writer looks for dump.req, engine/tests/us_test_hlwrite.h hl_poll): it looks
+# once this many frames of main's have passed since it last looked, while the GE is idle ...
+dump_poll_frames = 60
+# ... and with the GE drawing once this many more have passed; main sees a request at its next frame, so within the
+# two and a frame of the file's arrival (the writer's own appends in flight aside)
+dump_poll_late_frames = 60
+
+[check.T-HW-MEDIA]   # the Stage 0 movies the PSP decoded without error (analysis note A-7 section 2.1; owner decision 2026-11-30)
+pmf = ["mov30.pmf", "mov25.pmf"]
+pmf_md5 = ["d6305ebc0c4b9f73c4575494b9aacbfc", "14cd95f2eaacdd4337ae9e7ae426bdb7"]
+
+[check.X-FUZZ-1]
+mutations_per_decoder = 1000  # seeded mutations per decoder in the gate
+
+[docs]
+agents_md_lines = 150  # lines of AGENTS.md at most
+module_readme_hand_lines = 100  # lines of a module README's hand-written part at most
+
+[gate]
+quick_seconds_target = 60  # make quick on the owner's Mac, seconds
+
+[check.T-RENDER-REC]
+# The display list's room as the host tests split it (rulings LR-24, LR-29): render's heaviest synthetic frame takes no
+# more than this (test_render_room.c), a page at the window's most records no more than the rest of the list
+# (test_text_draw.c), so both together fit one list (spec/modules.toml runtime.gpu.params.display_list_bytes). The
+# converter checks every real frame's render and text bytes together against the whole list (ruling LR-54).
+other_passes_bytes = 65536
+
+[check.T-SB02]
+fade_ms = 2000  # MUS_STOP fade of the scenario
+
+[check.T-TRACE]
+time_tolerance_frames = 1
+voice_end_tolerance_grains = 1
+reference_fps = 60  # the reference player's presentation grid: its events are presented on frames of 1000 / 60 ms (the present calls of its traces fall on it; the check quantises the reference's event times to it, ruling W3-R15 (4))
+
+[check.T-SAVE-RT]
+resumable_ops_per_unit = 20
+
+[check.T-PLAYALL]
+stall_max_s = 1
+
+[check.T-PIX]
+ppsspp_render_scale = 1  # PPSSPP's internal resolution factor of the GPU stand-in
+points_per_unit_max = 200
+pixel_off_threshold = 16  # per-channel error counted as off
+static_mean_max = 2.0
+static_p99_max = 24
+minified_model_error_mean = 3.791  # measured: the variant chain's model against the reference, the largest mean over the slice's 369 static frames that draw a layer minified (tools/slice.py minified: the reference resampled to each drawn variant's texel density, then minified by the GE's bilinear; DATA_OUT slice/minified/model.json, 2026-12-05; ruling LR-67)
+minified_model_error_p99 = 27  # measured: the largest p99 of the same
+minified_static_mean_max = 5.8  # derived: a static frame that draws a variant minified by the GE (render.md section 10): the static bound plus the model's error, ours within the static bound of the model ([[derive]])
+minified_static_p99_max = 51  # derived: likewise ([[derive]])
+transition_mean_max = 4.0
+minified_transition_mean_max = 7.8  # derived: a mid-transition frame that draws a variant minified by the GE: the transition bound plus the model's error (ruling LR-69; [[derive]])
+timing_tolerance_frames = 1
+
+[[derive]]
+path = "check.T-PIX.minified_static_mean_max"
+expr = "ceil((base + model) * 10) / 10"
+inputs = { base = "s:tests:check.T-PIX.static_mean_max", model = "s:tests:check.T-PIX.minified_model_error_mean" }
+
+[[derive]]
+path = "check.T-PIX.minified_static_p99_max"
+expr = "base + model"
+inputs = { base = "s:tests:check.T-PIX.static_p99_max", model = "s:tests:check.T-PIX.minified_model_error_p99" }
+
+[[derive]]
+path = "check.T-PIX.minified_transition_mean_max"
+expr = "ceil((base + model) * 10) / 10"
+inputs = { base = "s:tests:check.T-PIX.transition_mean_max", model = "s:tests:check.T-PIX.minified_model_error_mean" }
+
+
+# Check 3 (check3.md, its item table generated from here): what each item measures, how, its pass
+# threshold and what pass or fail selects. Keyed by item number; every number of an item's text is a
+# field of the item (or of [check3]) or a citation of the spec that holds it (ruling C5).
+[check3]
+frames = 600  # frames each timing measurement runs
+
+[check3.item1]
+widths = [3, 5, 7, 9, 15, 37, 75, 193]  # the box widths W measured
+# The exact-GE model's output of each width and test image (width-major, the four images of each width in turn): a
+# CRC-32 of the blurred frame's colour bytes, alpha zeroed, as the program reads it back. The model is PPSSPP's software
+# renderer, the gate's GE stand-in, running this program: the hwtest smoke's natural run checks its own CRCs against
+# these (T-HW-BUILD), so they follow fx's passes. Check 3's fifth PSP run equals that model on every error value it
+# wrote (ruling LR-179).
+model_crc = [
+    0xE0099F4E, 0xD943C5B8, 0xF8EC8E93, 0x47757FF7,
+    0x56554044, 0x0A1858D2, 0xA13E4F4D, 0x62140BFE,
+    0xB20188EE, 0x94A44C4A, 0x0AC51CE8, 0x20BD842E,
+    0x3F70844B, 0xC381DE52, 0x1D621BBC, 0xF314E66D,
+    0xCD73C594, 0x45AD691E, 0x476DBEFC, 0x0CC1C8C2,
+    0x8CD83687, 0x35A8A295, 0xA94CABDF, 0xC89043AD,
+    0x4358C333, 0x9FCEBE58, 0x72AD3E3C, 0x2F7FB96A,
+    0x8292146B, 0x1F90CD2F, 0x653D142E, 0x72310A56,
+]
+measures = "**0x340 blur on the GE**: cost and error"
+method = "render.md §7 band by band on test images (photographic gradient, text-like edges, noise, a composite synthesised on the Mac) at W ∈ {3, 5, 7, 9, 15, 37, 75, 193} [s:tests:check3.item1.widths=3|5|7|9|15|37|75|193], with and without a transition; 600 [s:tests:check3.frames=600] frames each; exact CPU box blur computed on the PSP as the reference, and each output compared with the exact-GE model's; and at the diffusion sites (render.md §8.1) the port's frames against the reference's, mid-fade frames included, where the port warps the scene band (ruling W4-R21)"
+pass = "cost p99 within `ir.cost`'s price of the width with and without a rule transition (render.md §7: a narrow width's measured cost, the wide path's line through its measured widths plus its margin); error max ≤ 3 LSB [s:cost-model:blur.narrow_error_lsb_max=3] for W ≤ 7 [s:cost-model:blur.narrow_to_w=7] and ≤ full scale·f/(2W) + 7 LSB [s:cost-model:blur.wide_rounding_lsb_max=7] for W ≥ 9 [s:cost-model:blur.wide_from_w=9]; every output equal to the exact-GE model's, whose error is its path's documented error (render.md §7)"
+pass_selects = "**1A**: technique and prices as designed"
+fail_selects = "**1B**: a cost over its price → the cost model takes this run's numbers and `ir.cost` prices every blur frame again (a site then over the frame budget takes the factor where that fits, else joins the owner's look fork); an output unlike the model's → the PSP's GE departs from its stand-in on that path: fx is fixed before Stage 3 (as the half-texel pieces were) and the item runs again; an error over its bound with the model's output → f / 2 for that range where its cost fits (ruling LR-31), else the error is listed per site for the owner"
+
+[check3.item2]
+backgrounds = 3  # backgrounds the composites run over
+class_g_error_lsb_max = 2  # class G's worst case over every input, its three roundings as render draws them (render.md §9; test_render_cover.c recomputes it)
+coverage_error_lsb_max = 3  # the coverage composites' six 8-bit roundings (ruling W4-R23)
+measures = "**Bust-shot cross-fades and moving masked sprites on the GE**: classes G and C, the masked composite"
+method = "(a) the GE coverage composites through the coverage band in R2 (render.md §5, §9; ruling W4-R23): a class-C pair of differing alpha and a sprite moving under a soft mask fixed to the canvas, over 3 [s:tests:check3.item2.backgrounds=3] backgrounds, against the exact model, and their cost per covered pixel, 600 [s:tests:check3.frames=600] frames; (b) the GE composite of an identical-alpha pair (each picture drawn once) over 3 [s:tests:check3.item2.backgrounds=3] backgrounds against the model; (c) the class-X approximation's error on a soft-edged pair"
+pass = "(a) ≤ 3 LSB [s:tests:check3.item2.coverage_error_lsb_max=3] from the model on every pixel, cost p99 within the cost model's rates (masked ≈ 71.375 ns/px [s:cost-model:coverage.masked_ns_px=71.375], class C ≈ 49.492 ns/px [s:cost-model:coverage.class_c_ns_px=49.492] over the box); (b) ≤ 2 LSB [s:tests:check3.item2.class_g_error_lsb_max=2] from the model on every pixel"
+pass_selects = "**2A**: the converter's per-frame GE prices use the measured rates; classes G, C and the masked composite as designed"
+fail_selects = "**2B**: cost fails → the measured, larger rates, and more frames take class X by the GE remedy (each listed); an error fails → the measured error is listed per site for the owner; if (b) fails, identical-alpha pairs go to class C"
+
+[check3.item3]
+blur_w = 75  # the blur width of the synthetic stack
+minification_scales = [0.5, 0.75]  # draw scales of the minification cases
+measures = "**The worst frames**"
+method = "the layer stacks of the five most expensive real frames from `ir.cost` and the synthetic stack (6 [s:cost-model:frame_estimate[4].bust_shots=6] bust-shots + 8 [s:cost-model:frame_estimate[4].sprites=8] sprites + rule transition + blur W = 75 [s:tests:check3.item3.blur_w=75] + luminance filter + ADV window) and a particle stack at the densest lights site's bound (16384 [s:modules:converter.ir.params.particle_group_max=16384] lights; ruling W4-R17), each with objects at their real draw scales (minification cases at 0.5 and 0.75 [s:tests:check3.item3.minification_scales=0.5|0.75] included), the class-C and masked coverage composites drawn on the GE as `ir.cost` prices them, 600 [s:tests:check3.frames=600] frames, real vsync"
+pass = "GE p99 ≤ 14.0 ms [s:cost-model:budget.ge_frame_p99_ms=14.0], 0 [s:tests:check.T-HW-PERF.dropped_vblanks_max=0] dropped vblanks, for the real frames"
+pass_selects = "**3A**: cost-model constants = these measurements; the remedies of render.md §6 apply where the model still finds a frame over budget"
+fail_selects = "**3B**: the same remedies with the measured constants, the converter resolving every frame over budget per site (larger blur factor, class X, or a conversion error listing the site) before the package ships"
+
+[check3.item4]
+measures = "**Colour filter under stacked effects**: in place vs banded"
+method = "(a) the tiled in-place luminance filter inside an item-3 frame (with SAS DMA and a transition), compared with the CPU model on every pixel over 600 [s:tests:check3.frames=600] frames; (b) the banded branch-B filter (copy a 34-row [s:modules:runtime.render.params.filter_band_rows=34] band to R3, the CLUT passes back) — its cost in the same frame"
+pass = "(a) bit-exact on every pixel of every frame (as alone: [r:bench:b9.333.grey.tiled_inplace.bitexact=yes])"
+pass_selects = "**4A**: filters in place (1.852 ms [s:cost-model:pass.filter_a_ms=1.852])"
+fail_selects = "**4B**: banded filter; its measured cost enters the cost model"
+
+[check3.item5]
+alternate_kbps = [1500, 800]  # the alternate bit rates
+dropped_frames_max = 0
+decode_ms_max = 20  # decode time per frame, p99
+av_offset_ms_max = 40  # |A/V offset|, p99: one frame of the source
+measures = "**Movies on the 5 [s1:facts.json#jp.movie_count=5] real conversions**"
+method = "each movie at 1000 kbit/s [s:modules:converter.psp.params.h264_kbps_start=1000] (alternates: 1500 and 800 [s:tests:check3.item5.alternate_kbps=1500|800]), the crop chosen at the framing review, played with its MP3 track"
+pass = "0 [s:tests:check3.item5.dropped_frames_max=0] dropped/late frames, decode p99 ≤ 20 ms [s:tests:check3.item5.decode_ms_max=20], A/V \\|offset\\| p99 ≤ 40 ms [s:tests:check3.item5.av_offset_ms_max=40] (one frame at 25 fps [s1:facts.json#jp.movie_fps=25])"
+pass_selects = "**5A**: 1000 kbit/s [s:modules:converter.psp.params.h264_kbps_start=1000] (or the highest alternate that passes, if the owner prefers its look)"
+fail_selects = "**5B**: lower bitrate or x264 settings per failing movie, re-measured"
+
+[check3.item6]
+sleep_s_min = 10  # how long the owner sleeps the PSP
+measures = "**VRAM and volatile memory across sleep and dialogs**"
+method = "known patterns in FB0, FB1, R1–R3 and in all 4 MiB [s:modules:meta.volatile_bytes=4194304] of volatile memory locked; (a) the owner sleeps the PSP ≥ 10 s [s:tests:check3.item6.sleep_s_min=10] and wakes it; (b) a savedata dialog is opened and closed; compare after each; also whether the suspend proceeds at all with volatile memory locked"
+pass = "identical after (a); identical after (b)"
+pass_selects = "**6A**: a running transition continues after resume (the runtime holds no volatile memory: ruling LR-149)"
+fail_selects = "**6B**: a running transition jumps to its end on resume; volatile memory, where held, is released before suspend and re-taken on resume (system.md §3). (b) failing changes nothing: no region needs to survive a dialog (render.md §4); it is recorded"
+
+[check3.item7]
+voice_lines = 20  # lines of the blind A/B voice comparison
+measures = "**By ear and by eye (owner)**"
+method = "(a) voice: the same 20 [s:tests:check3.item7.voice_lines=20] lines as 44.1 kHz [s:formats:meta.pcm_rate_hz=44100] mono ADPCM and as MP3 (A/B, blind order); (b) the three unanswered Stage 0 questions (`audio.listen.rawloop`, `.mp3libloop`, `.mix` = \"no answer\"); (c) SAS fade-ins in per-grain steps vs ADSR attack, and the volume changes of playing loops steeper than the per-grain step (ruling W4-R8: 10 [s1:ir/timeline.json#route.normal.steep_ramps=10] steep ramps at 2 [s1:ir/timeline.json#route.normal.steep_ramp_sites=2] sites and 26 [s1:ir/timeline.json#route.normal.instant_changes=26] instant changes at 7 [s1:ir/timeline.json#route.normal.instant_sites=7] sites; the four layers of audio.md §2's site, lowered at once, first); (d) transition soft-edge banding with the real ramp; (e) the save icon in the save dialog; (f) if the owner wants to compare: diffusion option A vs B (render.md §8.1)"
+pass = "the owner answers \"clean\" / \"no difference\" / \"no banding\" / \"icon fine\""
+pass_selects = "ADPCM voices, loops and mix as designed, SAS fades as designed, ramp as designed, icon as designed"
+fail_selects = "(a) MP3 voices → item 10 must pass with 6 [s:tests:check3.item10.decoders_tried[1]=6] decoders; (b) a click → that loop path is fixed before Stage 3; (c) fade-ins move to the ADSR attack, and a volume change whose step clicks ramps over the fewest grains that remove the click, listed as a timing difference; (d) dithering in the ramp CLUT; (e) icon layout changed"
+
+[check3.item8]
+reads = 2000  # random tile reads
+pack_file_bytes = 1073741824  # the pack file they read from
+run_tiles = 8  # consecutive tiles of a run
+rerun_below_mib_s = 8  # below this the working-set and preload checks are re-run
+measures = "**64 KiB [s:formats:meta.block=65536] tile reads**"
+method = "2 000 [s:tests:check3.item8.reads=2000] reads of 64 KiB [s:formats:meta.block=65536] at random 2048-aligned [s:formats:meta.sector=2048] offsets of a 1 GiB [s:tests:check3.item8.pack_file_bytes=1073741824] pack file, and runs of 8 [s:tests:check3.item8.run_tiles=8] consecutive tiles"
+pass = "≥ 7.74 MiB/s [s:modules:converter.ir.params.preload_mib_s=7.74] effective (the preload plan's figure)"
+pass_selects = "**8A**: preload plan as designed"
+fail_selects = "**8B**: the preload plan uses the measured throughput (earlier deadlines); below 8 MiB/s [s:tests:check3.item8.rerun_below_mib_s=8] the working-set and preload checks are re-run and any frame that no longer fits is a conversion error resolved before Stage 3"
+
+[check3.item9]
+measures = "**4 MiB [s:vram:meta.edram_max_bytes=4194304] eDRAM on the PSP-3000 under ARK-4** (ADR-0084)"
+method = "`sceGeEdramSetSize(0x400000)`, read back `sceGeEdramGetSize`, render to and sample from addresses above 2 MiB [s:vram:meta.total_bytes=2097152], compare CRCs"
+pass = "the size reads back 4 MiB [s:vram:meta.edram_max_bytes=4194304] and the upper half renders correctly"
+pass_selects = "recorded only: the design keeps the 2 MiB [s:vram:meta.total_bytes=2097152] map, which every combination already fits and which the gate's PPSSPP stand-in models; 4 MiB [s:vram:meta.edram_max_bytes=4194304] is a known reserve if a future effect outgrows 2 MiB [s:vram:meta.total_bytes=2097152]"
+fail_selects = "recorded only"
+
+[check3.item10]
+decoders_tried = [5, 6]  # concurrent MP3 decoders Check 3 item 10 measures
+round_ms_max = 20  # one decoding round of every context
+measures = "**Five and six concurrent MP3 decoders**"
+method = "as Stage 0's four-stream test (`check2` `audio.codec.n4`): 5 and 6 [s:tests:check3.item10.decoders_tried=5|6] contexts decoding round-robin from the first frame, every frame CRC-compared"
+pass = "bit-exact, round time ≤ 20 ms [s:tests:check3.item10.round_ms_max=20]"
+pass_selects = "**10A** (5 [s:tests:check3.item10.decoders_tried[0]=5] pass): the decoder limit becomes 5 [s:tests:check3.item10.decoders_tried[0]=5] and the degrade rule is not needed at the one known site; with 6 [s:tests:check3.item10.decoders_tried[1]=6], MP3 voices become possible (item 7a)"
+fail_selects = "**10B**: the limit stays at Stage 0's measured concurrency [r:check2:audio.codec.four_concurrent=1] with the degrade rule (audio.md §2)"
+
+[check3.item11]
+loads = 5  # loads of each kind (a present save, a missing one) the item times
+load_ms_max = 1000  # derived: one automatic load, the wait of Continue (ruling LR-56), at most T-PLAYALL's stall bound ([[derive]])
+measures = "**The savedata utility's automatic load**: the wait of the title's Continue (ruling LR-56)"
+method = "a game record's size saved, then loaded 5 [s:tests:check3.item11.loads=5] times and a missing save asked for as often, through the savedata utility as the runtime runs it (each request started at a frame boundary, updated once a frame between the GE's fence and the swap), beside the title's load (the mixer and its music streams)"
+pass = "the slowest load of the present save ≤ 1000 ms [s:tests:check3.item11.load_ms_max=1000] (T-PLAYALL's stall bound, 1 s [s:tests:check.T-PLAYALL.stall_max_s=1])"
+pass_selects = "**11A**: Continue reads the save the system record names when it is chosen (system.md §1)"
+fail_selects = "**11B**: `save` reads that save while the title is shown, so choosing Continue applies a record already read (system.md §1)"
+
+[[derive]]
+path = "check3.item11.load_ms_max"
+expr = "stall * 1000"
+inputs = { stall = "s:tests:check.T-PLAYALL.stall_max_s" }
+
+[check3.item13]
+keyed_grains = 4  # grains a looping pair is mixed keyed on before its key-off (its end flags must stay clear)
+window_grains = 8  # grains mixed after a key-off while its end flags are awaited (past the release's end)
+release_samples = 4096  # the second stop's release: T-HW-REG's, whose flag the PSP raised in its fourth grain
+end_grains_max = 1  # a flag's grains off its computed end at most (INV-AUD-2's grain)
+measures = "**The SAS end flag after a key-off at once** (ruling LR-188): a looping clip stopped as the mixer stops a channel"
+method = "snd driven from the main thread (the mixer parked or not started) on a re-initialised SAS: a stereo looping clip of synthetic ADPCM (two voices, as a looping SE clip plays) keyed on and mixed 4 [s:tests:check3.item13.keyed_grains=4] grains, keyed off at once (the release in one sample: the mixer's stop of a channel), then mixed grain by grain up to 8 [s:tests:check3.item13.window_grains=8] grains, each voice's end flag read after every grain; the pair keyed on again and mixed a grain; the pair keyed on, mixed and stopped over a release of 4096 [s:tests:check3.item13.release_samples=4096] samples; a synthetic one-shot to its own end (T-HW-REG's tone)"
+pass = "each voice's flag clear while it is keyed on, clear again after a key-on and a mix, and up within 1 [s:tests:check3.item13.end_grains_max=1] grain of its release's computed end (after a key-off at once: the first grain after it); the one-shot's within as much of the grain of its last sample (INV-AUD-2)"
+pass_selects = "**13A**: the mixer frees a stopped clip's voices, and play's journal its buffer, by their end flags as designed (audio.md §5); the host SAS's end-flag model (`engine/src/snd/README.md`), which the host build's product path runs on, is the PSP's law"
+fail_selects = "**13B**: no flag after a key-off at once → the mixer counts a voice it stopped at once as ended at its release's computed end, the grain after the key-off, without its flag, and the host model follows; a flag up while keyed on, or left up by a key-on and a mix → the mixer reads a voice's flag only from the grain after its key-on; the release's or the one-shot's flag off its bound → the host model takes the measured grains (auto mode never waits for a flag, INV-AUD-2)"
+
+# T-GE-PARITY (tools/ge_parity.py, in the gate): the readback CRC keys of the Stage 0 bench where the gate's
+# PPSSPPHeadless software run equals the PSP; the gate fails when one of them stops matching.
+[check.T-GE-PARITY]
+total = 72
+matching_count = 64
+matching = [
+  "b12.222.tex_replace.crc_dither_on",
+  "b12.333.tex_replace.crc_dither_on",
+  "b2.222.blend_src_alpha.crc",
+  "b2.222.clear_color_only.crc",
+  "b2.222.flat_untextured.crc",
+  "b2.222.logic_xor.crc",
+  "b2.222.opaque_tex.crc",
+  "b2.333.blend_src_alpha.crc",
+  "b2.333.clear_color_only.crc",
+  "b2.333.flat_untextured.crc",
+  "b2.333.logic_xor.crc",
+  "b2.333.opaque_tex.crc",
+  "b3.222.case0.d.sprite.crc",
+  "b3.222.case0.d.strip64.crc",
+  "b3.222.case0.dprime.crc",
+  "b3.222.case1.d.sprite.crc",
+  "b3.222.case1.d.strip64.crc",
+  "b3.222.case1.dprime.crc",
+  "b3.222.case2.d.sprite.crc",
+  "b3.222.case2.d.strip64.crc",
+  "b3.222.case2.dprime.crc",
+  "b3.222.case3.d.sprite.crc",
+  "b3.222.case3.d.strip64.crc",
+  "b3.222.case3.dprime.crc",
+  "b3.222.case4.d.sprite.crc",
+  "b3.222.case4.d.strip64.crc",
+  "b3.222.case4.dprime.crc",
+  "b3.333.case0.d.sprite.crc",
+  "b3.333.case0.d.strip64.crc",
+  "b3.333.case0.dprime.crc",
+  "b3.333.case1.d.sprite.crc",
+  "b3.333.case1.d.strip64.crc",
+  "b3.333.case1.dprime.crc",
+  "b3.333.case2.d.sprite.crc",
+  "b3.333.case2.d.strip64.crc",
+  "b3.333.case2.dprime.crc",
+  "b3.333.case3.d.sprite.crc",
+  "b3.333.case3.d.strip64.crc",
+  "b3.333.case3.dprime.crc",
+  "b3.333.case4.d.sprite.crc",
+  "b3.333.case4.d.strip64.crc",
+  "b3.333.case4.dprime.crc",
+  "b4.222.crc",
+  "b4.333.crc",
+  "b5.222.nosas.frame_crc",
+  "b5.222.sas.frame_crc",
+  "b5.333.nosas.frame_crc",
+  "b5.333.sas.frame_crc",
+  "b9.222.grey.cpu.crc",
+  "b9.222.grey.depal3.crc",
+  "b9.222.grey.t16_from_5650.crc",
+  "b9.222.negative_logicop.crc",
+  "b9.222.negative_subtract.crc",
+  "b9.222.sepia.cpu.crc",
+  "b9.222.sepia.depal3.crc",
+  "b9.222.sepia.t16_from_5650.crc",
+  "b9.333.grey.cpu.crc",
+  "b9.333.grey.depal3.crc",
+  "b9.333.grey.t16_from_5650.crc",
+  "b9.333.negative_logicop.crc",
+  "b9.333.negative_subtract.crc",
+  "b9.333.sepia.cpu.crc",
+  "b9.333.sepia.depal3.crc",
+  "b9.333.sepia.t16_from_5650.crc",
+]

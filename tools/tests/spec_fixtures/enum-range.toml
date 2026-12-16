@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation: an opcode that does not fit the header's 8 bits
+spec = "spec/bytecode.toml"
+check = "enum-range"
+[[replace]]
+old = '''
+name = "JUMP"
+code = 0x01'''
+new = '''
+name = "JUMP"
+code = 0x101'''

@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation: a module that depends on a higher layer
+spec = "spec/modules.toml"
+check = "deps"
+[[replace]]
+old = 'deps = ["base", "mem", "gen"]  # pure: no platform, no services'
+new = 'deps = ["base", "mem", "gen", "play"]  # pure: no platform, no services'

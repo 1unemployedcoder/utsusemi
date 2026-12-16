@@ -1,0 +1,1235 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# Module manifest of Utsusemi (runtime) and the converter.
+# Machine-readable authority for: layers, allowed dependencies, thread affinity, RAM budgets,
+# licence/provenance and the ADR that justifies each module.
+# Consumers (built in the tooling wave): tools/lint.py deps (include/import graph vs `deps`),
+# tools/lint.py prov (SPDX header vs `licence`), tools/gendocs.py (docs/generated/modules.md),
+# engine boot (generated us_budget.h: arena sizes, parameters, threads), tools/lint.py adr (every module has an ADR
+# file that exists).
+#
+# Fields
+#   layer      0..5 (runtime) — a module may depend on lower layers listed in `deps`, and on
+#              same-layer modules only when listed in `deps` too; never on higher layers.
+#   deps       exhaustive list of modules whose public header (or package) may be used.
+#   threads    threads allowed to call into the module (checked at run time in debug builds by
+#              US_ASSERT_THREAD; documented for review).
+#   ram_bytes  the module's arena carved at boot (0 = uses only memory passed in by callers).
+#              Each arena is its own partition-2 allocation, so no arena needs contiguity
+#              with another. Special values: "shared:<name>" (one arena used by modules that
+#              are never live together, sized to the largest), "header:<field>" (the size is a
+#              field of the script header, computed by the converter for this game, with the
+#              estimate beside it). The cache pool is no arena: it is the planned pool (the budget's,
+#              ruling LR-301) taken at boot from the largest free block left, which must reach the
+#              script header's pool_floor_blocks (resources.md §5).
+#              Numbers marked "estimate" become generated facts from the converter's budget step.
+#   licence    SPDX identifier every file of the module must carry.
+#   source     own | mit:<project> | gpl-tool (provenance.md)
+#   adr        the decision record(s) that justify the module.
+
+[meta]
+format = "utsusemi-modules/1"
+app_ram_bytes = 53460924        # [r:mem1:mem.app_ram_estimate=53460924] — the MEMSIZE=1 probe; PARAM.SFO MEMSIZE=1 for the engine (system.md §5)
+volatile_bytes = 4194304        # [r:mem1:mem.volatile_size=4194304]; extra cache blocks, lifecycle in system.md §3 (Check 3 item 6)
+code_image_max_bytes = 2097152  # PLAN.md «Бюджеты»: engine <= 2 MiB of code
+libc_heap_bytes = 65536         # PSP_HEAP_SIZE_KB(64): newlib internals only; the engine never calls malloc (ADR-0039)
+# The estimate counts the probe's image and main stack: free + libc heap + image + stack
+# (mem1 keys mem.total_free_at_start, mem.libc_heap_bytes, mem.image_bytes, mem.main_stack_bytes).
+# Where the freed libc heap lands relative to the largest block is UNVERIFIED; the boot therefore
+# takes the planned pool from the largest block it finds, and each runtime EBOOT's link checks its
+# image leaves room for it by these figures (tools/psp.mk).
+
+# architecture.md section 2 (gen:layers): the runtime layers, their names and who may include PSPSDK headers
+[[meta.layer]]
+layer = 0
+name = "core"
+pspsdk = "no (host-compilable, pure)"
+
+[[meta.layer]]
+layer = 1
+name = "platform"
+pspsdk = "yes (only layer that does)"
+
+[[meta.layer]]
+layer = 2
+name = "services"
+pspsdk = "no"
+
+[[meta.layer]]
+layer = 3
+name = "subsystems"
+pspsdk = "no"
+
+[[meta.layer]]
+layer = 4
+name = "orchestration"
+pspsdk = "no"
+
+[[meta.layer]]
+layer = 5
+name = "application"
+pspsdk = "no"
+
+[meta.shared]
+media = { users = ["fx", "video"], bytes = 2414592, why = "the particles never run during a movie; video's need is the larger" }  # derived: the larger of its users' params.arena_need_bytes ([[derive]])
+
+[meta.threads]   # architecture.md section 5 (generated from here): priority (lower is higher; `proven`: the value Stage 0
+                 # code ran on the PSP, bench/src/runtime.c, systest.c, audiotest.c), stack, the module
+                 # whose body runs on it, what wakes it, what it may block on, what it never does;
+                 # `entry` names the thread's entry function once it exists (lint.py thr and stack follow it)
+us_wdog = { priority = 0x10, proven = true, stack_bytes = 4096, module = "diag", entry = "us_diag_wdog_thread", wakes = "every 500 ms [s:modules:runtime.diag.params.watchdog_period_ms=500]", blocks_on = "sleep", never = "touch GE, allocate" }
+us_cb = { priority = 0x11, proven = true, stack_bytes = 4096, module = "sys", entry = "us_sys_cb_thread", wakes = "callbacks (exit, power)", blocks_on = "`sceKernelSleepThreadCB`", never = "anything but setting flags" }
+us_audio = { priority = 0x12, proven = true, stack_bytes = 16384, module = "audio", entry = "us_audio_thread", wakes = "each 1024-sample [s:modules:runtime.audio.params.grain_samples=1024] grain (23.2 ms [s:modules:runtime.audio.params.grain_ms=23.2] at 44.1 kHz [s:modules:runtime.audio.params.mix_rate_hz=44100])", blocks_on = "SRC output, `sceAudiocodecDecode`", never = "file IO, waiting for main" }
+us_loader = { priority = 0x18, proven = true, stack_bytes = 8192, module = "loader", entry = "us_loader_thread", wakes = "a request on either ring (main, audio), a completion, resume", blocks_on = "`sceIoRead`, `sceIoOpen` (boot excepted, every open — including the reopen after resume — is here)", never = "per-byte CPU work beyond cache maintenance" }
+us_main = { priority = 0x20, stack_bytes = 262144, module = "app", entry = "main", body = "`app` → `play`, `render`, `ui`", wakes = "vblank", blocks_on = "vblank, GE sync, a residency stall (clocks held)", never = "file IO after boot" }
+
+[meta.callbacks]   # indirect calls lint.py stack must follow (C-16)
+render_ui_draw = { from = "render", to = "ui", function = "us_ui_draw", registered_by = "app" }
+render_text_draw = { from = "render", to = "text", function = "us_text_draw", registered_by = "app" }  # the window band's glyph draw
+gpu_overlay = { from = "gpu", to = "app", function = "us_app_overlay", registered_by = "app" }  # between the fence and the swap: the system dialog's update (ruling LR-32): save's request, app's or ui's
+gpu_idle = { from = "gpu", to = "app", function = "us_app_idle", registered_by = "app" }  # a test build's word that the GE is idle (the frame-counter build's channel writes then)
+render_part = { from = "render", to = "app", function = "us_app_draw_part", registered_by = "app" }  # a test build's clock of the draw's parts (us_render_hooks_t part)
+base_panic = { from = "base", to = "app", function = "us_app_panic", registered_by = "app" }  # us_panic's hook: the stop hook, the crash record, the exit (any thread)
+vm_handlers = { from = "vm", to = "play", function = "generated op handler table", registered_by = "play" }
+vm_done = { from = "vm", to = "play", function = "done", registered_by = "play" }  # each op as it ends (the trace hook)
+vm_clock = { from = "vm", to = "play", function = "clock_us", registered_by = "play" }  # the step's budget clock
+play_ui_choice_open = { from = "play", to = "ui", function = "us_ui_choice_open", registered_by = "app" }  # us_play_hooks_t choice_open
+play_ui_choice_take = { from = "play", to = "ui", function = "us_ui_choice_take", registered_by = "app" }  # us_play_hooks_t choice_take
+play_ui_choice_pictures = { from = "play", to = "ui", function = "us_ui_choice_pictures", registered_by = "app" }  # us_play_hooks_t choice_pictures: the copy's option pictures (CHOICE_PICTURE, ruling LR-261)
+play_video_movie_play = { from = "play", to = "app", function = "us_app_movie_play", registered_by = "app" }  # us_play_hooks_t movie_play: fx's parameters kept, then us_video_play
+play_video_movie_done = { from = "play", to = "app", function = "us_app_movie_done", registered_by = "app" }  # us_play_hooks_t movie_done: !us_video_active
+play_ui_voice_muted = { from = "play", to = "app", function = "us_app_voice_muted", registered_by = "app" }  # us_play_hooks_t voice_muted: us_ui_voice_muted
+mpeg_feed = { from = "mpeg", to = "video", function = "feed", registered_by = "video" }  # the ring's feed (us_mpeg_feed_t)
+save_sections = { from = "save", to = "play", function = "us_save_section_t write, read of position, scene, info, backlog, flags, seen", registered_by = "play" }  # the session's sections (play_save.c, play_backlog.c): the VM's, the scene's, text's backlog and play's own
+save_prepare = { from = "save", to = "play", function = "us_play_prepare", registered_by = "play" }  # a game load's prepare (play_load.c, ruling LR-35)
+text_known = { from = "text", to = "play", function = "us_text_known_t known", registered_by = "play" }  # the backlog section's site keys checked against the directory (play_backlog.c)
+scene_keys = { from = "scene", to = "play", function = "us_scene_keys_t asset_key, asset_id, curve_key, curve_index, track_asset, track_bytes", registered_by = "play" }  # a save's ids as keys (play_save.c)
+play_play_ms = { from = "play", to = "app", function = "us_app_play_ms", registered_by = "app" }  # us_play_hooks_t play_ms: the last choice's play time
+play_trace = { from = "play", to = "app", function = "us_app_op_done", registered_by = "app" }  # play's trace hook: the op counter, a test EBOOT's trace
+play_clock = { from = "play", to = "app", function = "us_app_clock_us", registered_by = "app" }  # the VM step's budget clock (not in test mode)
+play_ui_menu_open = { from = "play", to = "ui", function = "us_ui_menu_open", registered_by = "app" }  # us_play_hooks_t menu_open
+save_ui_config_write = { from = "save", to = "ui", function = "us_ui_config_write", registered_by = "ui" }  # [save.system] config's writer
+save_ui_config_read = { from = "save", to = "ui", function = "us_ui_config_read", registered_by = "ui" }  # and its reader
+save_audio_write = { from = "save", to = "play", function = "us_play_audio_save", registered_by = "app" }  # [save.game] audio's writer (owner audio, the writer play's)
+save_audio_read = { from = "save", to = "play", function = "us_play_audio_load", registered_by = "app" }  # and its reader
+save_effects_write = { from = "save", to = "fx", function = "us_fx_effects_write", registered_by = "app" }  # [save.game] effects' writer
+save_effects_read = { from = "save", to = "fx", function = "us_fx_effects_read", registered_by = "app" }  # and its reader
+
+# the audio thread's measured load beside the main thread's phases (architecture.md section 6)
+[meta.audio_thread]
+load = "≈ 5 % [r:audio:audio.mix.r.333.load_permille=51]"
+
+# The main thread's frame phases in order, with their CPU budget at the 333 MHz clock (architecture.md
+# section 6, generated from here; the total is their sum, plus the audio thread's measured load).
+[[meta.frame_phase]]
+phase = "heartbeat, pad sample"
+modules = ["diag", "pad"]
+cpu_ms = 0.1
+notes = "watchdog progress"
+
+[[meta.frame_phase]]
+phase = "install completed loads"
+modules = ["loader", "cache"]
+cpu_ms = 0.2
+notes = "pointer swaps only"
+
+[[meta.frame_phase]]
+phase = "VM step"
+modules = ["play", "vm"]
+cpu_ms = 1.5
+cpu_ms_skip_mode = 4.0
+notes = "runs until a wait, an op cap or the budget"
+
+[[meta.frame_phase]]
+phase = "apply a pending commit batch (render.md §3.1); advance tweens, timers, shakes, sways, quakes"
+modules = ["scene"]
+cpu_ms = 0.5
+notes = "Δt = vblanks elapsed (normally one; none while the clocks are held: residency stall, dialog, suspend)"
+
+[[meta.frame_phase]]
+phase = "fx's per-frame CPU work: the lights' and the rain's update"
+modules = ["fx"]
+cpu_ms = 3.0
+notes = "the live lights and streaks (render.md §8); the GE composes moving masked sprites and cross-fades (ruling W4-R23)"
+
+[[meta.frame_phase]]
+phase = "request residency for the new state; build the display list (or keep the last frame on a stall)"
+modules = ["render", "fx", "text", "ui", "cache"]
+cpu_ms = 1.5
+culling_ms = 0.2
+
+[[meta.frame_phase]]
+phase = "wait GE(N−1) done, set its frame buffer to show from the next vblank, wait for that vblank, kick list N"
+modules = ["gpu"]
+
+# ------------------------------------------------------------------------------------------
+# Runtime (engine/src/<name>/)
+# ------------------------------------------------------------------------------------------
+
+[runtime.base]
+layer = 0
+deps = []
+threads = ["any"]
+ram_bytes = 0
+licence = "MIT"
+source = "own"
+adr = ["ADR-0053"]
+doc = "integer/fixed-point math, CRC32, curve-table evaluation, us_err_t with the error codes generated from spec/errors.toml, the compiler macros, US_ASSERT, panic hook, the save writer interface (us_serial_*)"
+why = "shared vocabulary without platform"
+public_headers = ["us_compiler.h", "us_errors.h", "us_assert.h", "us_serial.h"]
+exemption = "base/psp/vfpu.c may hold VFPU inline assembly; base/host/vfpu.c is its portable C twin, and T-HW-REG compares the two bit for bit. The vocabulary every module uses, under the names the design gives it, has public headers of its own (public_headers): us_compiler.h (US_ALIGNED, US_MUST_CHECK, US_LIKELY, US_NORETURN, US_THREADS, US_LOAD_ACQ, US_STORE_REL, US_TRAP, US_FILE_NAME), us_errors.h, generated from spec/errors.toml (us_err_t, US_E_IO_READ), us_assert.h (US_ASSERT, us_panic) and us_serial.h (the save writer interface us_serial_*); their identifiers carry the project prefix us_/US_ instead of us_base_ (C-NAME-1, C-MOD-1). The rest of base (base.h: arithmetic, curves, CRC32) keeps us_base_"
+
+[runtime.mem]
+layer = 0
+deps = ["base", "gen"]        # gen: the generated parameters (us_budget.h), US_DMA_ALIGN among them
+threads = ["any"]
+ram_bytes = 0
+licence = "MIT"
+source = "own"
+adr = ["ADR-0039"]
+doc = "boot arenas, the block pool of 64 KiB [s:formats:meta.block=65536] blocks, SPSC rings, the us_dma_buf_t type"
+why = "no general heap after boot"
+public_headers = ["us_dma.h"]
+exemption = "us_dma.h declares us_dma_buf_t and its granule US_DMA_ALIGN under the names the design gives them (style.md C-MEM-2): the type every module that shares a buffer with a device uses, with the project prefix us_/US_ instead of us_mem_ (C-NAME-1, C-MOD-1); everything else of mem keeps us_mem_ in mem.h"
+
+[runtime.mem.params]
+dma_align_bytes = 64  # alignment and size granule of us_dma_buf_t
+
+[runtime.gen]
+layer = 0
+deps = ["base"]
+threads = ["any"]
+ram_bytes = 0
+licence = "MIT"
+source = "own"
+adr = ["ADR-0045", "ADR-0046"]
+doc = "code generated from spec/*.toml: op codes and the validating decoder, format structs and readers, the VRAM map, arena sizes, module parameters and the thread table, the cost model's blur parameters, the Check 3 program's thresholds (never edited by hand; the error codes are generated into base)"
+why = "one source for both programs"
+public_headers = ["us_ops.h", "us_formats.h", "us_vram.h", "us_budget.h", "us_cost.h", "us_tests.h"]
+exemption = "gen has one public header per spec (public_headers, agents.md section 5) instead of gen.h; their identifiers carry the project prefix us_/US_ with the spec's own names (us_op_t, US_OP_JUMP) instead of us_gen_ (C-NAME-1, C-MOD-1)"
+
+[runtime.sys]
+layer = 1
+deps = ["base", "mem", "gen"]  # gen: its parameters and the callbacks thread of [meta.threads] (us_budget.h)
+threads = ["any"]
+ram_bytes = 294912             # derived: the stacks of [meta.threads] ([[derive]])
+licence = "MIT"
+source = "own"
+adr = ["ADR-0040", "ADR-0052", "ADR-0006"]
+doc = "threads, time, power/exit callbacks, clock, power lock and tick, volatile memory, data-cache writeback/invalidate for us_dma_buf_t, system parameters and module loads (sceUtilityGetSystemParam*, sceUtilityLoadModule)"
+why = "single owner of kernel objects"
+exemption = "sys/psp/module_info.c holds PSP_MODULE_INFO, PSP_MAIN_THREAD_* and PSP_HEAP_SIZE_KB, the only macro-generated globals allowed (C-NAME-2)"
+
+[runtime.sys.params]
+power_tick_period_s = 10  # seconds between scePowerTick(DISPLAY) calls
+clock_pll_mhz = 333  # the clock requested at boot and after every resume (ADR-0006): PLL, CPU and bus in MHz, scePowerSetClockFrequency(333, 333, 166), read back as [r:bench:clock.333.cpu_mhz=333] and [r:bench:clock.333.bus_mhz=166]
+clock_cpu_mhz = 333
+clock_bus_mhz = 166
+
+[runtime.io]
+layer = 1
+deps = ["base", "mem", "sys", "gen"]  # gen: its parameters (us_budget.h)
+threads = ["us_loader", "us_main", "us_wdog"]   # us_loader: every read, and the reopen after resume;
+                               # us_main: boot only (pack open/validate) and the terminal fatal path;
+                               # us_wdog: only to append the crash record before exiting (a fatal stop on
+                               # another thread appends it from there: the terminal path)
+ram_bytes = 0                  # reads land in their callers' device buffers (us_dma_buf_t, whole granules): no staging copy
+licence = "MIT"
+source = "own"
+adr = ["ADR-0028"]
+doc = "file open/read, chunked async reads, reopen after resume, Memory Stick presence"
+why = "single owner of `sceIo*`"
+
+[runtime.io.params]
+chunk_bytes = 65536  # largest single read; requests are split into chunks of this size
+read_retries = 3  # retries of a failed read before the error
+files_max = 16  # files io keeps by path (its table): the packs, one per class of formats pack.classes, with room for their parts
+# The descriptors the firmware lets a program hold open at once, measured on the owner's PSP-3000 (firmware 6.61, ARK-4,
+# 2026-12-07): a probe build of the Check 3 program opened one file on ms0 again and again before the package; the 11th
+# sceIoOpen returned 0x80020320. PPSSPP has no such limit (the same probe opened 40). resources.md section 1 records it.
+firmware_open_files = 10
+# The descriptors io leaves to the rest of the program (resources.md section 3): a file the program writes (the Check 3
+# results, perf.txt: the frame-counter build's from main, the product's end record line from diag's watchdog thread),
+# the crash record's append on the fatal path, one the firmware opens on the program's behalf (a
+# module load, the savedata utility: whether they draw on the same descriptors is not measured), and a held file (the
+# Check 3 program's own test file, us_io_open_held). io's packs share the rest.
+open_files_reserve = 4
+open_files_max = 6  # derived: the descriptors io's files share; a read reopens its file's, closing the least recently used ([[derive]])
+
+[runtime.gpu]
+layer = 1
+deps = ["base", "mem", "sys", "gen"]  # gen: the display lists' sizes (us_budget.h) and the frame buffers of the VRAM map (us_vram.h)
+threads = ["us_main"]
+ram_bytes = 524288             # derived: params.display_lists display lists of params.display_list_bytes (ping-pong) ([[derive]])
+licence = "MIT"
+source = "own"
+adr = ["ADR-0016", "ADR-0041"]
+doc = "GE init (dither off), display lists and their size, frame-buffer swap, vblank, the GE completion fence, the overlay slot between the fence and the swap (the system dialog's update), texture binding with flush/sync by origin, the draws (sprites, batches of sprites in one vertex array, rotated quads cut to the target, fills, copies) and the draw state of the passes (blend, logic operation, modulation and texel addition, palettes, scissor, the alpha alias), the last-resort debug text screen (pspDebugScreen)"
+why = "single owner of `sceGu*`/`sceDisplay*`"
+
+[runtime.gpu.params]
+vblank_hz = 59.94  # derived: the display's refresh rate, 60000/1001 ([[derive]])
+vblank_ms = 16.68  # derived: one vblank ([[derive]])
+display_lists = 2  # display lists, ping-pong: the GE runs one while the CPU builds the other
+display_list_bytes = 262144  # one display list
+
+# The display-list bytes each gpu port call (engine/src/gpu/gpu_port.h) adds at most: the commands sceGu writes for it,
+# measured on the pinned PSPSDK's libgu (a probe EBOOT read sceGuCheckList around every call in PPSSPPHeadless,
+# 2026-12-04; libgu builds the list on the CPU, so the PSP writes the same bytes). Both ports charge them (the PSP port
+# checks the room before a call and asserts after it that the call added no more; the host recorder sums them as the
+# list it models, ruling LR-24), and the converter's per-frame list check prices a frame with them (ruling LR-54).
+[runtime.gpu.params.port_bytes]
+list_start = 76  # us_gpu_port_list_start: the draw buffer, clip and fixed state (60 in the first list)
+finish = 8  # us_gpu_port_list_finish
+set = 4  # us_gpu_port_set, every state but the scissor
+set_scissor = 16  # us_gpu_port_set of the scissor test (sceGu resends its rectangle)
+target = 36  # us_gpu_port_target
+alias16 = 28  # us_gpu_port_target_alias16
+scissor = 8  # us_gpu_port_scissor: two raw commands, as the alias sends its own
+clear = 56  # us_gpu_port_clear
+fill = 48  # us_gpu_port_fill
+tex = 32  # us_gpu_port_tex
+tex_sync = 4  # us_gpu_port_tex_sync
+tex_flush = 4  # us_gpu_port_tex_flush
+clut = 16  # us_gpu_port_clut
+blend = 12  # us_gpu_port_blend_func
+logic = 4  # us_gpu_port_logic_op
+modulate = 20  # us_gpu_port_modulate
+tex_add = 20  # us_gpu_port_tex_add: modulate's two calls with another function
+copy = 32  # us_gpu_port_copy
+jump = 8  # the jump over a span of list memory (sceGuGetMemory)
+draw = 16  # one sceGuDrawArray of vertices in list memory: its vertex type, address and primitive
+sprite = 20  # a sprite's two whole-pixel vertices of 10 bytes (16-bit texels and positions)
+sprite_fine = 40  # a sprite's two sub-pixel vertices of 20 bytes (floats)
+list_memory_align = 64  # us_gpu_port_list_memory's slack: the span's 64-byte alignment
+
+[runtime.snd]
+layer = 1
+deps = ["base", "mem", "gen", "sys"]  # gen: its voices, the mixer's grain, rate and decoders (us_budget.h), the clip's block (us_formats.h)
+threads = ["us_audio", "us_main"]    # us_main: init and resume only
+ram_bytes = 5248               # derived: the SAS core's state and one codec context per stream decoder, each in whole DMA granules ([[derive]])
+licence = "MIT"
+source = "own"
+adr = ["ADR-0008", "ADR-0027"]
+doc = "SRC output channel, sceAudiocodec MP3 contexts, SAS core"
+why = "single owner of audio firmware"
+
+[runtime.snd.params]
+sas_voices = 32  # voices of the firmware's SAS core
+sas_core_bytes = 3616  # the SAS core's state: sizeof(SceSasCore) of the pinned PSPSDK (pspsascore.h; snd/psp asserts it)
+mp3_context_bytes = 260  # one sceAudiocodec context: 65 32-bit words (provenance.md PF-12)
+
+[runtime.mpeg]
+layer = 1
+deps = ["base", "mem", "sys"]
+threads = ["us_main"]
+ram_bytes = 0                  # the ring buffer, the decoder's memory and the frames are video's, in the shared media arena
+licence = "MIT"
+source = "own"
+adr = ["ADR-0010"]
+doc = "sceMpeg PSMF decode: the module loads, the ring buffer fed through a callback, the AVC decoder into RGBA 8888 frames, the teardown; firmware results into us_err_t with the raw code kept"
+why = "single owner of the Media Engine video API"
+
+[runtime.pad]
+layer = 1
+deps = ["base", "sys", "gen"]  # gen: its parameters (us_budget.h)
+threads = ["us_main"]
+ram_bytes = 0
+licence = "MIT"
+source = "own"
+adr = ["ADR-0055"]
+doc = "controller sampling, confirm-button swap"
+
+[runtime.pad.params]
+analog_dead_zone = 40  # around the centre of the stick's axis range
+analog_axis_max = 255  # the axis reads 0..analog_axis_max
+
+[runtime.dlg]
+layer = 1
+deps = ["base", "sys", "gen"]  # gen: its parameters (us_budget.h)
+threads = ["us_main"]
+ram_bytes = 0                  # buffers owned by `save`
+licence = "MIT"
+source = "own"
+adr = ["ADR-0051"]
+doc = "savedata and message utility dialogs, per-frame update"
+
+[runtime.dlg.params]
+savedata_keyed_secure_versions = [2, 3]  # secureVersion values for which the savedata key is checked
+game_key_bytes = 16  # length of the savedata game key
+list_slots_max = 30  # slots a list dialog offers at most: the manual saves S01..S30 of the builds before the save screen (the owner's decision of 2026-12-12), which only the hardware test's items 6 and 7 still show (system.md section 1)
+utility_graphics_priority = 0x11  # the utility's own threads while the player waits for it (a dialog up, or the clocks held): the Stage 0 values that worked on the PSP (architecture.md section 5)
+utility_access_priority = 0x13
+utility_font_priority = 0x12
+utility_sound_priority = 0x10
+utility_background_graphics_priority = 0x22  # the same threads for the safe point's save of the system record, which plays on (system.md section 1): below every thread of [meta.threads] (us_main, the lowest, at 0x20), so it runs in the time they leave; the Stage 0 order kept, shifted by 0x11 (architecture.md section 5)
+utility_background_access_priority = 0x24
+utility_background_font_priority = 0x23
+utility_background_sound_priority = 0x21
+
+[runtime.diag]
+layer = 2
+deps = ["base", "mem", "sys", "io", "gen"]  # gen: its parameters (us_budget.h) and the site key (us_formats.h)
+threads = ["any"]
+ram_bytes = 16384              # the log rings (one per thread diag knows, params.crash_log_lines lines each), the crash record's text (params.crash_record_bytes) and the end records' queue (params.end_lines of params.end_line_bytes)
+licence = "MIT"
+source = "own"
+adr = ["ADR-0054"]
+doc = "log ring, frame/op counters, breadcrumbs, crash record, watchdog logic"
+
+[runtime.diag.params]
+watchdog_period_ms = 500  # the watchdog thread's wake period
+crash_log_lines = 32  # log lines kept in the crash record
+watchdog_timeout_s = 10  # seconds of awake time without progress before the crash record
+watchdog_gap_ms = 2000  # a watchdog wake this long after the previous one means the PSP slept: that time is not awake time
+breadcrumbs = 8  # the main thread's last breadcrumbs the crash record shows
+crash_record_bytes = 8192  # the crash record's text, appended to the card in one write
+end_lines = 4  # session end records queued for the watchdog thread's append to the end file (system.md section 6)
+end_line_bytes = 384  # one end record's line, its newline included (a multiple of the DMA granule: each is appended in one write)
+
+[runtime.pack]
+layer = 2
+deps = ["base", "mem", "gen", "io"]
+threads = ["us_main", "us_loader"]
+ram_bytes = 524288             # estimate, a design total: the pack indices, one formats pack.index_entry per asset (params.assets_max); asset keys live in the unit blocks
+licence = "MIT"
+source = "own"
+adr = ["ADR-0056", "ADR-0025"]
+doc = "pack files: header validation, asset id -> (pack, offset, size, meta)"
+
+[runtime.pack.params]
+assets_max = 43690  # derived: the assets whose index entries the arena holds; data-check: at least the package's asset count, derived assets included (`ir.budget`, R-30) ([[derive]])
+
+[runtime.loader]
+layer = 2
+deps = ["base", "mem", "sys", "io", "pack", "gen"]  # gen: its parameters (us_budget.h)
+threads = ["us_loader", "us_main", "us_audio"]   # us_main and us_audio each own one SPSC request ring
+ram_bytes = 32768              # the two request rings (params.main_ring, params.audio_ring records) and the queue
+                               # (params.queue requests); completions go on rings their requesters own
+licence = "MIT"
+source = "own"
+adr = ["ADR-0022", "ADR-0028"]
+doc = "loader thread: deadline-ordered queue, reads of at most 64 KiB [s:modules:runtime.io.params.chunk_bytes=65536], completions"
+
+[runtime.loader.params]
+card_removed_notice_s = 1  # seconds from the first failed read to the retry screen
+main_ring = 64  # requests and controls the main thread's ring holds (a power of two)
+audio_ring = 32  # requests and controls the audio thread's ring holds (a power of two)
+queue = 128  # requests the loader holds in its deadline-ordered queue; a ring waits while it is full
+idle_poll_ms = 2  # the loader thread sleeps this long when it has nothing to read
+preload_priority = 0x21  # the loader's priority while it reads a PRELOAD whose deadline leaves it time: below us_main's (meta.threads.us_main.priority), so a heavy frame of main keeps its CPU (a 64 KiB card read is the loader's own CPU on the PSP: lane CPUFRAME, ruling LR-269); the value a thread below main ran at on the PSP (runtime.dlg.params.utility_background_sound_priority, ruling LR-225). Stream refills, reads needed now and a PRELOAD due raise it to meta.threads.us_loader.priority
+preload_bytes_per_ms = 8115  # derived: the preload plan's throughput (converter.ir.params.preload_mib_s) in bytes a millisecond, rounded down: the rate a PRELOAD's remaining bytes are timed at to its deadline ([[derive]])
+preload_due_margin_us = 54386  # derived: how long before that time the loader reads at its own priority: a vblank (main raises it once a frame) and the longest 64 KiB card read on the PSP (a chunk in flight) ([[derive]])
+
+[runtime.cache]
+layer = 2
+deps = ["base", "mem", "gen", "pack", "loader", "diag"]  # diag: the residency stalls it counts
+threads = ["us_main"]
+ram_bytes = 286720             # derived: the picture table, one head slot of formats meta.sector bytes per
+                               # params.pictures_max picture + params.table_bytes ([[derive]]). The pool
+                               # itself is the planned pool (the budget's, ruling LR-301) taken from the
+                               # largest free block left after every arena, in 64 KiB blocks; boot fails
+                               # (US_E_MEM_BUDGET) below the script header's pool_floor_blocks.
+                               # Today's arithmetic: resources.md §5
+licence = "MIT"
+source = "own"
+adr = ["ADR-0022", "ADR-0057"]
+doc = "RAM residency of pictures on the block pool: pins, LRU, block release after the GE fence, residency stalls"
+
+[runtime.cache.params]
+pictures_max = 128  # pictures resident or being read at once: the entries of the picture table (a power of two)
+blocks_max = 815  # derived: the pool's blocks at most, the application RAM in blocks of formats meta.block ([[derive]])
+table_bytes = 24576  # the table besides its head slots: the entries, the block links, the completion ring (an estimate)
+
+[runtime.vram]
+layer = 2
+deps = ["base", "gen"]
+threads = ["us_main"]
+ram_bytes = 0
+licence = "MIT"
+source = "own"
+adr = ["ADR-0042", "ADR-0029"]
+doc = "static VRAM map and its Check 3 branch"
+
+[runtime.vram.params]
+filter_banded = 0  # Check 3 item 4 (ADR-0029): 0 = branch 4A, the colour filter in place in tiles, the default until item 4 measures it under load; 1 = branch 4B, band by band through the filter band of R3
+snap_survives_suspend = 0  # Check 3 item 6, its VRAM half: 0 = branch 6B, a transition running at a suspend jumps to its end on resume (render.md section 4: until item 6 shows VRAM preserved); 1 = branch 6A, it continues
+
+[runtime.vm]
+layer = 3
+deps = ["base", "mem", "gen"]  # pure: no platform, no services
+threads = ["us_main"]
+ram_bytes = "header:arena_floor"   # the script arena: unit blocks of the current call chain, the blocks the levels
+                               # read ahead and a stall's block (LIFO, ADR-0085); estimate 4 MiB, computed per game
+                               # by the converter
+licence = "MIT"
+source = "own"
+adr = ["ADR-0002", "ADR-0045", "ADR-0017", "ADR-0018", "ADR-0085"]
+doc = "bytecode interpreter: decode, control flow, variables, call stack, wait state and the virtual clock; the script arena of unit blocks"
+
+[runtime.vm.params]
+op_cap_per_frame = 4096  # ops one us_vm_run executes per frame at most
+arena_estimate_bytes = 4194304  # the script arena before the converter computes header:arena_floor for a game
+prefetch_blocks_max = 16  # the unit blocks the levels may hold read ahead at once, read or being read (the VM's table, script.md section 2); data-check: at least the most the plan's sessions hold (`ir.blocks`)
+
+[runtime.scene]
+layer = 3
+deps = ["base", "gen"]         # pure
+threads = ["us_main"]
+ram_bytes = 65536
+licence = "MIT"
+source = "own"
+adr = ["ADR-0043", "ADR-0044", "ADR-0019", "ADR-0078", "ADR-0079", "ADR-0086"]
+doc = "scene model: background, objects, camera, effects, window, tweens, staged batches"
+
+[runtime.scene.params]
+opacity_full = 256
+
+[runtime.render]
+layer = 3
+deps = ["base", "mem", "gen", "gpu", "vram", "cache", "scene", "fx", "text", "diag"]  # diag: the cross-fades drawn by approximation that no pair table foresaw (render.md section 9)
+threads = ["us_main"]
+ram_bytes = 0
+licence = "MIT"
+source = "own"
+adr = ["ADR-0012", "ADR-0041", "ADR-0004"]
+doc = "draws the scene with the GE: pass order, camera, tiles, rotated quads, sways and scrolls, snapshot, dst-alpha owner, cross-fades by the unit's pair table, masked pictures through the coverage band, the diffusion's variants and warp"
+
+[runtime.render.params]
+camera_fixed_y_max = 88  # canvas px
+sort_key_bits = 16
+sort_band_shift = 8
+culling_cell_px = 16
+culling_cells_max = 510
+blur_band_rows = 68  # rows of one blur band (spec/vram.toml blur_band_*)
+filter_band_rows = 34  # rows of one branch-B colour-filter band (spec/vram.toml filter_band)
+crossfade_box_w_px = 4  # width of a box coordinate unit
+crossfade_box_h_px = 8  # height of a box coordinate unit
+crossfade_reach_px = 3  # derived: a cross-fade's difference box widens by this many stored pixels on each side per halving to the variant drawn, the stored-scale resampler's reach (render.md section 9) ([[derive]])
+strip_px = 32
+variant_span_max = 2
+alpha_alias_bits = 16  # the frame buffer viewed as 16-bit pixels to write the alpha byte
+warp_cell_px = 8  # provisional, the owner's look (Check 3 item 7f): the side of a cell of the diffusion's option-B warp, whose noise is cell-sized (render.md section 8.1)
+
+[runtime.fx]
+layer = 3
+deps = ["base", "mem", "gen", "gpu", "vram", "cache", "scene"]
+threads = ["us_main"]
+ram_bytes = "shared:media"     # the lights' and the rain's state: params.arena_need_bytes
+licence = "MIT"
+source = "own"
+adr = ["ADR-0011", "ADR-0029", "ADR-0030", "ADR-0013", "ADR-0065"]
+doc = "full-frame passes (rule alpha, composites, filters, blur, magnify, move transitions, particles, rain)"
+
+[runtime.fx.params]
+filter_tile_w = 32  # tile width of the in-place luminance filter (branch A)
+filter_tile_h = 64  # tile height of the in-place luminance filter (branch A)
+particles_max = 16384  # particles the CPU updates at most: the game's own group maximum (analysis note A-14 section 3.6), so no light the original shows is dropped (ruling W4-R17)
+particle_state_bytes = 36  # one light's state the CPU updates (its position, its stretch's two velocity keys, its life, age and turn; fx's records)
+particle_phase_bytes = 1  # a light's update phase (the lights off the canvas move every eighth frame, ruling LR-40)
+drawn_light_bytes = 8  # one drawn light of a frame
+light_slots_max = 4096  # the draw's slots in the glow's bands, drops counted (A-18's most drawn: 2757; ruling LR-40)
+light_slot_bytes = 12  # one slot
+drop_bytes = 8  # one rain drop, and one streak of an image
+rain_streaks_max = 512  # rain streaks the CPU updates at most
+arena_need_bytes = 794624  # derived: fx's need of the shared media arena, the lights' and the rain's state (the runtime's US_FX_EFFECTS_BYTES) ([[derive]])
+
+[runtime.text]
+layer = 3
+deps = ["base", "mem", "gen", "gpu", "scene"]
+threads = ["us_main"]
+ram_bytes = 1736704            # derived: params.atlas_bytes + params.backlog_store_bytes + the shown page's copy (params.page_glyphs_max records); pages live in the unit blocks ([[derive]])
+licence = "MIT"
+source = "own"
+adr = ["ADR-0034", "ADR-0047", "ADR-0049", "ADR-0048"]
+doc = "glyph atlases, page drawing (pages live in unit blocks), typewriter reveal, backlog ring"
+
+[runtime.text.params]
+estimate_font_px = 15  # body font size the line estimates assume
+estimate_mean_advance_px = 7  # mean glyph advance the estimates assume
+advance_subpixels = 64  # glyph advances accumulate in 1/advance_subpixels px
+glyph_vertices = 2  # a GE sprite primitive per glyph
+backlog_entries = 128
+backlog_store_bytes = 131072  # the backlog page store
+atlas_bytes = 1572864  # estimate: the glyph atlases
+long_unit_chars = 200  # EN units longer than this many characters split into two ADV pages
+page_glyphs_max = 4096  # the glyph records of a page and its name plate together that the window holds: text copies the page it shows, because the unit block it came from can leave the script arena while it is shown (the converter's layout must keep every page within it)
+colours = [0xFFFFFFFF]  # provisional until the owner's look at the Stage 3 slice (ruling W3-R7): the window styles' palette, straight ABGR, indexed by a glyph record's colour
+shadow_colour = 0xFF000000  # provisional (as colours): the colour of the glyphs' baked soft shadow, straight ABGR
+window_transparency_steps = 10  # the player's message window transparency: v from 0 (the window's panel at its full level) to steps - 1 (no panel), the panel's level (steps - 1 - v) x 256 / (steps - 1): the original's own option, its configuration screen's slider of ten steps (census decompilation `0c1564e2cb5ec77f:191`) and its window's frame drawn at that level (`d280d81e18d7f219:120`; ruling LR-126)
+window_transparency_default = 5  # the setting at first boot: the original's own default (its first-boot configuration, census decompilation `170f297059956a15:123`; its configuration screen's reset, `0c1564e2cb5ec77f:424`)
+window_panel_colour = 0xFF000000  # provisional until the owner's look (ruling LR-126): the message window's panel under its text (the ADV window's panel_w x panel_h at the screen's bottom, the NVL window's over the whole screen), premultiplied 0xAABBGGRR at the full level, which the transparency setting and the window's opacity scale
+
+[runtime.text.params.window.choice]
+area = "centred list over the scene"
+notes = "scrolling (ADR-0068); one option a line"
+text_w = 448  # provisional until the owner's look at the Stage 3 slice (ruling W3-R7): an option's line width
+text_h = 18  # provisional (as text_w): an option's line height
+lines = 1  # an option is one line
+
+[runtime.text.params.window.backlog]
+area = "the backlog view's page"
+notes = "a backlog-only page (0x143) and the pages the backlog shows"
+text_w = 448  # provisional until the owner's look at the Stage 3 slice (ruling W3-R7): the page's text width
+text_h = 240  # provisional (as text_w): its text height
+lines = 13  # provisional (as text_w): its lines
+
+[runtime.text.params.window.nameplate]
+area = "the speaker's name above the bottom window"
+notes = "one run at the plate size (converter.psp.params font_px_plate)"
+text_w = 352  # provisional until the owner's look at the Stage 3 slice (ruling W3-R7): the widest name
+text_h = 22  # the plate's text height, one line: the name row of the message window's frame at the plate size (LR-207 1.3)
+text_x = 14  # provisional until the owner's look at the Stage 3 slice (ruling W3-R7): the text area's left edge on the screen
+text_y = 188  # provisional (as text_x): the text area's top edge on the screen: the name row of the message window's frame (runtime.ui.params.art.adv_frame; the original draws the name on its frame, 12 px of 283 below its top, at the text's left edge: profiles/subahibi/interface.py)
+lines = 1  # a name is one line
+
+[runtime.text.params.window.nvl]
+area = "full page"
+panel_w = 480
+panel_h = 272
+text_w = 448
+text_h = 240
+text_x = 16  # provisional until the owner's look at the Stage 3 slice (ruling W3-R7): the text area's left edge on the screen
+text_y = 16  # provisional (as text_x): the text area's top edge on the screen
+lines = 13
+chars_estimate = 64
+notes = "lines accumulate until a page break (0x141) or overflow"
+
+[runtime.text.params.window.adv]
+area = "bottom window"
+panel_w = 480
+panel_h = 76
+text_w = 452
+text_h = 54
+text_x = 14  # provisional until the owner's look at the Stage 3 slice (ruling W3-R7): the text area's left edge on the screen
+text_y = 210  # provisional (as text_x): the text area's top edge on the screen: under the frame's name row, which the plate size makes 22 px (the original's text starts 56 px of 283 below its frame's top)
+lines = 3
+chars_estimate = 64
+notes = "name plate above it; one line (msg) per page; a line longer than its 3 [s:modules:runtime.text.params.window.adv.lines=3] rows takes a second page"
+
+[runtime.audio]
+layer = 3
+deps = ["base", "mem", "gen", "snd", "sys", "pack", "cache", "loader", "diag"]  # pack: the backlog replay locates its voice
+threads = ["us_audio", "us_main"]    # us_main posts commands through a ring
+ram_bytes = 11790656           # derived: clip region + loop pool + replay slot + one stream ring per stream decoder + params.frame_index_mix_bytes ([[derive]])
+licence = "MIT"
+source = "own"
+adr = ["ADR-0008", "ADR-0009", "ADR-0023", "ADR-0024", "ADR-0027"]
+doc = "mixer thread body (layout R), streams, SAS clips, routing by format, loops, ramps, audio clock, resume"
+
+[runtime.audio.params]
+grain_samples = 1024  # samples per mixer grain
+mix_rate_hz = 44100  # the mixer's output rate
+stream_decoders_max = 5  # MP3 streams decoding at once: Check 3 item 10 (its fifth PSP run) decoded five, and six, bit-exact within the round time (10A, ruling LR-179)
+clip_tags = 128  # the buffer tags a clip may carry, 1 .. this: the clip loads the mixer tracks at once (us_audio_clip_readers)
+ring_refill_below_s = 8  # seconds of audio below which a stream ring asks for a refill
+sas_volume_step_den = 64  # a SAS volume ramp whose time allows it steps by at most full scale / this per grain
+grain_ms = 23.2  # derived: one grain ([[derive]])
+command_latency_ms = 46  # derived: a command waits at most two grains, pickup and output buffer ([[derive]])
+backlog_voice_channel = 0
+music_groups = 3  # music channel groups (BGM, ambience, third group)
+same_asset_ramp_ms = 200  # MUS_PLAY of the asset already playing on the channel ramps its volume over this time
+mp3_priming_frames = 2  # MP3 frames the decoder primes with and the player discards
+mp3_frame_bytes = 417  # derived: an MP3 frame without its padding byte, the converter's (the frame index adds the padding bits) ([[derive]])
+stream_ring_chunks = 3  # chunks of runtime.io.params.chunk_bytes per stream ring
+stream_ring_bytes = 196608  # derived: one stream ring ([[derive]])
+stream_ring_s = 12  # derived: the seconds of MP3 one stream ring holds ([[derive]])
+clip_region_bytes = 7995392  # the clip allocator's region: first fit in clip_granule_bytes (ruling W4-R19: on the game's whole plan no play finds its clip unloaded; a buddy allocator needed 9 MiB). Ruling LR-161: at Check 3's card speed (converter.ir.params.preload_mib_s) the plan loads a scene's voices further ahead and 6 MiB left 8 voice PRELOADs no room (60 plays read at their op); the plan's sessions hold at most 7 932 992 bytes at once in a first fit (measured on the real package, lane SAVEHOLD), here to the next whole pool block
+clip_granule_bytes = 64  # derived: the clip allocator's granule, the DMA granule ([[derive]])
+loop_pool_bytes = 1048576
+replay_slot_bytes = 1583424  # derived: the longest voice in ADPCM blocks, a reserved buffer of its own (not in the clip allocator) rounded up to the DMA granule runtime.mem.params.dma_align_bytes (C-MEM-2) ([[derive]], data-check)
+frame_index_mix_bytes = 180224  # the mixer's buffers beside its regions and rings, measured with psp-gcc: the command ring (256 records of 84 bytes), each decoder's PCM FIFO of four decoded frames and header slot (stream_meta_bytes), the output grains and the accumulator, the maps of the clip region and the loop pool, the replay's header granule: 150 592 bytes at a 6 MiB clip region and four decoders, 153 920 with this region's map (1 bit per granule: 3 328 bytes more, ruling LR-161), 178 496 with a fifth decoder's FIFO and header slot (18 432 + 6 144 bytes, whole DMA granules: audio.c's arena takes; ruling LR-179), to the next 4 KiB
+stream_meta_bytes = 6144  # a stream decoder's slot for its stream's header and frame index (48 bytes, 4 per 32 frames, 1 bit per frame: a stream of up to 24 384 frames, about ten minutes), within frame_index_mix_bytes
+
+[runtime.video]
+layer = 3
+deps = ["base", "mem", "gen", "sys", "mpeg", "gpu", "pack", "loader", "audio", "diag"]
+threads = ["us_main"]
+ram_bytes = "shared:media"     # ring buffer + mpeg memory + decoded frames + staged chunks + the PSMF header: params.arena_need_bytes
+licence = "MIT"
+source = "own"
+adr = ["ADR-0010", "ADR-0074", "ADR-0035"]
+doc = "PSMF movie playback on the main thread: the stream fed from the loader, frames shown at the vblank nearest their time on the audio clock, skip, end and error paths"
+
+[runtime.video.params]
+ring_packets = 512  # the PSMF packets of the ring buffer: the Stage 0 ring the PSP played from (bench videotest path A), whose memory is ring_bytes
+ring_bytes = 1101824  # derived: the PSMF ring buffer the PSP's sceMpeg asked for in Stage 0 ([[derive]])
+mpeg_mem_bytes = 65536  # derived: the sceMpeg memory it asked for ([[derive]])
+decoded_frames = 2  # decoded RGBA frames held: the one the GE copies and the one being decoded
+decoded_frame_bytes = 557056  # derived: one decoded RGBA frame at the VRAM stride ([[derive]])
+staged_chunks = 2  # chunks of runtime.io.params.chunk_bytes: the PSMF stream between the loader and the ring (the track is audio's: it reads its own header and frames)
+header_bytes = 2048  # the PSMF header (analysis note A-7 section 3.2), kept from the movie's first read: a restart after a sleep re-creates the decoder over it
+decodes_per_vblank_max = 2  # decodes one vblank may run when frames are late (catching up): two at the Stage 0 decode p99 fit a vblank (video.md section 2)
+strip_px = 32  # a decoded frame is drawn in vertical strips this wide, as render draws wide textures (render.md section 10)
+stats_bin_us = 250  # the movie statistics' distributions (us_video_stats: each picture's decode time, each frame's A/V offset) count values in bins this wide; a bin's upper edge bounds the 99th percentile they report, well inside Check 3 item 5's bounds (tests.toml check3.item5)
+stats_bins = 256  # their bins: values up to stats_bins x stats_bin_us, a larger one counted in the last (a 99th percentile there is the largest value seen)
+arena_need_bytes = 2414592  # derived: video's need of the shared media arena, the larger user: it sizes the arena ([[derive]]); Check 3 item 5 plays the real conversions
+
+[runtime.save]
+layer = 3
+deps = ["base", "mem", "gen", "sys", "dlg", "diag"]   # sections are written by their owners through the base writer (formats.toml [save.*]); sys: the local time a slot is written at
+threads = ["us_main"]
+ram_bytes = 133012             # derived: a game record and a system record being written or read (formats save.*.max_size) + params.last_choice_bytes + params.icon0_bytes ([[derive]])
+licence = "MIT"
+source = "own"
+adr = ["ADR-0017", "ADR-0050", "ADR-0051", "ADR-0075"]
+doc = "frames, checksums and stores the game and system save records (keyed by stable ids) whose sections the owning modules write through the `base` writer; slot metadata, generations, icon"
+
+[runtime.save.params]
+autosave_interval_min = 5  # minutes of reading between system-data saves while dirty
+still_horizon_frames = 8  # the vblanks of scene time a background save's utility run starts only before, the session's picture still through them (system.md section 1, ruling LR-296): on the PSP the utility's start-up keeps main off the CPU for about 20 ms once per start, and the frame it costs is handed over 2 to 5 frames after the start (lane SAVEKICK, 24 of 24 starts in the two PSP windows of lane CPUFRAME, records 488 and 489), so the pictures it touches lie within 7 vblanks of the start frame's; one more for margin
+still_wait_frames = 600  # the frames a background save's utility run waits at most for a still frame, then starts anyway, counted (us_save_starts bound; system.md section 1, ruling LR-296): the system record's write then lags its safe point by at most 10 s of a session that never stills (skip mode, a scene with rain, particles or a sway), against the 5 minutes of reading it follows (autosave_interval_min), and the Saving notice shows that much longer. Lane SAVEKICK's host run of the CPUFRAME windows' session: play called 678 waits still (the frames in a row p10 72, p50 226, p90 657: auto mode's still stretch between lines less the horizon); the gaps between them p99 154 frames, one past this bound (3037 frames); of the 12 saves the PSP made there, 10 would find a still frame at once, one 7 frames later, one only past the bound (886)
+icon0_bytes = 34708  # derived: the ICON0 PNG Stage 0 saved on the PSP; a stored-deflate PNG, so the scaler writes the icon's rows straight into this buffer and no separate raw buffer exists ([[derive]])
+last_choice_bytes = 32768  # derived: the in-RAM "back to the last choice" record, a [save.game] record (system.md section 1) ([[derive]])
+slots = 64  # the manual slots S01 .. S64, each written and read with no dialog (the save screen's own list: the owner's decision of 2026-12-12, the copy's save screen): the copy's save screen, 8 pages of 8 slots (census `a34e400c5c19a32d:205-220, 271-272`)
+
+[runtime.play]
+layer = 4
+deps = ["base", "mem", "gen", "pack", "vm", "scene", "fx", "text", "audio", "video", "save", "cache", "loader", "pad", "ui", "diag"]
+threads = ["us_main"]
+ram_bytes = 184516             # derived: params.session_bytes + params.seen_bytes + params.sound_bytes ([[derive]])
+licence = "MIT"
+source = "own"
+adr = ["ADR-0031", "ADR-0069", "ADR-0022"]
+doc = "reading session: op handlers, normal/auto/skip, waits, preload, residency gating; the session's saves (capture at each resumable op, a load's resume) and the seen registry"
+
+[runtime.play.params]
+session_bytes = 148480  # the reading session's own state, measured with psp-gcc: the ledger of the waits (57 808 bytes), the deferred changes (4 864), the small assets' slots (59 904), the loader's replies (512), the saves' capture (params.capture_bytes, 24 576), with the arena's alignment, to the next KiB; the seen registry beside it (params.seen_bytes)
+sound_bytes = 19456  # the session's sounds (play_sound.c), measured with psp-gcc: the clip loads' table and channels (10 312 bytes), a header granule per load (8 192), with the arena's alignment, to the next KiB
+seen_bytes = 16580  # derived: the seen bitset, one bit per original command and command-less statement of the lowered game (formats save.system seen; ruling W3-R31) ([[derive]])
+auto_wait_default = 2  # the player's auto-wait setting w at first boot, the index of the header's auto table: the original's own default (its first-boot configuration, census decompilation `170f297059956a15:95`; script.md section 6)
+text_speed_default = 4  # the player's typing speed at first boot, the index of the header's speed table (4: instant text): the original's own default (its first-boot configuration, census decompilation `170f297059956a15:94`; script.md section 6)
+cursor_interval_ms = 500  # the message cursor's picture changes this often from the first poll at or after the voice's end, each a present that can delay the auto advance by a vblank: the original's message procedure (census `a99abe5292620a89:201`, the cursor interval it gives its typing call; analysis note A-15 section 3; script.md section 6, ruling W3-R46)
+small_slots = 8  # keyframe tracks and menu definitions play holds at once (OBJ_TRACK, MENU; ruling LR-14): the most the game holds at once, 7 in one unit (the converter's preload check, ir.preload), and one more (ruling LR-45)
+small_slot_bytes = 7232  # derived: a track's header and limits.keyframes items, in whole DMA granules ([[derive]])
+head_slots = 32  # headers of sounds and movies play holds at once, one DMA granule each: a preloaded voice's or sound's length times its wait (provisional, the preload plan's lookahead to check it)
+capture_bytes = 24576  # the game record's sections play writes (position, scene with the session's timing state, info), captured at each resumable op's start and copied into a save taken in its wait (system.md section 1): the record's room (formats save.game.max_size) less the backlog's, the audio's and the effects' sections, rounded down to whole KiB; a capture beyond it is a save not offered at that op
+step_budget_us = 1500  # derived: the VM step's time budget, the frame phase's cpu_ms ([[derive]])
+step_budget_skip_us = 4000  # derived: in skip mode ([[derive]])
+idle_sleep_ms = 2  # a typing poll that draws nothing (a slow speed's gap between one glyph's end and the next glyph's start: the glyph interval exceeds the fade) comes this long after the previous, counting those ms in its steps: the original's idle sleep between passes that present nothing (its boot program, census `170f297059956a15:18`; analysis note A-15 sections 1, 4); every other pass that presents nothing is followed at once (the silent-pass adaptation; script.md section 6, ruling W3-R46)
+
+[runtime.ui]
+layer = 4
+deps = ["base", "mem", "gen", "scene", "text", "gpu", "pad", "save", "audio", "cache", "pack", "diag"]  # pack: the menus' art's asset ids (US_PACK_ID)
+threads = ["us_main"]
+ram_bytes = 1102848            # derived: params.texts_bytes + params.art.bytes + params.thumb_bytes ([[derive]])
+licence = "MIT"
+source = "own"
+adr = ["ADR-0055", "ADR-0068", "ADR-0076", "ADR-0082"]
+doc = "menus and screens, input mapping, choice overlay, error screen"
+
+[runtime.ui.params]
+texts_bytes = 262144  # the arena's part for the interface texts, the save list's strings, ui's two buffers of a page's glyph records and the voice mutes (psp.pack ui_arena)
+thumb_bytes = 46080  # the save screen's snapshot: a slot's ICON0 read back into it and unpacked there into the 144 x 80 8888 texture the panel draws (system.md section 1: ICON0's size), a device buffer
+repeat_delay_frames = 24  # provisional feel until the owner's review at the Stage 3 slice (ui.md section 1, key repeat): a held direction moves again after this many frames
+repeat_interval_frames = 6  # provisional (as repeat_delay_frames): and then every this many frames
+stick_move_min = 48  # the stick moves a list like the D-pad once its offset past the dead zone reaches this (pad's units; the stick only scrolls: ui.md section 1)
+
+[runtime.ui.params.art]  # the interface pieces (formats.toml [ui.layout]; ui.md section 2): the copy's own art the converter relays to these rectangles of the screen, px; the owner approves them from the mock-ups (Stage 4)
+bytes = 794624  # the arena's part for the pieces' pictures as the pack holds them ([asset.picture], 8888 tiles of formats meta.block): the ADV frame's 4 tiles and the NVL backdrop's 8, each picture's header, mask and sector padding, rounded up to 4 KiB; the converter fails a package whose pieces need more (psp.pack)
+adv_frame = { x = 4, y = 184, w = 472, h = 84 }  # the message window's frame at the screen's bottom: the original's frame at its own width share of the screen, its name row and text rows over the ADV text area and the name plate (runtime.text.params.window.adv, .nameplate)
+nvl_frame = { x = 8, y = 10, w = 464, h = 252 }  # the thoughts' backdrop around the NVL text area (runtime.text.params.window.nvl)
+menu_dim = 0x80000000  # the in-game menu's window over the scene: black at half, premultiplied 0xAABBGGRR (the copy's menu window fill, e3dd504bb9e48c4b:613; ruling LR-261)
+hint_x = 24  # the PSP buttons' hints (ruling LR-261): their text area's left edge, px, the area as wide as the choice window's text area (runtime.text.params.window.choice) so a hint laid out flush right ends 8 px left of the screen's right edge
+hint_y = 252  # their top edge at the screen's bottom, px (every screen's: the config's too, its rows closed up over its display mode's: ruling LR-286 (c))
+ask_x = 16  # the question before leaving (ruling LR-286 (a)): its line's text area's left edge, px, the area as wide as the choice window's text area (runtime.text.params.window.choice) and the question laid out centred in it, so centred on the screen
+ask_gap = 6  # its line's bottom this far above the Yes and No buttons' top, px
+cursor = 0x40404040  # the config's selected row: a band of white at a quarter over it, premultiplied 0xAABBGGRR (the copy's mouse screen has no cursor of its own; provisional)
+
+[runtime.ui.params.save]  # the save screen (ui.md section 2; the owner's decision of 2026-12-12: the copy's, census `a34e400c5c19a32d`, at the game's scale 3/8): what is drawn over its art items, px from the item it lies on; the owner approves it from the mock-ups
+date_x = 60  # a slot's date and time (the copy's text at 160, 19 of its row, :242-243): its text area's left edge from the row's
+date_y = 3  # its top from the row's
+date_colour = 0xFF800000  # the save screen's dates as shown, straight 0xAABBGGRR: the copy's 128 (0x000080, :244)
+date_colour_load = 0xFF005080  # the load screen's: the copy's 0x805000 (:244)
+date_colour_selected = 0xFF000000  # the selected slot's, either screen: the copy's 0 (:246)
+thumb_x = 13  # the snapshot in the panel (the copy's 320 x 240 at 34, 34 of its panel, :250): its left edge from the panel's
+thumb_y = 13  # its top from the panel's
+thumb_w = 120  # its width: the copy's at 3/8
+thumb_h = 67  # its height: ICON0's 144 x 80 at that width
+line_x = 8  # the panel's two lines (the scene and the comment, the copy's at 293 and 331 of its panel, centred, :252-267): their text area's left edge from the panel's
+line_y = 84  # the first line's top from the panel's, under the snapshot
+line_w = 130  # the text area's width: a line is laid out centred in it
+line_rows = 2  # the rows one string may take at the small size
+line_pitch = 13  # between two rows, px
+line_gap = 2  # between the scene's rows and the comment's, px
+hint_dx = 4  # the PSP buttons' hints, one a row under the panel (the copy's mouse buttons at its bottom, :296-326): their left edge from the panel's
+hint_dy = 150  # the first one's top from the panel's
+hint_step = 19  # from one to the next
+
+[runtime.ui.params.choice]  # the choice overlay (ADR-0068, ui.md section 3): provisional until the owner's look at the Stage 3 slice
+frame_pad_x = 8  # provisional: the button frame's margin left and right of an option's text area (runtime.text.params.window.choice), px
+frame_pad_y = 3  # provisional: its margin above and below the text area, px
+gap = 4  # provisional: between two buttons, px
+margin = 12  # provisional: kept clear above the first button shown and below the last, px
+colour = 0xB0000000  # provisional: a button frame, premultiplied 0xAABBGGRR (no channel above the alpha) over the scene
+colour_selected = 0xB0704020  # provisional: the selected option's button frame, premultiplied as colour
+
+[runtime.ui.params.backlog]  # the backlog view (text.md section 6; its text area's size: runtime.text.params.window.backlog): provisional until the owner's look at the Stage 3 slice
+text_x = 16  # provisional: the view's text area's left edge on the screen, px
+text_y = 16  # provisional: its top edge, px
+baseline = 14  # provisional: a row's baseline below the row's top, px (the body face's at its provisional size, converter.psp.params font_px_body)
+gap = 4  # provisional: between two entries, px
+dim = 0xC0000000  # provisional: drawn over the whole screen under the view, premultiplied 0xAABBGGRR
+colour_selected = 0x80402010  # provisional: drawn behind the selected entry, premultiplied as dim
+
+[runtime.ui.params.menu]  # the in-game menu, the quick save menu, the title's list and MENU's screen: buttons as the choice overlay's (runtime.ui.params.choice); provisional until the owner's look at the Stage 3 slice
+dim = 0x80000000  # provisional: drawn over the whole screen under the in-game and quick save menus and the config, premultiplied 0xAABBGGRR
+backdrop = 0xFF000000  # provisional: the title's background over the whole screen (the UI pack's title pieces the owner approves replace it), premultiplied
+disabled_level = 96  # provisional: the label opacity of a button that cannot be taken now (0 ... 256, the scene's levels)
+
+[runtime.ui.params.config]  # the config screen (ADR-0082): its rows are buttons as the choice overlay's; provisional until the owner's look at the Stage 3 slice
+volume_steps = 10  # provisional feel: a master volume's steps from silent to full
+value_x = 296  # provisional: a row's value (the ON or OFF text, or a bar) from its button's left edge, px
+bar_w = 128  # provisional: a bar's width, px
+bar_h = 6  # provisional: its height, px, centred in the button
+bar_colour = 0xFFC08040  # provisional: a bar's filled part, premultiplied 0xAABBGGRR
+bar_back = 0x80404040  # provisional: its empty part, premultiplied
+
+[runtime.ui.params.mode]  # the mark of auto mode or skip mode in the reading's corner (the player sees which runs; lane AUTOUX, 2026-12-07): provisional until the owner's look at the Stage 3 slice
+x = 420  # provisional: the mark's panel's left edge on the screen, px
+y = 6  # provisional: its top edge, px
+w = 54  # provisional: its width, px
+h = 22  # provisional: its height, px
+pad_x = 8  # provisional: the text's margin left of the panel's edge, px
+pad_y = 2  # provisional: the text's margin below the panel's top, px
+colour = 0x80000000  # provisional: the panel, premultiplied 0xAABBGGRR
+level = 192  # provisional: the text's opacity (0 ... 256, the scene's levels)
+
+[runtime.ui.params.notice]  # the short message of a quick save's run or a recover error (system.md sections 1 and 6): provisional until the owner's look at the Stage 3 slice
+x = 8  # provisional: the panel's left edge, px
+y = 226  # provisional: its top edge, px
+h = 40  # provisional: its height, px (its width: the error message area's plus the margins)
+pad_x = 8  # provisional: the text's margin left of the panel's edge, px
+pad_y = 3  # provisional: the text's margin below the panel's top, px
+colour = 0xC0000000  # provisional: the panel, premultiplied 0xAABBGGRR
+frames = 180  # provisional feel: frames a recover message stays (3 s at 60 fps)
+
+[runtime.ui.params.error]  # the error and retry screen (system.md section 6, ADR-0053): provisional until the owner's look at the Stage 3 slice
+backdrop = 0xFF000000  # provisional: drawn over the whole screen, premultiplied 0xAABBGGRR
+text_x = 16  # provisional: the message area's left edge, px
+text_y = 24  # provisional: its top edge, px
+text_w = 448  # provisional: the width the converter lays an error's message out in (a notice's too), px
+text_h = 120  # provisional: the message area's height, px
+lines = 6  # provisional: its lines
+code_y = 168  # provisional: the top of the code's line (its label, then the code in hex digits), px
+site_y = 190  # provisional: the top of the site key's line, px
+prompt_y = 230  # provisional: the top of the line that says what Confirm does (quit, retry), px
+label_w = 96  # provisional: from a line's label to its digits, px
+digit_pitch = 9  # provisional: from one hex digit to the next, px
+
+[runtime.app]
+layer = 5
+deps = ["base", "mem", "gen", "sys", "io", "gpu", "snd", "pad", "dlg", "diag", "pack", "loader", "cache", "vram", "scene", "render", "fx", "text", "audio", "video", "save", "play", "ui"]
+threads = ["us_main"]
+ram_bytes = 0
+licence = "MIT"
+source = "own"
+adr = ["ADR-0040", "ADR-0052", "ADR-0038"]
+doc = "`main`, boot order, thread start, top-level state machine, frame loop, HOME/sleep orchestration"
+
+# ------------------------------------------------------------------------------------------
+# Converter (converter/src/utsusemi/<name>/), Python packages
+# ------------------------------------------------------------------------------------------
+
+[runtime.app.params]
+frame_rate_fps = 60  # the frame loop's nominal rate (one frame per vblank)
+half_rate_fps = 30  # derived: the rate when every frame misses its vblank ([[derive]])
+
+[converter.common]
+deps = []
+licence = "MIT"
+source = "own"
+adr = ["ADR-0059"]
+doc = "external tool runner with pinned versions, hashing, deterministic JSON, errors"
+
+[converter.gen]
+deps = []
+licence = "MIT"
+source = "own"
+adr = ["ADR-0045", "ADR-0046"]
+doc = "generated from spec/*.toml"
+
+[converter.bgi]
+deps = ["common", "gen", "ir"]
+licence = "MIT"
+source = "own"           # format facts from GARbro (MIT) and documented behaviour; see provenance.md
+adr = ["ADR-0058", "ADR-0060", "ADR-0061", "ADR-0037"]
+doc = "BGI front end: formats, census and analysis, reference-player driver, alignment, profile, lowering"
+
+[converter.bgi.params]
+profile_hash_bits = 64  # width of the game profile's keyed hashes
+trace_fold_cycle_max = 8  # longest cycle the trace folding recognises
+vertical_style_min = 3  # 0x147 styles from this value on are vertical
+line_voice_channel = 0
+snapshot_priority = 130  # BGI priorities below this are the scene band
+blur_strength_max = 255  # BGI's largest blur strength
+blur_width_max = 193  # derived: the box width of the largest strength, 2·round(L × canvas scale)+1 ([[derive]])
+font_size_body_min = 30  # provisional until the owner's choice of faces at the Stage 3 slice (decision D2 of wave three): a source font size (0x14c, px at the source canvas) from this value on is the body size class, below it the small one
+font_size_large_min = 40  # provisional (as font_size_body_min): from this source size on, the large size class
+font_size_title_min = 60  # provisional (as font_size_body_min): from this source size on, the title size class
+
+[converter.ir]
+deps = ["common", "gen"]
+licence = "MIT"
+source = "own"
+adr = ["ADR-0058", "ADR-0020", "ADR-0022", "ADR-0023", "ADR-0030", "ADR-0034"]
+doc = "IR, timeline, framing, scale, layout, routing, cross-fade classes, preload plan, cost and VRAM checks, budgets"
+
+[converter.ir.params]
+cost_top_frames = 20  # frames ir.cost lists, most expensive first
+cost_check3_frames = 5  # of those, the stacks Check 3 item 3 replays (check3.md)
+particle_slot_ms_max = 20008  # the longest a light holds its slot (analysis note A-14 section 3.6: its longest life and one tick): `ir.cost` bounds a PARTICLES site's live lights by the births within it
+particle_group_max = 16384  # the maximum the game arms its lights' group with (analysis note A-14 section 3.6), the other bound of a site's live lights
+rain_stages_alive_max = 46  # the most stages a rain drop lives (analysis note A-14 section 3.6): `ir.cost` bounds a RAIN site's live streaks by its amount times this
+projection_distance = 640  # BGI's perspective distance, shipped only to the converter
+tween_tolerance_subpx = 8  # an OBJ_TWEEN is emitted only within this many px units (1/16 canvas px) of the reference, position and picture extent, at every frame; otherwise a sampled OBJ_TRACK (ADR-0019)
+preload_margin = 0.8  # share of the measured random-read throughput the preload plan counts on
+preload_mib_s = 7.74  # derived: the planning throughput of the preload plan, Check 3 item 8's random 64 KiB tile reads on the PSP at the margin (8B, ruling LR-148; [[derive]])
+preload_read_factor = 2  # the preload plan reads an asset, with the bytes queued ahead of it, in this many times their time at the planning throughput (resources.md section 6)
+preload_slack_ms = 100  # and this much more: a PRELOAD's deadline is at least factor x bytes / throughput + this (resources.md section 6)
+vblank_ms = 16.68  # derived: the runtime's vblank, the instants the tween checks and sampled tracks use ([[derive]])
+card_free_bytes = 55834574848  # the card's free space the package must fit (`ir.budget`): the owner's Memory Stick, 52 GiB free, the figure the Stage 1 budget was given (tools/psp.sh status reads a mounted card's)
+
+[converter.psp]
+deps = ["common", "gen", "ir"]
+licence = "MIT"
+source = "own"
+adr = ["ADR-0058", "ADR-0005", "ADR-0009", "ADR-0010", "ADR-0013", "ADR-0020", "ADR-0025", "ADR-0047", "ADR-0056", "ADR-0057"]
+doc = "PSP back end: textures, VAG, MP3, H.264+PSMF, atlases, 0x351 pre-render, bytecode encoder, packs, manifest"
+
+[converter.psp.params]
+mp3_kbps = 128  # bit rate of the CBR MP3 streams
+mp3_frame_bytes = 417  # derived: an MP3 frame without its padding byte ([[derive]])
+h264_level_max = 2.1  # H.264 Main profile level at most
+h264_ref_frames = 1  # reference frames
+psmf_au_max_bytes = 65535  # largest access unit the PSMF AU table can hold
+glyph_shadow_px = 1  # offset of the soft shadow baked into the second glyph set (text.md)
+font_px_small = 11  # provisional until the owner's choice of faces at the Stage 3 slice (decision D2 of wave three): the pixel size of the small size class (ruby, the smaller source sizes)
+font_px_body = 15  # derived: the body size class, the size the line estimates assume; provisional as font_px_small ([[derive]])
+font_px_plate = 18  # the owner's name size (LR-207 1.3: larger than the text, as in the original): the plate size class, the body size times the original's name face over its text face, 38 to 32 px (profiles/subahibi/interface.py), rounded
+font_px_large = 20  # provisional (as font_px_small): the pixel size of the large size class
+font_px_title = 26  # provisional (as font_px_small): the pixel size of the title size class
+h264_kbps_start = 1000  # Check 3 item 5 picks the rate per movie
+movie_crop_rows = 725  # derived: the source rows a 16:9 crop keeps ([[derive]])
+movie_fit_width = 362  # derived: the width a fitted 4:3 movie takes on screen ([[derive]])
+se_clip_max_s = 20  # SE up to this length become SAS clips, longer ones streams
+mono_side_db_max = -60  # a sound is stored mono when its side channel is at most this level
+resample_lobes = 3  # the stored-scale resampler's lobes (Lanczos-3, converter.md section 4): a source pixel reaches the stored pixels within this many of its own on each side (`ir.xfade` widens a cross-fade's difference box by it)
+
+[converter.cli]
+deps = ["common", "gen", "bgi", "ir", "psp"]
+licence = "MIT"
+source = "own"
+adr = ["ADR-0070"]
+doc = "command line, --json everywhere"
+
+# ------------------------------------------------------------------------------------------
+# Repository tools and the bench (not part of either program)
+# ------------------------------------------------------------------------------------------
+
+[tools.bench]
+path = "bench/"
+licence = "MIT"
+source = "own"           # call orders and parameters learned from pspautotests and PPSSPP as facts; audit item P-3 in provenance.md
+adr = ["ADR-0036"]
+doc = "Stage 0 hardware benches; the pattern for the hardware regression EBOOT"
+
+[tools.hwtest]
+path = "engine/hwtest/"
+licence = "MIT"
+source = "own"           # the bench pattern; the engine's own modules on the PSP; the PSPSDK debug font for the owner's pages (provenance.md)
+adr = ["ADR-0036", "ADR-0084"]
+doc = "the Check 3 program and the hardware regression EBOOT: one EBOOT the owner runs on the PSP (check3.md, T-HW-REG)"
+
+[tools.repo]
+path = "tools/"
+licence = "MIT"
+source = "own"
+adr = ["ADR-0070", "ADR-0062"]
+doc = "gate, lint, codegen, gendocs, setup, psp.sh, PPSSPP/OpenBGI build scripts, bench media"
+
+[tools.openbgi_patches]
+path = "tools/patches/openbgi/"
+licence = "GPL-2.0-only"
+source = "gpl-tool"
+adr = ["ADR-0014"]
+doc = "reference player patches; development tool, never linked into or shipped with either program"
+
+# docs/design/subsystems/render.md table «Element | Count | State…», generated from here (gen:scene-elements); one entry per row, verbatim.
+[[runtime.scene.params.element]]
+element = "background"
+count = "one (two during `BG_FADE`/`BG_RULE`/`BG_SEQ`)"
+state = "asset, offset (`XFORM`: the picture point at the canvas centre), two scales, tint level, shake"
+
+[[runtime.scene.params.element]]
+element = "objects"
+count = "63 [s:bytecode:limits.objects=63] = 31 [s:bytecode:limits.bust_shot_slots=31] bust-shot slots + 32 [s:bytecode:limits.sprites=32] sprites (ADR-0083)"
+state = "asset, x, y, scale (canvas units), angle, origin, opacity (`level`), sort key, blend, flags, tweens, shake, sway, flipbook frame, scroll, mask (`OBJ_MASK`: a grey picture fixed to the canvas, ADR-0012); at most one outgoing layer (the picture an `OBJ_SET` with `fade_out_shown` replaced: its asset, transform, opacity and sort key, fading out, with the shake and sway it had, ADR-0043)"
+
+[[runtime.scene.params.element]]
+element = "window"
+count = "one"
+state = "style ADV/NVL, opacity, faded by a choice (shown but transparent until the next show of the message procedure fades it back; not saved: every session starts unfaded, a loaded one too, ADR-0068), shake, page, revealed glyph count"
+
+[[runtime.scene.params.element]]
+element = "effects"
+count = "filter, blur, magnify, diffusion, particles, rain, quake"
+state = "parameters + level tweens"
+
+[[runtime.scene.params.element]]
+element = "camera"
+count = "one"
+state = "mode, y offset, scale, tween"
+
+[[runtime.scene.params.element]]
+element = "staged batch"
+count = "one"
+state = "pending property sets for objects, background, camera, particle/rain removal (ADR-0044)"
+
+# docs/design/subsystems/render.md table «Frame | What happens…», generated from here (gen:commit-frames); one entry per row, verbatim.
+[[runtime.scene.params.commit_frame]]
+frame = "k (the VM executes `COMMIT_*`)"
+what_happens = "if a transition is still running, it is forced to its end first (§3.2); the scene keeps drawing the **old** live state; after pass 4 the scene band is copied into SNAP (with `TEXSYNC`); effects and the window band are drawn as usual"
+
+[[runtime.scene.params.commit_frame]]
+frame = "k + 1"
+what_happens = "at the start of phase 4 the staged batch is applied to the live state — objects, background, camera, particle/rain removal and the magnify/diffusion layer's deletion together (the original's transition deletes the effector those two share, census `20248512667d12f9:80-84`, `:300`); the transition starts at t = one frame; passes 1/6 use SNAP"
+
+[[runtime.scene.params.commit_frame]]
+frame = "k + n"
+what_happens = "the transition reaches its end; SNAP is released"
+
+# ------------------------------------------------------------------------------------------
+# Derived values (ruling C1; tools/speckit/derive.py): T-SPEC recomputes each from its inputs.
+# ------------------------------------------------------------------------------------------
+[[derive]]
+path = "meta.app_ram_bytes"
+expr = "estimate"
+inputs = { estimate = "r:mem1:mem.app_ram_estimate" }
+
+[[derive]]
+path = "meta.volatile_bytes"
+expr = "size"
+inputs = { size = "r:mem1:mem.volatile_size" }
+
+[[derive]]
+path = "runtime.sys.ram_bytes"
+expr = "main + audio + loader + cb + wdog"
+inputs = { main = "s:modules:meta.threads.us_main.stack_bytes", audio = "s:modules:meta.threads.us_audio.stack_bytes", loader = "s:modules:meta.threads.us_loader.stack_bytes", cb = "s:modules:meta.threads.us_cb.stack_bytes", wdog = "s:modules:meta.threads.us_wdog.stack_bytes" }
+
+[[derive]]
+path = "runtime.render.params.crossfade_reach_px"
+expr = "lobes"
+inputs = { lobes = "s:modules:converter.psp.params.resample_lobes" }
+
+[[derive]]
+path = "runtime.io.params.open_files_max"
+expr = "firmware - reserve"
+inputs = { firmware = "s:modules:runtime.io.params.firmware_open_files", reserve = "s:modules:runtime.io.params.open_files_reserve" }
+min = 1
+
+[[derive]]
+path = "runtime.gpu.params.vblank_hz"
+expr = "round(60000 / 1001, 2)"
+inputs = {}
+
+[[derive]]
+path = "runtime.gpu.params.vblank_ms"
+expr = "round(1000 / hz, 2)"
+inputs = { hz = "s:modules:runtime.gpu.params.vblank_hz" }
+
+[[derive]]
+path = "runtime.ui.ram_bytes"
+expr = "texts + art + thumb"
+inputs = { texts = "s:modules:runtime.ui.params.texts_bytes", art = "s:modules:runtime.ui.params.art.bytes", thumb = "s:modules:runtime.ui.params.thumb_bytes" }
+
+[[derive]]
+path = "runtime.cache.params.blocks_max"
+expr = "ram // block"
+inputs = { ram = "s:modules:meta.app_ram_bytes", block = "s:formats:meta.block" }
+
+[[derive]]
+path = "runtime.cache.ram_bytes"
+expr = "pictures * sector + table"
+inputs = { pictures = "s:modules:runtime.cache.params.pictures_max", sector = "s:formats:meta.sector", table = "s:modules:runtime.cache.params.table_bytes" }
+
+[[derive]]
+path = "runtime.audio.params.grain_ms"
+expr = "round(1000 * samples / rate, 1)"
+inputs = { samples = "s:modules:runtime.audio.params.grain_samples", rate = "s:modules:runtime.audio.params.mix_rate_hz" }
+
+[[derive]]
+path = "runtime.audio.params.command_latency_ms"
+expr = "round(2 * grain)"
+inputs = { grain = "s:modules:runtime.audio.params.grain_ms" }
+
+[[derive]]
+path = "runtime.snd.ram_bytes"
+expr = "ceil(core / align) * align + decoders * ceil(ctx / align) * align"
+inputs = { core = "s:modules:runtime.snd.params.sas_core_bytes", ctx = "s:modules:runtime.snd.params.mp3_context_bytes", decoders = "s:modules:runtime.audio.params.stream_decoders_max", align = "s:modules:runtime.mem.params.dma_align_bytes" }
+
+[[derive]]
+path = "runtime.audio.params.stream_ring_bytes"
+expr = "chunks * chunk"
+inputs = { chunks = "s:modules:runtime.audio.params.stream_ring_chunks", chunk = "s:modules:runtime.io.params.chunk_bytes" }
+
+[[derive]]
+path = "runtime.audio.params.stream_ring_s"
+expr = "round(ring / (kbps * 1000 / 8))"
+inputs = { ring = "s:modules:runtime.audio.params.stream_ring_bytes", kbps = "s:modules:converter.psp.params.mp3_kbps" }
+
+[[derive]]
+path = "runtime.app.params.half_rate_fps"
+expr = "fps // 2"
+inputs = { fps = "s:modules:runtime.app.params.frame_rate_fps" }
+
+[[derive]]
+path = "converter.bgi.params.blur_width_max"
+expr = "2 * round(strength * num / den) + 1"
+inputs = { strength = "s:modules:converter.bgi.params.blur_strength_max", num = "s:bytecode:canvas.scale_num", den = "s:bytecode:canvas.scale_den" }
+
+[[derive]]
+path = "converter.ir.params.preload_mib_s"
+expr = "round(milli / 1000 * margin, 2)"
+inputs = { milli = "r:check3_20261207_212453:c3.item8.random.milli_mib_s", margin = "s:modules:converter.ir.params.preload_margin" }
+
+[[derive]]
+path = "runtime.loader.params.preload_bytes_per_ms"
+expr = "floor(mib_s * 1048576 / 1000)"
+inputs = { mib_s = "s:modules:converter.ir.params.preload_mib_s" }
+
+[[derive]]
+path = "runtime.loader.params.preload_due_margin_us"
+expr = "round(vblank_ms * 1000) + read_max"
+inputs = { vblank_ms = "s:modules:runtime.gpu.params.vblank_ms", read_max = "r:check3_20261207_212453:c3.item8.random.read_us.max" }
+
+[[derive]]
+path = "converter.ir.params.vblank_ms"
+expr = "v"
+inputs = { v = "s:modules:runtime.gpu.params.vblank_ms" }
+
+[[derive]]
+path = "converter.psp.params.font_px_body"
+expr = "v"
+inputs = { v = "s:modules:runtime.text.params.estimate_font_px" }
+
+[[derive]]
+path = "runtime.audio.params.clip_granule_bytes"
+expr = "v"
+inputs = { v = "s:modules:runtime.mem.params.dma_align_bytes" }
+
+[[derive]]
+path = "runtime.audio.params.mp3_frame_bytes"
+expr = "v"
+inputs = { v = "s:modules:converter.psp.params.mp3_frame_bytes" }
+
+[[derive]]
+path = "converter.psp.params.mp3_frame_bytes"
+expr = "floor(144 * kbps * 1000 / rate)"
+inputs = { kbps = "s:modules:converter.psp.params.mp3_kbps", rate = "s:formats:meta.pcm_rate_hz" }
+
+[[derive]]
+path = "converter.psp.params.movie_crop_rows"
+expr = "round(screen_h * source_w / screen_w)"
+inputs = { screen_h = "s:vram:meta.screen[1]", screen_w = "s:vram:meta.screen[0]", source_w = "s:bytecode:canvas.source_width" }
+
+[[derive]]
+path = "converter.psp.params.movie_fit_width"
+expr = "floor(source_w * screen_h / source_h)"
+inputs = { source_w = "s:bytecode:canvas.source_width", source_h = "s:bytecode:canvas.source_height", screen_h = "s:vram:meta.screen[1]" }
+
+[[derive]]
+path = "runtime.gpu.ram_bytes"
+expr = "lists * bytes"
+inputs = { lists = "s:modules:runtime.gpu.params.display_lists", bytes = "s:modules:runtime.gpu.params.display_list_bytes" }
+
+[[derive]]
+path = "runtime.pack.params.assets_max"
+expr = "ram // entry"
+inputs = { ram = "s:modules:runtime.pack.ram_bytes", entry = "s:formats:pack.index_entry.size" }
+min = "s1:repro/a/budget.json#index.assets"
+
+[[derive]]
+path = "runtime.text.ram_bytes"
+expr = "atlases + backlog + page * glyph"
+inputs = { atlases = "s:modules:runtime.text.params.atlas_bytes", backlog = "s:modules:runtime.text.params.backlog_store_bytes", page = "s:modules:runtime.text.params.page_glyphs_max", glyph = "s:formats:text.glyph.size" }
+
+[[derive]]
+path = "runtime.audio.params.replay_slot_bytes"
+expr = "ceil(ceil(samples / block_samples) * block_bytes / align) * align"
+inputs = { samples = "s1:facts.json#jp.voice_longest_samples", block_samples = "s:formats:asset.clip.adpcm_block_samples", block_bytes = "s:formats:asset.clip.adpcm_block_bytes", align = "s:modules:runtime.mem.params.dma_align_bytes" }
+
+[[derive]]
+path = "runtime.audio.ram_bytes"
+expr = "clips + loops + replay + streams * ring + rest"
+inputs = { clips = "s:modules:runtime.audio.params.clip_region_bytes", loops = "s:modules:runtime.audio.params.loop_pool_bytes", replay = "s:modules:runtime.audio.params.replay_slot_bytes", streams = "s:modules:runtime.audio.params.stream_decoders_max", ring = "s:modules:runtime.audio.params.stream_ring_bytes", rest = "s:modules:runtime.audio.params.frame_index_mix_bytes" }
+
+[[derive]]
+path = "runtime.fx.params.arena_need_bytes"
+expr = "particles * (state + phase + drawn) + slots * slot + streaks * 2 * drop"
+inputs = { particles = "s:modules:runtime.fx.params.particles_max", state = "s:modules:runtime.fx.params.particle_state_bytes", phase = "s:modules:runtime.fx.params.particle_phase_bytes", drawn = "s:modules:runtime.fx.params.drawn_light_bytes", slots = "s:modules:runtime.fx.params.light_slots_max", slot = "s:modules:runtime.fx.params.light_slot_bytes", streaks = "s:modules:runtime.fx.params.rain_streaks_max", drop = "s:modules:runtime.fx.params.drop_bytes" }
+
+[[derive]]
+path = "runtime.video.params.ring_bytes"
+expr = "measured"
+inputs = { measured = "r:check2:video.a.probe.ringbuffer_bytes" }
+
+[[derive]]
+path = "runtime.video.params.mpeg_mem_bytes"
+expr = "measured"
+inputs = { measured = "r:check2:video.a.probe.mpeg_mem_bytes" }
+
+[[derive]]
+path = "runtime.video.params.decoded_frame_bytes"
+expr = "stride * h * px"
+inputs = { stride = "s:vram:meta.stride_px", h = "s:vram:meta.screen[1]", px = "s:vram:meta.pixel_bytes" }
+
+[[derive]]
+path = "runtime.video.params.arena_need_bytes"
+expr = "ring + mpeg + frames * frame + chunks * chunk + header"
+inputs = { ring = "s:modules:runtime.video.params.ring_bytes", mpeg = "s:modules:runtime.video.params.mpeg_mem_bytes", frames = "s:modules:runtime.video.params.decoded_frames", frame = "s:modules:runtime.video.params.decoded_frame_bytes", chunks = "s:modules:runtime.video.params.staged_chunks", chunk = "s:modules:runtime.io.params.chunk_bytes", header = "s:modules:runtime.video.params.header_bytes" }
+
+[[derive]]
+path = "meta.shared.media.bytes"
+expr = "max(video, fx)"
+inputs = { video = "s:modules:runtime.video.params.arena_need_bytes", fx = "s:modules:runtime.fx.params.arena_need_bytes" }
+
+[[derive]]
+path = "runtime.play.params.seen_bytes"
+expr = "bytes"
+inputs = { bytes = "s1:ir/lower.json#seen.bytes" }
+
+[[derive]]
+path = "runtime.play.params.small_slot_bytes"
+expr = "ceil((head + keyframes * item) / align) * align"
+inputs = { head = "s:formats:asset.track.size", keyframes = "s:bytecode:limits.keyframes", item = "s:formats:asset.track.item.size", align = "s:modules:runtime.mem.params.dma_align_bytes" }
+
+[[derive]]
+path = "runtime.play.params.step_budget_us"
+expr = "ms * 1000"
+inputs = { ms = "s:modules:meta.frame_phase[2].cpu_ms" }
+
+[[derive]]
+path = "runtime.play.params.step_budget_skip_us"
+expr = "ms * 1000"
+inputs = { ms = "s:modules:meta.frame_phase[2].cpu_ms_skip_mode" }
+
+[[derive]]
+path = "runtime.play.ram_bytes"
+expr = "session + seen + sound"
+inputs = { session = "s:modules:runtime.play.params.session_bytes", seen = "s:modules:runtime.play.params.seen_bytes", sound = "s:modules:runtime.play.params.sound_bytes" }
+
+[[derive]]
+path = "runtime.save.params.icon0_bytes"
+expr = "measured"
+inputs = { measured = "r:check2:sys.save.icon0_png_bytes" }
+
+[[derive]]
+path = "runtime.save.params.last_choice_bytes"
+expr = "record"
+inputs = { record = "s:formats:save.game.max_size" }
+
+[[derive]]
+path = "runtime.save.ram_bytes"
+expr = "game + system + last_choice + icon"
+inputs = { game = "s:formats:save.game.max_size", system = "s:formats:save.system.max_size", last_choice = "s:modules:runtime.save.params.last_choice_bytes", icon = "s:modules:runtime.save.params.icon0_bytes" }

@@ -1,0 +1,1103 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# Utsusemi bytecode specification — the meaning-level script language (ADR-0002, ADR-0045).
+#
+# Source of generated code (tooling wave, tools/codegen.py):
+#   engine/src/gen/us_ops.h, us_ops.c    op codes, operand structs, a validating decoder
+#   converter/src/utsusemi/gen/ops.py    op dataclasses and the encoder
+#   docs/generated/bytecode.md           the reference table
+# The runtime knows only what is written here; nothing in this file names BGI. The mapping of
+# the BGI census onto these ops is bgi-coverage.toml (front-end data, not runtime).
+#
+# Encoding
+#   A unit (one source scenario file) is a little-endian stream of 32-bit words.
+#   Instruction = header word + `n` operand words.
+#     header bits 0..7   opcode
+#            bits 8..15  n, the operand word count (validated against the op: fixed ops must
+#                        match exactly, `list` ops must satisfy n == fixed + count * width)
+#            bits 16..31 zero (a non-zero value is US_E_VM_BAD_HEADER)
+#   Every operand is one word, typed below. No operand ever holds a pointer.
+#   Sites are not in the stream: each unit block carries a site table for its resumable ops and
+#   its MSG ops (formats.toml [unit.site]); an oracle build adds every op. A site key is
+#   (source file name hash, JP revision, source offset, op kind) — no sub-index, no table
+#   index — so saves, the seen registry and the backlog survive re-conversion (ADR-0017).
+#
+# Op fields
+#   code       opcode (groups by range: 0x00 control, 0x10 text, 0x20 choice/menu,
+#              0x30 scene, 0x50 transitions, 0x60 effects, 0x70 audio, 0x80 movie, 0x90 meta)
+#   waits      none | player | time | condition — whether the VM yields until something happens
+#   resumable  true when a save may be taken while the VM waits on this op (the save stores the
+#              op's key and resumes by re-executing it)
+#   staged     "flag": a `staged` flag operand defers the effect to the next commit; "always": the
+#              op only stages (ADR-0044)
+#   draws      when the op counts as drawn for the presents rule (script.md section 5: a hand-off yield or a
+#              typing poll crosses the vblank only when something was drawn since the vblank before, or a running
+#              effect requests a present by analysis note A-16's rules), as the original presents its change (WINDOW_BAR's fade presents there though the PSP
+#              draws no bar): "op" when it applies its change, at its virtual start or where its doc applies it
+#              (a staged op when its batch applies, the commit's draw; COMMIT_NOW's batch after its after_running
+#              wait when one of its changes has no time, a batch of timed changes nothing (each requests its
+#              presents from its first step, analysis note A-16), an empty batch nothing; a transition after its sweep); "change" likewise but only when it
+#              changes its target's state (its doc says when it does nothing; a window op at its fade's last step,
+#              WINDOW_BAR and a fade back at the vblank presenting the fade's end state, PAGE at the end of the page
+#              break that clears a shown page, an effect layer's *_OFF at its fade's start, after its lead); "end" when its wait ends (MSG at the poll it returns at, its page at
+#              once in skip mode; MOVIE at its end; CHOICE and MENU when the script resumes, a CHOICE's window fade
+#              and show also as the window ops'); "deferred"
+#              when the original's own threads apply it (OBJ_REMOVE with `free`: when its record frees the object;
+#              without, at the op; on an object that shows nothing, nothing); "never": nothing. `ir.timeline` books every op's draw by this attribute
+#   Timed ops never wait by themselves, but those whose doc holds the original procedure's own waits
+#   around their change (the window ops, WINDOW_BAR, the effect layers' *_OFF); when the BGI command
+#   blocks, the lowering appends WAIT_FX on the same target (ADR-0086). Starting an effect on a target that is still running
+#   forces the running one to its end state first; so do the cross-target conflicts listed in
+#   render.md §3.2 (one destination-alpha owner, one snapshot user). Nothing here is fatal.
+#   adr        the decision record of the op's mechanism
+#   use_min    every op must be used by the lowered game at least this often (data-check fails
+#              otherwise); 0 only for ops whose present user is a test, with the reason in `doc`
+
+[meta]
+format = "utsusemi-bytecode/1"
+word_bytes = 4
+endianness = "little"
+header = { opcode_bits = [0, 7], count_bits = [8, 15], reserved_bits = [16, 31] }
+
+# ------------------------------------------------------------------------------------------
+# Limits (the runtime's fixed tables; the converter refuses a game that exceeds them)
+# Sources: bgi census args_observed (commands.json) — bust-shot slot indices up to 30 (0x2c0 and
+# 0x2c8 arg 1; BGI's motion control 0x30e addresses objects 0..62 = 31 slots + 32 sprites),
+# sprites 0..31 (judgements: 0x300), choice options up to 60 (0x168 arg 1), music groups 0/4/8 x 4
+# channels, SE and voice channels 0..7, flag and work ranges from the judgements.
+# ------------------------------------------------------------------------------------------
+[limits]
+objects = 63            # derived: bust-shot slots + sprites, BGI's own maxima (ADR-0043, ADR-0083; [[derive]])
+bust_shot_slots = 31    # BGI's bust-shot slots
+sprites = 32            # BGI's sprites
+music_channels = 12     # 3 groups x 4 (BGM, ambience, third group); at most 4 decode at once (ADR-0008)
+se_channels = 8
+voice_channels = 8
+lflag = 2048
+gflag = 256
+lwork = 256
+gwork = 64
+regs = 8
+call_depth = 8          # return points on the call stack: a CALL pushes one, a tail call none, a terminal call clears the stack (ADR-0018); the converter fails above it over every replay path (`ir.calls`)
+deferred = 32           # the seen reads and releases the continuations of tail and terminal calls defer to their level's return (the VM's table, ADR-0018); the converter fails above the most pending at once over every replay path (`ir.calls`)
+choice_options = 64
+keyframes = 256         # OBJ_TRACK: covers the longest track the lowering writes (a slow staged depth move, its snapped position stepping; data-check: `lower` reports the longest and fails above this bound; 0x30e names up to 16 keyframed motions), ADR-0019
+curves = 32             # curve tables in the package header
+staged_batch = 64       # staged ops one batch holds until the commit that applies it (ADR-0044): the scene's table, room for a staged change of every object and one more (the background's BG_SET); the converter refuses a batch above it
+
+# ------------------------------------------------------------------------------------------
+# Operand types
+# ------------------------------------------------------------------------------------------
+[types]
+u32    = { word = "u32", doc = "unsigned integer" }
+i32    = { word = "i32", doc = "signed integer" }
+ms     = { word = "u32", doc = "duration or time in milliseconds" }
+px     = { word = "i32", doc = "canvas coordinate in 1/16 [s:bytecode:canvas.subpixels=16] canvas pixel ([canvas]: the scene space, the source at canvas scale)" }
+scale  = { word = "u32", doc = "16.16 fixed point, on-screen size relative to the picture at canvas scale (the source × canvas.scale_num / canvas.scale_den): 0x10000 = canvas size. Independent of how the converter stores the picture (ADR-0020); the runtime divides by the asset's stored scale" }
+angle  = { word = "i32", doc = "degrees × 100 [s:bytecode:types.angle.per_degree=100], clockwise", per_degree = 100 }
+soft   = { word = "u32", range = [0, 15], doc = "rule-ramp softness, analysis note A-17 §5.3's ramp parameter, up to 15 [s:bytecode:types.soft.range[1]=15]: the decoders refuse more (fx draws no other). Ruling LR-19 item 1: `range 0…15 and its meaning per A-17 §2 (0 softest … 7 hard; 8…15 banded); the game passes 0 everywhere`. A-17: `p = 0 is the softest, p = 7 is a hard edge`, and of the banded ramps `k ≥ 1 makes a pixel's weight rise and fall k times before its last rise — bands rather than a softer edge`. The bottom of the range is the game's ramp, each pixel mixing once over half the transition; the top is the most banded" }
+level  = { word = "u32", range = [0, 256], doc = "opacity/strength; the top of `range` = full" }
+rgba   = { word = "u32", doc = "0xAARRGGBB" }
+curve  = { word = "u32", range = [0, 31], doc = "index of a curve table in the package header; 0 = linear. Saves never store the index: each table carries a stable content key (formats.toml [script.curve])" }
+asset  = { word = "u32", doc = "asset id: class (bits 27..31) | index (bits 0..26); 0 = none. Every asset operand names in `class` the group of pack classes it may name (ruling LR-4): the decoders refuse an id of another class (INV-DATA-2), and the pack's re-read checks the asset's kind too", classes = { picture = ["bg", "cg", "obj", "fx", "ui"], sound = ["voice", "se", "music"], movie = ["movie"], track = ["fx"], menu = ["ui"], block = ["script"], any = ["script", "text", "font", "ui", "bg", "cg", "obj", "fx", "voice", "se", "music", "movie"] } }
+text   = { word = "u32", doc = "page id in the unit's text block; 0xFFFFFFFF = none" }
+unit   = { word = "u32", doc = "unit index in the script pack" }
+label  = { word = "i32", doc = "word offset relative to the next instruction" }
+val    = { word = "u32", doc = "tagged value: kind (bits 28..31) | payload (bits 0..27); the payload of a variable kind is its index, below the limit index_limits names", kinds = "val_kind", index_limits = { lflag = "lflag", gflag = "gflag", lwork = "lwork", gwork = "gwork", reg = "regs" } }
+var    = { word = "u32", doc = "tagged writable variable: a val whose kind is one of `writable`", kinds = "val_kind", writable = ["lflag", "gflag", "lwork", "gwork", "reg"] }
+target = { word = "u32", doc = "an object index below limits.objects, or a layer or effect of enums.target (scene = background + objects; effect targets are valid only for WAIT_FX)" }
+ch     = { word = "u32", doc = "channel index of the op's channel family" }
+
+[enums]
+val_kind = { imm = 0, lflag = 1, gflag = 2, lwork = 3, gwork = 4, reg = 5, sys = 6 }
+sys_val  = { skipping = 0, auto = 1 }      # payload when kind = sys (read-only)
+cmp      = { eq = 0, ne = 1, lt = 2, le = 3, gt = 4, ge = 5 }
+calc     = { add = 0, sub = 1, mul = 2 }   # no and/or: no use found (minor of the critic report)
+mode     = { player_control = 0, skip_allowed = 1, save_allowed = 2, load_allowed = 3, force_effects = 4, backlog_off = 5, timer_clickable = 6, stop_skip = 7, choice_fades_window = 8 }
+window   = { adv = 0, nvl = 1 }
+save_info = { scene_name = 0, comment = 1, date = 2 }
+filter   = { blend = 0, add = 1, luma = 2, negative = 3 }
+move     = { slide_h = 0, zoom_through = 3, page_flip = 6 }   # only the modes the game uses (ADR-0080)
+quake    = { horizontal = 0, vertical = 1, diagonal = 2, corner = 3 }   # QUAKE: the axes the wave drives, or a random corner path
+blend    = { alpha = 0, add = 1, hard_light = 2 }   # hard_light: the picture's channel chooses multiply or screen (analysis note A-13); rendered per wave 4's design
+movie_skip = { never = 0, always = 1, if_seen = 2 }
+particles = { lights = 0 }
+call_mode = { push = 0, tail = 1, terminal = 2 }   # CALL: how the caller's frame is kept (ADR-0018); the converter decides it from the continuation (`ir.calls`)
+target   = { background = 0x100, scene = 0x101, window = 0x102, screen = 0x103, filter = 0x110, blur = 0x111, magnify = 0x112, diffusion = 0x113, particles = 0x114, rain = 0x115 }   # the target operand beyond the objects
+
+[flags]
+wait_flags  = { clickable = 0x1, polled = 0x2, record = 0x4 }   # clickable: a click (when the player can act) ends the wait and jumps the awaited effect to its end state (a shake runs on, WAIT_FX); polled: WAIT_FX ends at the first vblank at or after the effects' end, at least one yield after its start (the original's procedure waits in a yield loop on its controller's record); record (with polled): that record exists whatever the effect's time and its loop has no skip check, so skip mode and the effect gate do not end the wait (with no time: at its first yield)
+msg_flags   = { wait = 0x1, instant = 0x2, line_end = 0x4, plate = 0x8, plate_open = 0x10 }   # plate: in ADV the message presents its name plate's frame before its typing (the original's decision, the same at every visit the converter's whole-game replay meets); plate_open: it does so when it opens the runtime's backlog line (no message has joined it since the session's start or the last entry the runtime pushed: a MSG with line_end, a BACKLOG_ADD, a CHOICE's or MENU's log; with the backlog off a message joins nothing), set only where the original's decision varies by path and that rule equals it at every visit met (the converter checks it); neither: no plate frame (ruling W3-R59)
+obj_flags   = { staged = 0x1, fade_out_shown = 0x4, xfade_shown = 0x8, only_shown = 0x10 }   # OBJ_SET: fade_out_shown keeps the picture it replaces as the outgoing layer (ADR-0043); xfade_shown cross-fades it in place (ADR-0030); OBJ_XFADE: only_shown does nothing on an object that shows nothing
+camera_flags = { staged = 0x1 }
+mask_flags  = { staged = 0x1 }
+tween_props = { x = 0x1, y = 0x2, scale = 0x4, angle = 0x8, opacity = 0x10 }   # also the properties an object effect drives (render.md §3.2)
+shake_flags = { depth = 0x1 }   # SHAKE: the offset, with a depth part, applies before the object's projection (ADR-0019 exception)
+xform_flags = { scale_reciprocal = 0x1 }   # lerp 1/scale through the curve (ADR-0019: how BGI eases a layer's scale)
+stop_flags  = { wait = 0x1 }
+commit_flags = { wait = 0x1, after_running = 0x2 }   # COMMIT_NOW: after_running first waits for the running changes of the objects the batch changes
+pause_flags = { gated = 0x1, handoff = 0x2 }   # PAUSE: gated: the hold ends at once in skip mode and under the effect gate (a fixed wait that belongs to an effect); handoff: its yields are hand-offs to the original's own threads (script.md section 5)
+se_flags    = { silent_in_skip = 0x1 }
+preload_flags = { pin_until_used = 0x1, release = 0x2 }   # release: drops the pin an earlier PRELOAD of the asset holds while its use has not come (ruling W4-R16)
+diffuse_flags = { warp = 0x1 }   # warp: option B at this site (render.md §8.1): no variants, the runtime warps the drawn scene band at the op's strength
+
+# ------------------------------------------------------------------------------------------
+# Control (0x00..0x0F)
+# ------------------------------------------------------------------------------------------
+[[op]]
+name = "JUMP"
+code = 0x01
+waits = "none"
+draws = "never"
+operands = [{ name = "target", type = "label" }]
+adr = "ADR-0002"
+use_min = 1
+doc = "Continue at target."
+
+[[op]]
+name = "JUMP_IF"
+code = 0x02
+waits = "none"
+draws = "never"
+operands = [{ name = "a", type = "val" }, { name = "cmp", type = "enum:cmp" }, { name = "b", type = "val" }, { name = "target", type = "label" }]
+adr = "ADR-0002"
+use_min = 1
+doc = "Continue at target when (a cmp b); values are signed words (i32)."
+
+[[op]]
+name = "SET"
+code = 0x03
+waits = "none"
+draws = "never"
+operands = [{ name = "dst", type = "var" }, { name = "src", type = "val" }]
+adr = "ADR-0002"
+use_min = 1
+doc = "dst = src. Flags store a boolean (any non-zero src stores true)."
+
+[[op]]
+name = "CALC"
+code = 0x04
+waits = "none"
+draws = "never"
+operands = [{ name = "dst", type = "var" }, { name = "op", type = "enum:calc" }, { name = "a", type = "val" }, { name = "b", type = "val" }]
+adr = "ADR-0002"
+use_min = 1
+doc = "dst = a op b (wrapping i32). Kept only if the lowering finds a store of a computed value (use_min is checked)."
+
+[[op]]
+name = "CALL"
+code = 0x05
+waits = "none"
+draws = "never"
+operands = [{ name = "unit", type = "unit" }, { name = "mode", type = "enum:call_mode", doc = "push, tail or terminal, from the continuation (the ops the caller runs after the callee returns, through JUMPs): tail when it holds only `PRELOAD … release` ops before a RET or the code's end, terminal when it holds only those before an END, push otherwise" }]
+adr = "ADR-0018"
+use_min = 1
+doc = "Run unit from its start; library scenes are units too. The unit block must be resident (a residency stall otherwise, script.md §8). push: the return point is pushed and the caller stays resident until RET. tail: the callee's frame replaces the caller's (no return point; the caller's block is released) and the continuation's seen reads and releases are deferred to the level's return, where they run in the order the caller would have run them (the deferrals of a chain innermost first), so a session runs as with push. terminal: the call stack is cleared and the callee runs as the session's root (its return ends the session, as the continuation's END would; the cleared levels never resume and their deferrals are dropped; the continuation's own reads and releases run at that return); the blocks of the cleared levels stay where they are until the session ends. A save inside a tail-called unit keys the levels the stack holds; the deferrals are not saved."
+
+[[op]]
+name = "RET"
+code = 0x06
+waits = "none"
+draws = "never"
+operands = []
+adr = "ADR-0018"
+use_min = 1
+doc = "Return to the caller (after the level's deferrals, CALL tail); with an empty call stack it ends the session like END."
+
+[[op]]
+name = "END"
+code = 0x07
+waits = "none"
+draws = "never"
+operands = []
+adr = "ADR-0002"
+use_min = 1
+doc = "End the session and return to the title."
+
+[[op]]
+name = "RAND"
+code = 0x08
+waits = "none"
+draws = "never"
+operands = [{ name = "dst", type = "var" }, { name = "n", type = "val" }]
+adr = "ADR-0002"
+use_min = 1
+doc = "dst = uniform random, non-negative and below n. Seeded per session; the seed is saved (deterministic replay, oracle runs fix it)."
+
+[[op]]
+name = "CLOCK"
+code = 0x09
+waits = "none"
+draws = "never"
+operands = [{ name = "dst", type = "var" }]
+adr = "ADR-0002"
+use_min = 1
+doc = "dst = session clock in ms (the frame clock; virtual in oracle runs)."
+
+[[op]]
+name = "MODE"
+code = 0x0A
+waits = "time"
+draws = "never"
+operands = [{ name = "mode", type = "enum:mode" }, { name = "value", type = "u32" }, { name = "hold", type = "u32", doc = "frame yields held when the op changes the mode's value" }]
+adr = "ADR-0069"
+use_min = 1
+doc = "Set a mode bit. stop_skip is a pulse: it ends skip mode now and flushes input. choice_fades_window makes every CHOICE fade the message window out first (CHOICE's doc): the original's choice setting, kept with its saved user data (census `8841e50a96ff1b7a:762-765`, `18dafea23bd409cb:113`), so like every mode bit it is off when a session starts from the title and a load restores it. When the op changes the bit's value the script is held `hold` frame yields (the original's hand-off of the change to its driver thread, the lowering's operand); the same value again: no time."
+
+[[op]]
+name = "WAIT"
+code = 0x0B
+waits = "time"
+draws = "never"
+resumable = true
+operands = [{ name = "time", type = "ms" }, { name = "flags", type = "flags:wait_flags" }]
+adr = "ADR-0069"
+use_min = 1
+doc = "Wait time ms; clickable lets a click (when the player has control) end it; skip mode ends it at once, a clickable one after one hand-off yield (the original's key-watching wait yields once before it sees the skip key; script.md section 5)."
+
+[[op]]
+name = "WAIT_CLICK"
+code = 0x0C
+waits = "player"
+draws = "never"
+resumable = true
+operands = []
+adr = "ADR-0069"
+use_min = 1
+doc = "Wait for a click; skip and auto modes do not end it."
+
+[[op]]
+name = "TIMER_BASE"
+code = 0x0D
+waits = "none"
+draws = "never"
+operands = [{ name = "advance", type = "ms" }]
+adr = "ADR-0069"
+use_min = 1
+doc = "advance > 0 moves the timer base forward by advance; advance = 0 sets it to the audio clock now."
+
+[[op]]
+name = "WAIT_UNTIL"
+code = 0x0E
+waits = "condition"
+draws = "never"
+resumable = false
+operands = [{ name = "time", type = "ms" }, { name = "dst", type = "var" }]
+adr = "ADR-0069"
+use_min = 1
+doc = "Wait until timer base + time on the audio clock; dst = 1 when reached, dst = 0 when a click ended it (only while mode timer_clickable)."
+
+[[op]]
+name = "PAUSE"
+code = 0x0F
+waits = "time"
+draws = "never"
+resumable = false
+operands = [{ name = "yields", type = "u32", doc = "frame yields, each ending at the next vblank after the virtual time it starts at" }, { name = "time", type = "ms", doc = "then a timed wait on the virtual clock" }, { name = "flags", type = "flags:pause_flags" }]
+adr = "ADR-0069"
+use_min = 1
+doc = "Hold the script: `yields` frame yields (each ends at the next vblank after the virtual time it starts at, and the clock is that vblank's time), then `time` ms on the virtual clock (script.md section 5); nothing else changes. A fixed wait or yield of the original's command procedure (a hand-off to another thread or a present: a yield; a fixed time: ms), lowered with its citation; it carries no BGI constant into the runtime. Not clickable. `gated`: skip mode and the effect gate end it at once (a fixed wait that belongs to an effect, which takes no time then); without it the hold runs in every mode (a hand-off the original yields in skip mode too). `handoff`: each yield is a hand-off to one of the original's own threads (its motion, animation or music managers): it ends at the next vblank only when the step presents (something drawn since the vblank before it, or a running effect's request, analysis note A-16), else at once (script.md section 5)."
+
+# ------------------------------------------------------------------------------------------
+# Text (0x10..0x1F)
+# ------------------------------------------------------------------------------------------
+[[op]]
+name = "PAGE"
+code = 0x10
+waits = "none"
+draws = "change"
+operands = [
+  { name = "page", type = "text" },
+  { name = "select", type = "val", doc = "added to page: the unit's pages are numbered in order, so a variable selects one of consecutive pages (the text-flood's page for its pass count, ruling W3-R8); an immediate zero everywhere else" },
+]
+adr = "ADR-0034"
+use_min = 1
+doc = "Show a new pre-laid-out page in the window (cleared, nothing revealed yet): page + select. Over a page in a shown window that no form feed has cleared since its last message, the script is held first by the original's page break (census a99abe5292620a89:373-392): the form feed typed by its text primitive, which fades the page over the speed's form feed time (the header's speed table) with a draw at every poll: a yield loop to the first vblank at or after its start plus that time, at least one; without that time its one yield by the presents rule (ruling W3-R59); not in skip mode, where the page is cleared at once (script.md section 5)."
+
+[[op]]
+name = "MSG"
+code = 0x11
+waits = "player"
+draws = "end"
+resumable = true
+operands = [
+  { name = "reveal_end", type = "val", doc = "glyph index in the message's last page to type up to: an immediate, or a variable where the count grows with a loop (the text-flood: its instances on one page, ruling W3-R7)" },
+  { name = "voice", type = "asset", class = "sound", doc = "the line's voice for backlog replay and auto pacing; 0 = none" },
+  { name = "auto_bytes", type = "u32", doc = "the byte count the auto-mode formula uses (ADR-0031)" },
+  { name = "flags", type = "flags:msg_flags" },
+  { name = "pages", type = "u32", doc = "the pages the message spans, at least one: on each but its last it types to the page's end, waits there as at its end (the internal wait) and shows the unit's next page, revealing on (one MSG over several pages, one voice and one auto wait: the long-unit split, text.md §2; ruling LR-17)" },
+]
+adr = "ADR-0034"
+use_min = 1
+doc = "Type the page's glyphs up to reveal_end (over its `pages`) at the text speed; with wait, wait for the player / auto / skip; with line_end, push a backlog entry (unless backlog_off) and, in the ADV style, clear the page after it ends (its advance, or without wait its typing) by a form feed: a yield loop to the first vblank at or after its start plus the speed's form feed time, at least one (one frame yield without that time; ruling W3-R59); not in skip mode (script.md section 5). In the ADV style, with plate (or with plate_open when it opens the runtime's backlog line, msg_flags) it first presents its name plate's frame, a draw of its step (the original's message procedure, census `a99abe5292620a89:145-153`); the plate shows the page's speaker, so where the original presents no plate but the English name changes the new name is drawn with the message's first present, and where it presents its plate over the same English name the plate's frame presents unchanged (ruling W3-R59). Its seen flag is not an operand: the VM reads and marks the seen flag of each original command and command-less statement before and after it runs (ADR-0075, script.md section 7), and skip-read reads the message command's."
+
+[[op]]
+name = "BACKLOG_ADD"
+code = 0x12
+waits = "none"
+draws = "never"
+operands = [{ name = "page", type = "text" }]
+adr = "ADR-0049"
+use_min = 1
+doc = "Add a page to the backlog without showing it (text shown as a picture); it takes the voice played before it, as a MSG does (script.md §6)."
+
+[[op]]
+name = "WINDOW_STYLE"
+code = 0x13
+waits = "time"
+draws = "change"
+operands = [
+  { name = "style", type = "enum:window" },
+  { name = "fade", type = "ms", doc = "the fade-out of a shown window" },
+  { name = "lead", type = "u32", doc = "frame yields before that fade" },
+  { name = "tail", type = "u32", doc = "frame yields after it" },
+  { name = "hold", type = "u32", doc = "frame yields for the change itself, shown or hidden" },
+]
+adr = "ADR-0034"
+use_min = 1
+doc = "Switch ADV/NVL. Only when the style changes: a shown window is first hidden as WINDOW_HIDE hides it (`lead` frame yields, the fade over `fade`, `tail` frame yields; with no time for the fade its one tick passes as WINDOW_HIDE's, the original's style change hiding through the same procedure), then the layout changes and `hold` frame yields pass; the window stays hidden until the next WINDOW_SHOW. The same style again does nothing and takes no time. The numbers are the original's (the lowering's operands, with their citations): no window timing lives in the runtime."
+
+[[op]]
+name = "WINDOW_SHOW"
+code = 0x14
+waits = "time"
+draws = "change"
+operands = [
+  { name = "fade", type = "ms" },
+  { name = "lead", type = "u32", doc = "frame yields before the fade" },
+  { name = "tail", type = "u32", doc = "frame yields after it" },
+  { name = "unfade", type = "ms", doc = "the fade back of a shown window a CHOICE faded" },
+  { name = "unfade_lead", type = "ms", doc = "held before that fade back" },
+  { name = "unfade_tail", type = "ms", doc = "held after it" },
+]
+adr = "ADR-0034"
+use_min = 1
+doc = "Only when the window is hidden: `lead` frame yields, the fade in over `fade` (a yield loop: it ends at the first vblank at or after its start plus `fade`, at least one yield after its start; script.md section 5), `tail` frame yields (with no time for the fade its one tick passes as WINDOW_HIDE's); a window a CHOICE faded is made opaque at once first and is no longer faded. A shown window: nothing, no time, unless a CHOICE faded it: then `unfade_lead` ms, the fade back to opaque over `unfade`, ending no sooner than the vblank that presents its end state, the first after its start, `unfade_tail` ms (timed waits on the virtual clock: the original's fade primitive blocks until its own time and presents its end state, census `a99abe5292620a89:603-608`, rulings W3-R23, W3-R34; skip mode ends the two waits at once, not the fade, which only the effect gate zeroes), and the window is no longer faded. The script waits for all of it (not clickable). The lowering emits it where the original's message procedure shows the window (before typing), so the numbers are the original's operands."
+
+[[op]]
+name = "WINDOW_HIDE"
+code = 0x15
+waits = "time"
+draws = "change"
+operands = [{ name = "fade", type = "ms" }, { name = "lead", type = "u32", doc = "frame yields before the fade" }, { name = "tail", type = "u32", doc = "frame yields after it" }]
+adr = "ADR-0034"
+use_min = 1
+doc = "Only when the window is shown: `lead` frame yields, the fade out over `fade` (polled as WINDOW_SHOW's), `tail` frame yields; the script waits for all of it (not clickable). When the fade has no time (skip mode, the effect gate), the original's fade loop still runs one tick, a pass of its threads that crosses a vblank only when the step presents (script.md §5's hand-off rule): the hide of a shown ADV window presents its cleared page first, so it holds one frame yield in its place; an NVL window's hide and a show hold one only when something else was drawn in the step or a running effect requests a present. A hidden window: nothing, no time. The lowering emits it where the original's procedures hide the window (before transitions and screen effects, before a menu), so the numbers are the original's operands."
+
+[[op]]
+name = "TEXT_SPEED"
+code = 0x16
+waits = "none"
+draws = "never"
+operands = [{ name = "override", type = "u32" }, { name = "speed", type = "u32" }, { name = "auto_wait", type = "u32", doc = "0xFFFFFFFF keeps the current value" }]
+adr = "ADR-0031"
+use_min = 1
+doc = "Scene override of the typing speed / auto wait. Two overrides, as the original keeps them: one without an auto-wait setting (auto_wait = 0xFFFFFFFF, 0x145) and one with its own (0x125), which takes precedence over the other and whose auto-wait setting replaces the player's for the auto delay; override = 0 ends that kind's own, and with neither the player's setting applies. While the kind with its own auto-wait setting is on, a waiting MSG also advances by auto mode's rule (the voice, then the delay) when the player has not switched auto mode on: the original turns its auto advance on with it (census `1e8e670b4402f093` sub_01fd through `b566d4fa0f3a2c1c:701-710`, and `a99abe5292620a89:209`). Speed maps through the header's speed table (per glyph, the last glyph's fade-in, the page break's form feed)."
+
+[[op]]
+name = "WINDOW_BAR"
+code = 0x18
+waits = "time"
+draws = "change"
+operands = [
+  { name = "on", type = "u32", doc = "the bar bit the original sets (non-zero: shown)" },
+  { name = "fade", type = "ms", doc = "the bar's fade, held only while the window is shown" },
+  { name = "lead", type = "ms", doc = "held before the fade" },
+  { name = "tail", type = "ms", doc = "held after it" },
+]
+adr = "ADR-0086"
+use_min = 1
+doc = "The PC message window's button bar, which the PSP's window does not have (ADR-0055): the op draws nothing and keeps only the original's time. The runtime keeps the bar bit (set when a session starts; saved with the window state). Only when `on` differs from the bit: the bit takes it and the script is held `lead` ms, then the fade (while the window is shown and the config's screen effects are on, `fade`; else none), which ends no sooner than the vblank that presents its end state, the first after its start, even with no fade, then `tail` ms: timed waits on the virtual clock (the original's fade primitive blocks until its own time and presents its end state, rulings W3-R23, W3-R34; not clickable; skip mode ends the two waits at once but does not shorten the fade: the original filters it by the effect switch alone). The same value again does nothing and takes no time. The numbers are the original's (the lowering's operands, with their citations)."
+
+[[op]]
+name = "SAVE_INFO"
+code = 0x17
+waits = "none"
+draws = "never"
+operands = [{ name = "kind", type = "enum:save_info" }, { name = "value", type = "u32", doc = "`month << 8 | day` (date); zero for scene_name and comment, whose text a save finds by the op's site key in the save list's strings (formats.toml [text.strings])" }]
+adr = "ADR-0050"
+use_min = 1
+doc = "Set what a save slot shows."
+
+# ------------------------------------------------------------------------------------------
+# Choice and menus (0x20..0x2F)
+# ------------------------------------------------------------------------------------------
+[[op]]
+name = "CHOICE"
+code = 0x20
+waits = "player"
+draws = "end"
+resumable = true
+operands = [
+  { name = "dst", type = "var" },
+  { name = "open_yields", type = "u32", doc = "hand-off yields before everything else" },
+  { name = "fade", type = "ms", doc = "the message window's fade out while choice_fades_window is on, when it is shown" },
+  { name = "lead", type = "ms", doc = "held before that fade" },
+  { name = "tail", type = "ms", doc = "held after it" },
+  { name = "show_fade", type = "ms", doc = "the fade in of a hidden window, as WINDOW_SHOW's" },
+  { name = "show_lead", type = "u32", doc = "frame yields before it" },
+  { name = "show_tail", type = "u32", doc = "frame yields after it" },
+  { name = "options_fade", type = "ms", doc = "the options window's fade in before the input and its fade out after it, each" },
+  { name = "options_lead", type = "ms", doc = "held before each of those fades" },
+  { name = "options_tail", type = "ms", doc = "held after each of them" },
+  { name = "close_hold", type = "ms", doc = "held after the input, before the options window's fade out" },
+  { name = "close_tail", type = "u32", doc = "frame yields after the options window's deletion" },
+  { name = "count", type = "u32" },
+  { name = "options", type = "list", of = "text", count = "count" },
+]
+adr = "ADR-0068"
+use_min = 1
+doc = "Show count options (pages with the option labels), wait for the player, dst = chosen index; logs the choice in the backlog. Every number is the original choice procedure's (census `8841e50a96ff1b7a:394-534`; the lowering's operands, with their citations). First `open_yields` hand-off yields: the original yields a pass of its threads before it takes the snapshot for the save it makes at every choice and its engine encodes that save in another (`:426`, `:34-39`, `:767-775`). Then, while the mode choice_fades_window is on, `lead` ms, the message window's fade to transparent over `fade` when it is shown (at once when it is hidden), `tail` ms (`:427-433`), after which the window is faded, shown or hidden, until a WINDOW_SHOW brings it back or a session starts (the mark is not saved: a loaded session starts unfaded, as the original's script driver clears it at every start, census `b566d4fa0f3a2c1c:18`, `:110`); then a hidden window is shown as WINDOW_SHOW shows one (`show_lead` frame yields, the fade in over `show_fade`, polled, `show_tail` frame yields), still faded if it was (`:434`). Then the options window, created transparent: `options_lead` ms, its fade in over `options_fade`, `options_tail` ms (`:462-483`), and its options are up for the player's input (`:485-497`). After the input the options are taken down (`:499`), `close_hold` ms (`:502`), `options_lead` ms, the options window's fade out over `options_fade`, `options_tail` ms (`:503-506`), the window is deleted (`:511`), the message window's page and name plate are cleared (`:517`, `:17-32`; no page break types a form feed into the cleared page, and the next speaker presents the plate), and the script is held, in the ADV style one frame yield first, where the plate's clear presents (census `a99abe5292620a89:49-56`), then `close_tail` frame yields, the original's hand-off to its icon panel's thread, which presents its panel anew (`:527`, census `b566d4fa0f3a2c1c:236-245`, `e3dd504bb9e48c4b:49-61`). The ms waits are timed waits on the virtual clock, and each fade ends no sooner than the vblank that presents its end state, the first after its start (the original's fade primitive blocks until its own time and presents its end state, rulings W3-R23, W3-R34, W3-R57). Skip mode holds them and the open and close yields: a choice stops skip, the original's procedure waiting until its own skip mode is off first (`:424`, `b566d4fa0f3a2c1c:284-296`) and giving the engine's timed wait its times as they are; only the config's screen effects switch zeroes the three fades (`:428`, `:480`, `:503`, sub_27fd, `:791-796`); a hidden window's show is WINDOW_SHOW's in skip mode too (its fade through the original's duration filter, which reads the skip key, `b566d4fa0f3a2c1c:204-211`)."
+
+[[op]]
+name = "CHOICE_PICTURE"
+code = 0x22
+waits = "none"
+draws = "never"
+operands = [
+  { name = "option", type = "u32", doc = "the next CHOICE's option it shows (below limits.choice_options)" },
+  { name = "picture", type = "asset", class = "picture", doc = "the option's picture: the copy's own, its three states side by side (as shown, under the cursor, pressed), stored 1:1" },
+  { name = "place", type = "u32", doc = "its top-left on the screen, px: x in the low half-word, y in the high one, each signed; ui draws it there (the converter has moved the choice's options together into the screen, and a choice whose options do not fit it fails the conversion, but for a choice the owner had cropped, whose places stay in the screen's centred band; the cursor rests only on options wholly on the screen: ui.md section 3)" },
+]
+adr = "ADR-0068"
+use_min = 1
+doc = "The next CHOICE shows option `option` as the copy's picture at `place` (the owner's decision of 2026-12-12: the Steam version's choice pictures; ruling LR-261), not as its text; a CHOICE forgets them once it has shown them."
+
+[[op]]
+name = "MENU"
+code = 0x21
+waits = "player"
+draws = "end"
+resumable = true
+operands = [{ name = "menu", type = "asset", class = "menu", doc = "a menu definition asset (buttons, enabling flags)" }, { name = "dst", type = "var" }]
+adr = "ADR-0068"
+use_min = 1
+doc = "Run a data-defined menu screen (the chapter selection); dst = chosen button or -1 for back."
+
+# ------------------------------------------------------------------------------------------
+# Scene (0x30..0x4F)
+# ------------------------------------------------------------------------------------------
+[[op]]
+name = "BG_SET"
+code = 0x30
+waits = "none"
+draws = "op"
+staged = "always"
+operands = [{ name = "asset", type = "asset", class = "picture" }]
+adr = "ADR-0044"
+use_min = 1
+doc = "Stage a new background; it appears with the next COMMIT_*."
+
+[[op]]
+name = "BG_FADE"
+code = 0x31
+waits = "none"
+draws = "change"
+operands = [{ name = "asset", type = "asset", class = "picture" }, { name = "time", type = "ms" }, { name = "curve", type = "curve" }]
+adr = "ADR-0043"
+use_min = 1
+doc = "Cross-fade the background layer only; objects stay."
+
+[[op]]
+name = "BG_RULE"
+code = 0x32
+waits = "none"
+draws = "change"
+operands = [{ name = "asset", type = "asset", class = "picture" }, { name = "mask", type = "asset", class = "picture" }, { name = "time", type = "ms" }, { name = "curve", type = "curve" }, { name = "soft", type = "soft" }]
+adr = "ADR-0012"
+use_min = 1
+doc = "Change the background layer only through a rule mask. Owns destination alpha for its frames; a later COMMIT_RULE or BG_RULE forces it to its end first (ADR-0086); a running full-screen transition is forced to its end when it starts."
+
+[[op]]
+name = "BG_SEQ"
+code = 0x33
+waits = "none"
+draws = "change"
+operands = [{ name = "asset", type = "asset", class = "picture", doc = "frame-sequence asset" }, { name = "time", type = "ms" }, { name = "lead", type = "ms", doc = "how long before the op the original starts the sequence: its procedure's fixed wait before the fade, which the lowering emits as the PAUSE before the op (zero where the time is zero); through the effect gate as that PAUSE" }]
+adr = "ADR-0067"
+use_min = 1
+doc = "Cross-fade the background layer to a looping frame sequence (the one use has no rule mask: census 0x242's mask argument is zero). Its frames fall due at its virtual start less `lead` (the original starts the sequence before its procedure's fixed wait before the fade, its start, census `e015f21ba7b8b23e:81`, comes before its wait `:89`; `lead` through the effect gate) plus `floor(k * 1000 / fps)` ms, fps the sequence asset's rate (formats.toml [asset.picture] seq_fps: the original's cumulative whole-ms frame lengths, census `e015f21ba7b8b23e:1214-1223`), each a present of the step it falls in (the original's movie manager shows each frame at its first pass at or after its due, `36ac01ac8e749915:19-36`, `:69`; script.md section 5); the sequence runs until a full-screen transition takes its snapshot (it frees it, `20248512667d12f9:218-224`: at the transition op's virtual start, before its frees and its `lead`) or the fade of a later background change ends (the original moves the replaced sequence aside and frees it after the fade, `e015f21ba7b8b23e:50-54`, `:93`, `:160-172`; ruling W3-R59)."
+
+[[op]]
+name = "OBJ_SET"
+code = 0x34
+waits = "time"
+draws = "op"
+resumable = false
+staged = "flag"
+operands = [
+  { name = "obj", type = "target" }, { name = "asset", type = "asset", class = "picture" },
+  { name = "x", type = "px" }, { name = "y", type = "px" }, { name = "scale", type = "scale" }, { name = "angle", type = "angle" },
+  { name = "origin_x", type = "px" }, { name = "origin_y", type = "px" },
+  { name = "opacity", type = "level" }, { name = "key", type = "u32", doc = "sort key `band << sort_band_shift | priority` (runtime.render.params)" },
+  { name = "blend", type = "enum:blend" }, { name = "fade", type = "ms" }, { name = "flags", type = "flags:obj_flags" },
+  { name = "stop", type = "u32", doc = "hand-off yields held first when its object runs a motion (OBJ_SET's doc); none for a staged op" }, { name = "stop_new", type = "u32", doc = "hand-off yields held in place of `stop` when that motion was started in the same VM step (OBJ_SET's doc)" },
+  { name = "free", type = "u32", doc = "frees of its object's animation it hands the animation queue before it applies, after its stop (OBJ_SET's doc); zero: none" }, { name = "start", type = "u32", doc = "starts of its flipbook's animation it hands the animation queue after it applies (OBJ_SET's doc); zero: none" },
+]
+adr = "ADR-0043"
+use_min = 1
+doc = "Create or replace an object; fade > 0 fades it in from transparent. It clears the object's mask (OBJ_MASK). With fade_out_shown, when the op applies to an object that shows a picture, that picture becomes the object's outgoing layer: it keeps its transform, opacity and sort key, fades out linearly over fade and is freed at the end (at once without a fade); one outgoing layer per object, an effect on the picture property (render.md §3.2). With xfade_shown, when the op applies to an object that shows a picture, the op's picture cross-fades in place from it over fade as OBJ_XFADE does (the shown picture at the object's current origin, the new one at the op's origin, both at the op's position, scale and angle; the object's origin becomes the op's at the end), the opacity moves linearly to the op's over fade and the other properties take the op's values at once; on an object that shows nothing the op fades in as without the flag. At most one of fade_out_shown and xfade_shown is set. `stop` (an immediate op of a game procedure that stops its slot's motion first): when its object runs a motion (a timed change of its properties an earlier object op started and not yet ended: OBJ_SET's fade, OBJ_TWEEN, OBJ_TRACK, OBJ_REMOVE's fade; or a scroll), the op first ends that motion at once (a forced end, render.md §3.2) and holds `stop` hand-off yields (script.md §5) before it applies, as the original's procedure stops the slot's motion record and yields until the motion manager has cleared it; with no motion running it holds nothing. When that motion was started in the same VM step (its virtual start falls in the frame of the op's), the op holds `stop_new` hand-off yields in place of `stop`: the original's manager has not yet taken the motion and first starts it, then ends it. OBJ_TWEEN, OBJ_REMOVE, OBJ_TRACK and OBJ_SCROLL take `stop` and `stop_new` alike. A removal's record (OBJ_REMOVE with `free`) counts as its object's running motion until it ends: a stop within the removal's VM step ends it untaken in `stop_new` hand-off yields and the object is not freed; a later stop holds hand-off yields until the record has ended. The animation queue (the original's animation manager, script.md §5): it takes one message per pass of the original's threads (a hand-off yield of the script, or one vblank of a step that presents while the script waits; a pass that presents nothing takes no time), a free of a running animation in two passes, the second ending it. `free` (a set-up of the original's sprite procedures, which free their slot's animation first): before the op applies, after its stop, it hands `free` frees of its object's animation to the queue and holds one hand-off yield, then hand-off yields while that animation runs. `start` (a flipbook's set-up): after the op applies it hands its flipbook's start to the queue and holds hand-off yields until the queue has taken it, resuming in the pass that takes it when messages were ahead of it; the flipbook's first pattern is drawn in that pass and each later one at its interval after it, each a present of the pass it falls due in (script.md §5)."
+
+[[op]]
+name = "OBJ_TWEEN"
+code = 0x35
+waits = "time"
+draws = "op"
+resumable = false
+staged = "flag"
+operands = [
+  { name = "obj", type = "target" }, { name = "props", type = "flags:tween_props" },
+  { name = "x", type = "px" }, { name = "y", type = "px" }, { name = "scale", type = "scale" }, { name = "angle", type = "angle" }, { name = "opacity", type = "level" },
+  { name = "time", type = "val", doc = "duration in ms: an immediate, or a variable where the game computes it from the clock (read as signed; a non-positive value sets the end state at once)" }, { name = "curve_move", type = "curve" }, { name = "curve_rot", type = "curve" }, { name = "flags", type = "flags:obj_flags" },
+  { name = "stop", type = "u32", doc = "hand-off yields held first when its object runs a motion (OBJ_SET's doc); none for a staged op" }, { name = "stop_new", type = "u32", doc = "hand-off yields held in place of `stop` when that motion was started in the same VM step (OBJ_SET's doc)" },
+]
+adr = "ADR-0019"
+use_min = 1
+doc = "Tween the selected properties to the given values: curve_move eases x, y, scale and opacity, curve_rot the angle; the tween drives only the selected properties, so effects on the object's other properties keep running (render.md §3.2). The converter emits it only where it reproduces the reference at every frame; other object motion becomes OBJ_TRACK (ADR-0019). On an object that shows nothing it sets the selected properties to the given values at once (nothing is drawn, no effect runs)."
+
+[[op]]
+name = "OBJ_XFADE"
+code = 0x36
+waits = "none"
+draws = "op"
+staged = "flag"
+operands = [
+  { name = "obj", type = "target" }, { name = "asset", type = "asset", class = "picture" },
+  { name = "origin_x", type = "px" }, { name = "origin_y", type = "px" },
+  { name = "time", type = "ms" }, { name = "flags", type = "flags:obj_flags" },
+]
+adr = "ADR-0030"
+use_min = 1
+doc = "Cross-fade the object's current picture O to asset N, whose origin is (origin_x, origin_y). During the fade O is drawn at the object's current origin and N at the op's, both at the object's anchor, scale and angle; the mixed area is the union of the two pictures' rectangles so aligned (the pair frame); at the end the object's origin becomes the op's. The method comes from the unit's pair table keyed (O, N): GE composite drawing each picture once (identical alpha), the GE coverage composite of the difference box, or the listed approximation; a pair missing from the table uses the approximation and is logged (render.md §9). On an object that shows nothing, N appears at the object's current properties (position, scale, angle, sort key, blend) and the op's origin, and its opacity fades in linearly from transparent to the object's opacity over time (render.md §2); with only_shown the op does nothing there (the original's picture change leaves an empty slot empty), but staged it is still a change of its batch, one that draws nothing, which a waiting COMMIT_NOW waits for (COMMIT_NOW's doc)."
+
+[[op]]
+name = "OBJ_REMOVE"
+code = 0x37
+waits = "time"
+draws = "deferred"
+resumable = false
+staged = "flag"
+operands = [{ name = "obj", type = "target" }, { name = "fade", type = "ms" }, { name = "flags", type = "flags:obj_flags" }, { name = "stop", type = "u32", doc = "hand-off yields held first when its object runs a motion (OBJ_SET's doc); none for a staged op" }, { name = "stop_new", type = "u32", doc = "hand-off yields held in place of `stop` when that motion was started in the same VM step (OBJ_SET's doc)" }, { name = "free", type = "u32", doc = "the removal's frees of its object's animation: nonzero, the object is freed only after its removal's record has handed them to the animation queue (OBJ_REMOVE's doc); zero: freed at the fade's end" }]
+adr = "ADR-0043"
+use_min = 1
+doc = "Fade the object's opacity out linearly and free the object at the end; effects on its other properties run until then (render.md §3.2). Freeing releases the picture, its mask (OBJ_MASK) and the outgoing layer; every other property keeps its last value until an op sets it. An object never set has no picture and sits at the canvas origin at canvas size, unrotated, with its origin at the picture's top-left corner, fully opaque, at the lowest sort key, blend alpha, no flags and no running effect (render.md §2). With `free` (the original's sprite removal, which deletes through a removal record of its motion manager) the object stays drawn until its removal's record ends, also without a fade: the record is taken in the pass after the op's VM step; after the fade the removal hands `free` frees of the object's animation to the animation queue (OBJ_SET's doc), holds a pass and then passes while that animation runs, then frees the object, a present of that pass, and the record ends with it; a stop meets the record as OBJ_SET's doc says; a WAIT_FX on the object waits for the record (WAIT_FX's doc). Without `free` the object is freed at the fade's end. On an object that shows nothing it draws nothing: immediate, nothing is presented for it; staged, it is a change that draws nothing (COMMIT_NOW's doc)."
+
+[[op]]
+name = "WAIT_FX"
+code = 0x38
+waits = "condition"
+draws = "never"
+resumable = false
+operands = [{ name = "target", type = "target", doc = "an object, a layer, or an effect target" }, { name = "flags", type = "flags:wait_flags" }]
+adr = "ADR-0086"
+use_min = 1
+doc = "Wait until the target's running tweens, track, fade, shake, quake or effect fade end. Skip mode and the effect gate end it at once; with clickable, a click while the player can act ends it. Whatever ends the wait, the awaited effect is at its end state when the op returns, except a shake, which runs on when a click or skip ends the wait (the game's shake wait; render.md §3.2). A looping track never ends by itself: a wait on it ends only by a later op on the object, a click, skip or the effect gate. A wait on a layer whose fade or filter an op started (BG_FADE, BG_RULE, BG_SEQ, FILTER, FILTER_OFF, BLUR, BLUR_OFF, MAGNIFY, MAGNIFY_OFF, DIFFUSE, DIFFUSE_OFF, PARTICLES, PARTICLES_OFF, RAIN) ends no sooner than the vblank that presents its end state, the first after that op's virtual start, whatever its time and in skip mode too: the original's layer fade and filter present their end state and return on that boundary (script.md §5). Emitted by the lowering after every command that blocks in BGI (bgi-coverage.toml `blocks`). It ends at the virtual time the effects end; with polled, at the first vblank at or after it and at least one yield after its start (script.md section 5). On an object whose removal's record runs (OBJ_REMOVE with `free`) it holds hand-off yields until that record has ended, whatever the flags and in skip mode too: the original's waiting removal loops on its record with no skip or click check (script.md §5). With record (and polled) skip mode and the effect gate do not end it either: the original's path move waits on its motion record, created whatever the move's time, whose thread presents the end state even without time (script.md §5)."
+
+[[op]]
+name = "OBJ_TRACK"
+code = 0x39
+waits = "time"
+draws = "op"
+resumable = false
+staged = "flag"
+operands = [{ name = "obj", type = "target" }, { name = "track", type = "asset", class = "track", doc = "keyframe track asset (at most 256 [s:bytecode:limits.keyframes=256] keyframes); it drives the properties its header names" }, { name = "flags", type = "flags:obj_flags" }, { name = "stop", type = "u32", doc = "hand-off yields held first when its object runs a motion (OBJ_SET's doc); none for a staged op" }, { name = "stop_new", type = "u32", doc = "hand-off yields held in place of `stop` when that motion was started in the same VM step (OBJ_SET's doc)" }]
+adr = "ADR-0019"
+use_min = 1
+doc = "Drive the object through a keyframe track: BGI's keyframed motions, and every object motion no single OBJ_TWEEN reproduces (a depth change, a path eased differently from its fade, a value that steps), which the converter samples at every vblank from the reference formulas (ADR-0019). With staged the track starts at the next commit, together with the batch's other staged changes. A looping track (formats.toml `[asset.track]`) continues after its last keyframe at its loop keyframe, the time between them being the interval from the loop keyframe's time to the last's, and runs until an op drives one of its properties or the object is freed."
+
+[[op]]
+name = "OBJ_SCROLL"
+code = 0x3A
+waits = "time"
+draws = "op"
+resumable = false
+operands = [{ name = "obj", type = "target" }, { name = "speed", type = "px", doc = "per second" }, { name = "stop", type = "u32", doc = "hand-off yields held first when its object runs a motion (OBJ_SET's doc); none for a staged op" }, { name = "stop_new", type = "u32", doc = "hand-off yields held in place of `stop` when that motion was started in the same VM step (OBJ_SET's doc)" }]
+adr = "ADR-0066"
+use_min = 1
+doc = "Scroll a picture wider than the canvas endlessly (wrapping)."
+
+[[op]]
+name = "SHAKE"
+code = 0x3B
+waits = "none"
+draws = "op"
+operands = [
+  { name = "target", type = "target", doc = "an object, the window, the background, or the scene (each object that shows a picture when the op applies, and the background, each with a shake of its own)" },
+  { name = "amplitude", type = "u32", doc = "in units" },
+  { name = "segment", type = "val", doc = "ticks per segment, at least one: an immediate, or a variable where the game computes it" },
+  { name = "tick", type = "ms" },
+  { name = "decay", type = "u32", doc = "per cent of the amplitude lost per segment" },
+  { name = "angle", type = "angle", doc = "the direction before the first segment (whole degrees)" },
+  { name = "spread", type = "angle", doc = "the largest random deviation of a segment's turn (whole degrees)" },
+  { name = "count", type = "u32", doc = "segments, the last one back to rest; 0 = until SHAKE_STOP or the amplitude has decayed" },
+  { name = "unit", type = "px", doc = "the size of one unit of the waveform" },
+  { name = "distance", type = "u32", doc = "with depth: the projection distance in units; otherwise zero" },
+  { name = "seed", type = "u32", doc = "the seed of the shake's random numbers" },
+  { name = "flags", type = "flags:shake_flags" },
+]
+adr = "ADR-0079"
+use_min = 1
+doc = "Shake a target by a per-tick offset (the converter expands the game's presets). Its ticks fall on the motion manager's grid, every `tick` ms of the session's clock from its start: the manager's pass in each VM step, at its vblank, applies every tick due since the previous step's (the first pass of a shake those due before its op too), and the vblank after the step shows the offset after its pass. A segment lasts `segment` ticks. At the first tick of a segment: once `count` segments have run the shake ends; the direction becomes `(direction + 180 + r - spread) mod 360` degrees, `r` a random whole number in `0 ... 2*spread`; the segment's end point is `(floor(A*c/65536), floor(A*s/65536))`, `A` the amplitude's whole part and `c`, `s` the direction's cosine and sine in 16.16 truncated toward zero, or the rest point for the last segment; with depth the depth end point alternates, starting on the near side, `floor(-a/65536)`, then `+A`, and rest for the last (`a` the 16.16 amplitude, starting at `amplitude*65536`); then `a = floor(a*(100 - decay)/100)`, and the shake ends at once when its whole part is zero. At tick `k` of a segment (`1 ... segment`) each axis is `p + trunc((q - p)*k/segment)`, `p` and `q` the previous and this end point, set absolutely and drawn as `unit` px per unit: added to the target's drawn position after its scale (an object, the window band, the background layer); with depth, `(x, y, z)` is added to an object's position before its projection: its depth `z0` follows from its current scale `S0` (`distance*(1 - S0)` for `S0 >= 1`, else `distance*(1/S0 - 1)`), its scale becomes the projection factor at `z0 + z` (render.md §2) and its position `C + (P - C)*S1/S0 + (x, y)*S1` (`C` the canvas centre, `P` its position), its sort key unchanged. One shake per target: a new SHAKE replaces the running one, from rest. An object that shows no picture is not shaken. A picture change with fade_out_shown leaves the running shake on the outgoing layer and starts the new picture at rest; when the outgoing layer is freed the object's shake ends, whichever picture it drives by then (a SHAKE meanwhile drives the new picture and leaves the outgoing layer at its last offset); freeing the object ends it. Random numbers: `S = (214013*S + 2531011) mod 2^32`, output `floor(S/65536) mod 32768`, seeded with `seed` (plus the object's index for each object of the scene target); a number below `n` is `(((r1*256) xor r2)*256 xor r3) mod n`. WAIT_FX on the target waits until its shake ends, to the vblank after the pass that applies its last tick (clickable; the shake runs on after a click or skip)."
+
+[[op]]
+name = "SHAKE_STOP"
+code = 0x3C
+waits = "none"
+draws = "op"
+operands = [{ name = "target", type = "target" }, { name = "settle", type = "ms" }]
+adr = "ADR-0079"
+use_min = 1
+doc = "Settle the target's shake: from the first tick its step's pass applies (those due since the previous step's vblank, SHAKE's grid) its offset is multiplied by `e = 256 - floor(256*k/n)` and shifted right by eight (`k` the ticks applied since the stop, `n = floor(settle/tick)`), and the shake ends, back at rest, when `e` reaches zero, or at that first tick when `n` is zero. Skip mode and the effect gate settle at once."
+
+[[op]]
+name = "XFORM"
+code = 0x3D
+waits = "none"
+draws = "op"
+operands = [
+  { name = "target", type = "target", doc = "background or scene" },
+  { name = "x", type = "px", doc = "the point of the layer's picture shown at the canvas centre (px of the picture at canvas scale, from its top-left corner)" }, { name = "y", type = "px" },
+  { name = "scale", type = "scale", doc = "horizontal, about that point" }, { name = "scale_y", type = "scale", doc = "vertical (equal to scale for a uniform zoom)" },
+  { name = "time", type = "ms" }, { name = "curve_move", type = "curve" }, { name = "curve_scale", type = "curve" },
+  { name = "flags", type = "flags:xform_flags" },
+]
+adr = "ADR-0078"
+use_min = 1
+doc = "Tween a layer transform (background pans and zooms of the game; not the port camera) from its current values: curve_move eases x and y, curve_scale the two scales; with scale_reciprocal each scale is lerped as its reciprocal, which is how BGI eases a layer's scale (ADR-0019). A background change (a commit with BG_SET, BG_FADE, BG_RULE, BG_SEQ) resets the background's transform: the new picture's centre at the canvas centre, both scales one."
+
+[[op]]
+name = "TINT"
+code = 0x3E
+waits = "none"
+draws = "op"
+operands = [{ name = "target", type = "target" }, { name = "level", type = "level", doc = "darkness, from none to black at the full level" }, { name = "time", type = "ms" }, { name = "curve", type = "curve" }]
+adr = "ADR-0078"
+use_min = 1
+doc = "Tween a layer's darkness (vertex colour modulation). A background change resets the background's darkness to none."
+
+[[op]]
+name = "CAMERA"
+code = 0x3F
+waits = "none"
+draws = "never"
+staged = "flag"
+operands = [{ name = "y", type = "px" }, { name = "scale", type = "scale" }, { name = "time", type = "ms" }, { name = "curve", type = "curve" }, { name = "flags", type = "flags:camera_flags" }]
+adr = "ADR-0004"
+use_min = 1
+doc = "Port camera (16:9 window into the canvas): emitted by the converter's framing, never lowered from a game command. At a shot boundary it is staged and applied with the batch of the commit (render.md §3.1); unstaged it tweens within a shot. A session's first shot, which has no batch, starts with an unstaged one of no time as the first op of its root unit, before the session's first present, where it hides no jump (a call of that unit runs it too: where a picture shows then, the caller's shot has the same camera); a load restores the camera with the scene. The port camera is never the original's draw: the renderer draws its frames, but it counts as no draw for the presents rule (script.md §5), so it moves no wait (ruling W4-R6)."
+
+[[op]]
+name = "COMMIT_NOW"
+code = 0x40
+waits = "condition"
+draws = "op"
+operands = [
+  { name = "flags", type = "flags:commit_flags" },
+  { name = "tail", type = "u32", doc = "frame yields an object the batch changes stays busy after its change's end (the hand-off back)" },
+]
+adr = "ADR-0044"
+use_min = 1
+doc = "Apply the staged batch at this op (each change runs its own tween from then; the script runs on unless wait). after_running: first the script waits in a yield loop (to the first vblank at or after their end) until the running changes (tweens, tracks, fades, cross-fades and outgoing layers; not shakes, sways or a looping track, which never end by themselves: the batch's change ends a looping track it drives) of every object the batch changes have ended, and the batch applies then. An object the batch changes counts as running until `tail` frame yields after its change ends (after the batch applies for a change without time: the original's controller presents the end state in the pass its change ends in and the waiting script runs on when that pass ends) (a WAIT_FX on it waits for that); wait: until then. Skip mode at its start ends neither wait (the original's bust-shot commit waits on the slots' records with no input or skip check); in skip mode and under the effect gate the changes take no time, so only the hand-off yields pass. A click ends no after_running wait; with wait, a click while the player can act, or skip mode entered during the wait, from the batch's start, ends every change of the objects the batch changes at its end state (a looping track runs on) and the wait at that vblank: the original's controller ends each change with a tween whose skip option is on at every waiting commit (with the game's switch for skippable effects on, as the port keeps it), and a click or skip mode ends that tween at its end state, the controller finishing and the commit's wait returning (analysis note A-19 section 3.1). A change of an object that shows nothing, which gives it no picture and starts no timed effect (OBJ_XFADE with only_shown, OBJ_REMOVE, an OBJ_TWEEN), draws nothing: with wait, a batch of only such changes ends after one hand-off yield (script.md §5), as the original stages a bust-shot slot's record whatever the slot shows, its waiting commit waits for every staged record, the slot's controller returns at once on an empty slot and the motion manager clears the record in its next pass (census `20248512667d12f9:647-655`, `:664-670`, `986a81d9438ab4d2:162-165`). An empty batch applies nothing and does not wait. For the presents rule (script.md §5) the batch counts as drawn as it applies only when one of its changes has no time: the original's bust-shot controller presents such a change at once, while a timed one only starts its path or tween, whose first step requests in the pass after (analysis note A-16 sections 2.1, 2.2), and a timed change that runs to its end presents once more in the pass after its end step, where the controller's path wait returns and it presents the end state, but where `tail` is zero, the zoom's controller, which returns without a present (census `986a81d9438ab4d2:245`, `:252-272`)."
+
+[[op]]
+name = "OBJ_MASK"
+code = 0x41
+waits = "none"
+draws = "never"
+staged = "flag"
+operands = [{ name = "obj", type = "target" }, { name = "mask", type = "asset", class = "picture", doc = "a grey picture fixed to the canvas" }, { name = "flags", type = "flags:mask_flags" }]
+adr = "ADR-0012"
+use_min = 1
+doc = "Mask the object: the mask is fixed to the canvas, not to the object (mask pixel (X, Y) applies to canvas pixel (X, Y) whatever the object's position, scale, angle, depth, shake or sway), and scales the object's alpha by the mask value as a fraction of the mask's range, rounded down, colour unchanged, before the object is composited with its own blend and opacity (analysis note A-5 section 3.3); a picture without alpha is taken as opaque (the owner's decision, render.md section 5). The runtime composes a masked object on the GE each frame through the coverage band (render.md section 5, ruling W4-R23). The converter emits it only where the sprite moves under its mask on some replay path (`ir.masks`), right after the object's OBJ_SET, which is not staged (the converter refuses a moving masked sprite set up in a batch: a transition's clear keeps a staged OBJ_SET, not the change after it); a still site keeps its baked `bake-mask` asset and no OBJ_MASK. OBJ_SET clears the mask and OBJ_REMOVE frees it with the object; the mask is part of the object's saved state. Not the original's draw: the original's sprite command sets picture and mask in one call, whose draw OBJ_SET carries, so OBJ_MASK takes no time and draws nothing for the presents rule (script.md section 5; ruling W4-R10)."
+
+# ------------------------------------------------------------------------------------------
+# Full-screen transitions (0x50..0x5F) — commit the staged batch
+# ------------------------------------------------------------------------------------------
+[[op]]
+name = "COMMIT_FADE"
+code = 0x50
+waits = "time"
+draws = "op"
+operands = [{ name = "time", type = "ms" }, { name = "curve", type = "curve" }, { name = "clear_below", type = "u32", doc = "sort key: before the batch applies, every object below it is freed at once (outgoing layer included) and its staged changes other than OBJ_SET are dropped, and the background, which lies below every sort key, goes with them: the scene shows the clear colour there unless the batch's BG_SET sets a new one (ruling LR-67: the reference goes to black at a full-screen transition whose batch sets none); zero frees nothing and keeps the background" }, { name = "frees", type = "u32", doc = "the sprite objects numbered below it whose animation the transition hands the animation queue to free before its clear, except those its clear keeps (COMMIT_FADE's doc); zero: none" }, { name = "lead", type = "ms", doc = "held after those frees' hand-off yields, before the transition starts: the original's fixed wait before its tween (census `20248512667d12f9:335`); ended at once by skip mode and the effect gate" }]
+adr = "ADR-0044"
+use_min = 1
+doc = "Snapshot the scene band, clear the objects below clear_below and the background, apply the staged batch, cross-fade from the snapshot. A full-screen transition (clear_below non-zero) deletes the particle and rain layers with its batch, after its clear (census `20248512667d12f9:253-263`; script.md §5), and the magnify or diffusion layer (the original's one effector of both, `:80-84`, `:300`), so a later MAGNIFY_OFF or DIFFUSE_OFF does nothing. Commit protocol of render.md §3.1: the frame that executes the op draws the old state and copies the snapshot; the next frame frees the objects below clear_below and the background (the operand's doc), applies the batch (camera included) and starts the fade. A commit while another transition runs forces that one to its end first. The wait ends only by time, skip or the effect gate (a click is discarded): after the frees' hand-off yields (below) and `lead` ms (the original's fixed wait before its tween; skip mode and the effect gate end it at once), the transition starts, and the wait ends at that start plus its time, and no sooner than the vblank that presents the transition's end state, the first after that start, whatever its time, so with no time (skip mode, the effect gate or a zero time) at the vblank the batch applies at, one frame yield (script.md §5): the original's transition tween presents its end state and returns on that boundary whatever its time. Before its clear the original's transition stops the motions and shakes of the objects it clears and the background's shake, then hands the animation queue (OBJ_SET's doc) a free of each sprite object below `frees` but those its clear keeps (shown, at a sort key not below clear_below), holds one hand-off yield and then hand-off yields while any of those objects' animation runs (census `20248512667d12f9:224-253`), all before its fixed wait (`lead`, `:335`). The op's virtual start is the original's snapshot: a running background frame sequence ends there (BG_SEQ's doc), before the frees and the lead (`:218-224`)."
+
+[[op]]
+name = "COMMIT_RULE"
+code = 0x51
+waits = "time"
+draws = "op"
+operands = [{ name = "mask", type = "asset", class = "picture" }, { name = "time", type = "ms" }, { name = "curve", type = "curve" }, { name = "soft", type = "soft" }, { name = "clear_below", type = "u32", doc = "as COMMIT_FADE's" }, { name = "frees", type = "u32", doc = "as COMMIT_FADE's" }, { name = "lead", type = "ms", doc = "as COMMIT_FADE's" }]
+adr = "ADR-0011"
+use_min = 1
+doc = "As COMMIT_FADE through a rule mask (the alias alpha write, render.md §3.3). It owns destination alpha for its frames; a running BG_RULE is forced to its end when it starts (ADR-0086)."
+
+[[op]]
+name = "COMMIT_MOVE"
+code = 0x52
+waits = "time"
+draws = "op"
+operands = [
+  { name = "mode", type = "enum:move" }, { name = "time", type = "ms" },
+  { name = "curve", type = "curve", doc = "zoom_through: the layer-scale curve; zero for the other modes" },
+  { name = "scale", type = "scale", doc = "zoom_through: the scale at the turn, where the two halves meet; zero for the other modes" },
+  { name = "hold", type = "ms", doc = "zoom_through and page_flip: held at the turn between the halves; zero for the other modes" },
+  { name = "clear_below", type = "u32", doc = "as COMMIT_FADE's" }, { name = "frees", type = "u32", doc = "as COMMIT_FADE's" },
+  { name = "lead", type = "ms", doc = "as COMMIT_FADE's" },
+]
+adr = "ADR-0080"
+use_min = 1
+doc = "As COMMIT_FADE with a moving transition (slide, zoom-through, page flip). zoom_through: over the first half the snapshot's scale goes from canvas size to `scale`, over the second the new scene's goes back from `scale`, the progress running forward then backward through `curve` and the scale lerped as its reciprocal (render.md §2, §8). zoom_through and page_flip run in two halves, each taking half the time (rounded down to the ms, as the original's procedure halves it) and each ending no sooner than the vblank that presents its end state, the first after the half's start (COMMIT_FADE's rule, per half: with no time they hold two frame yields, not one); between the halves the turn's frame stays `hold` ms (the original's own waits there), ended at once by skip mode and the effect gate like the transition."
+
+# ------------------------------------------------------------------------------------------
+# Effects (0x60..0x6F)
+# ------------------------------------------------------------------------------------------
+[[op]]
+name = "FILTER"
+code = 0x60
+waits = "none"
+draws = "change"
+operands = [{ name = "kind", type = "enum:filter" }, { name = "color", type = "rgba" }, { name = "strength", type = "level" }, { name = "time", type = "ms" }, { name = "curve", type = "curve" }]
+adr = "ADR-0029"
+use_min = 1
+doc = "Fade a full-screen colour filter of the scene band in."
+
+[[op]]
+name = "FILTER_OFF"
+code = 0x61
+waits = "time"
+draws = "change"
+operands = [
+  { name = "time", type = "ms" }, { name = "lead", type = "ms", doc = "held before the fade, only on a shown layer" },
+  { name = "tail", type = "ms", doc = "held after it, likewise" },
+]
+adr = "ADR-0029"
+use_min = 1
+doc = "Fade the colour filter out over `time` and delete it, holding the original's own waits around the fade. Only when a filter is shown: the script is held `lead` ms, then the fade, which ends no sooner than the vblank that presents its end state, the first after its start, even with no time, then `tail` ms: timed waits on the virtual clock (the original's procedure tests that its filter exists, then waits its fixed time before and after the engine's layer fade, which blocks until its own time and presents its end state, census `84ee5e219b1e0fa0:545-549`; rulings W3-R34, W3-R61; not clickable; the op is its own wait, as the procedure blocks in it). Skip mode and the effect gate give the fade no time and end the two waits at once (the original waits them only for a positive time after its duration filter, :542, :546). When none is shown: nothing, no effect and no time, the two waits included. The numbers are the original's (the lowering's operands, with their citations)."
+
+[[op]]
+name = "BLUR"
+code = 0x62
+waits = "none"
+draws = "change"
+operands = [
+  { name = "level", type = "u32", doc = "the target half-width of the box in source pixels (the game's strength, at most converter.bgi.params.blur_strength_max)" },
+  { name = "time", type = "ms" },
+  { name = "factor_shift", type = "i32", doc = "the box's reduction factor relative to its width's own (render.md section 7's table: none at the narrow widths) as a power of two: zero the table's, one twice it (a narrow width then takes the wide path), minus one half it; the factor stays between none and blur.f_max. Chosen per site: the converter's cost pass gives a site plus one only where that brings its frame under the budget (render.md section 6); Check 3 item 1's branch may halve it where the cost fits (ruling LR-31). A factor of none is drawn only up to the narrow path's margin (the box's edge pixels within the blur band's columns beyond the screen: a width of at most twice vram meta.stride_px less meta.screen's width, plus one); a wider box shifted to none is drawn at the smallest wide factor, two: the floor the converter's plus one and Check 3's halving never reach (render.md section 7, ruling LR-58)" },
+]
+adr = "ADR-0013"
+use_min = 1
+doc = "Tween a horizontal box blur of the scene band to `level` over `time`: the half-width moves linearly, floored to whole source pixels, from its current value (zero when no blur is on; the previous level when one is, analysis note A-3), and each frame draws the box of the half-width it reached, at canvas scale an odd width of twice the rounded scaled half-width plus one (render.md section 7), reduced by its width's factor shifted by `factor_shift`. The fade changes the kernel, never a mix with the unblurred scene; `factor_shift` holds until the blur is deleted or another BLUR replaces it, so BLUR_OFF's fade keeps it."
+
+[[op]]
+name = "BLUR_OFF"
+code = 0x63
+waits = "time"
+draws = "change"
+operands = [
+  { name = "time", type = "ms" }, { name = "lead", type = "ms", doc = "held before the fade, only on a shown layer" },
+  { name = "tail", type = "ms", doc = "held after it, likewise" },
+]
+adr = "ADR-0013"
+use_min = 1
+doc = "Fade the blur out over `time` and delete it, holding the original's own waits around the fade; the fade tweens the half-width to zero by `BLUR`'s rule. Only when the blur is shown: the script is held `lead` ms, then the fade, which ends no sooner than the vblank that presents its end state, the first after its start, even with no time, then `tail` ms: timed waits on the virtual clock (the original's procedure tests that its effector exists, then waits its fixed time before and after the engine's layer fade, which blocks until its own time and presents its end state, census `84ee5e219b1e0fa0:352-356`; rulings W3-R34, W3-R61; not clickable; the op is its own wait, as the procedure blocks in it). Skip mode and the effect gate give the fade no time and end the two waits at once (the original waits them only for a positive time after its duration filter, :349, :353). When it is not shown: nothing, no effect and no time, the two waits included. The numbers are the original's (the lowering's operands, with their citations)."
+
+[[op]]
+name = "MAGNIFY"
+code = 0x64
+waits = "none"
+draws = "change"
+operands = [{ name = "x", type = "px" }, { name = "y", type = "px" }, { name = "w", type = "px" }, { name = "h", type = "px" }, { name = "level", type = "level" }, { name = "time", type = "ms" }]
+adr = "ADR-0081"
+use_min = 1
+doc = "Fade in a magnified copy of a scene rectangle over the whole camera."
+
+[[op]]
+name = "MAGNIFY_OFF"
+code = 0x65
+waits = "time"
+draws = "change"
+operands = [
+  { name = "time", type = "ms" }, { name = "lead", type = "ms", doc = "held before the fade, only on a shown layer" },
+  { name = "tail", type = "ms", doc = "held after it, likewise" },
+]
+adr = "ADR-0081"
+use_min = 1
+doc = "Fade the magnify out over `time` and delete it, holding the original's own waits around the fade. Only when the magnify is shown: the script is held `lead` ms, then the fade, which ends no sooner than the vblank that presents its end state, the first after its start, even with no time, then `tail` ms: timed waits on the virtual clock (the original's procedure tests that its effector exists (the one the diffusion shares), then waits its fixed time before and after the engine's layer fade, which blocks until its own time and presents its end state, census `84ee5e219b1e0fa0:489-493`; rulings W3-R34, W3-R61; not clickable; the op is its own wait, as the procedure blocks in it). Skip mode and the effect gate give the fade no time and end the two waits at once (the original waits them only for a positive time after its duration filter, :486, :490). When it is not shown: nothing, no effect and no time, the two waits included. The numbers are the original's (the lowering's operands, with their citations)."
+
+[[op]]
+name = "DIFFUSE"
+code = 0x66
+waits = "none"
+draws = "change"
+operands = [
+  { name = "step", type = "u32", doc = "the strength's rank among the unit's distinct diffusion strengths (the unit's variant table is keyed (asset, step); its maps are seeded per unit and strength, so the unit's sites share them: ruling W4-R14)" },
+  { name = "level", type = "level" }, { name = "time", type = "ms" },
+  { name = "strength", type = "level", doc = "the diffusion's strength: its displacement map's amplitude (analysis note A-4 section 3.1), which a warp draws with" },
+  { name = "flags", type = "flags:diffuse_flags" },
+]
+adr = "ADR-0013"
+use_min = 1
+doc = "Diffusion: from now on the scene band is drawn with the diffused variant of every picture (unit variant table keyed (asset, step); a rule mask under it is a conversion error), faded in to level over time. Displacement commutes with crossfades and, away from the layers' alpha edges, with compositing, so at full level the result equals diffusing the frame there; while the level fades or stands below full the scene band is warped instead, its displacement scaled by the level (render.md §8.1, ruling W4-R21). With `warp` (option B, where option A's variants do not fit: the converter's measure, ruling W4-R19) the site has no variants: the scene band is drawn through the real-time warp at `strength` instead, and `step` names no table entry."
+
+[[op]]
+name = "DIFFUSE_OFF"
+code = 0x67
+waits = "time"
+draws = "change"
+operands = [
+  { name = "time", type = "ms" }, { name = "lead", type = "ms", doc = "held before the fade, only on a shown layer" },
+  { name = "tail", type = "ms", doc = "held after it, likewise" },
+]
+adr = "ADR-0013"
+use_min = 1
+doc = "Fade the diffusion (back to the plain pictures) out over `time` and delete it, holding the original's own waits around the fade. Only when the diffusion is shown: the script is held `lead` ms, then the fade, which ends no sooner than the vblank that presents its end state, the first after its start, even with no time, then `tail` ms: timed waits on the virtual clock (the original's procedure tests that its effector exists (the one the magnify shares), then waits its fixed time before and after the engine's layer fade, which blocks until its own time and presents its end state, census `84ee5e219b1e0fa0:489-493`; rulings W3-R34, W3-R61; not clickable; the op is its own wait, as the procedure blocks in it). Skip mode and the effect gate give the fade no time and end the two waits at once (the original waits them only for a positive time after its duration filter, :486, :490). When it is not shown: nothing, no effect and no time, the two waits included. The numbers are the original's (the lowering's operands, with their citations)."
+
+[[op]]
+name = "PARTICLES"
+code = 0x68
+waits = "none"
+draws = "change"
+operands = [
+  { name = "kind", type = "enum:particles" }, { name = "interval", type = "ms", doc = "between births of the emitter; 0 = none" },
+  { name = "speed", type = "u32", doc = "the kind's speed setting (zero at every use)" },
+  { name = "key", type = "u32", doc = "sort key as OBJ_SET's; the layer draws above the objects of an equal key" }, { name = "time", type = "ms" },
+  { name = "picture", type = "asset", class = "picture", doc = "the light's picture, every light a scaled copy of it (analysis note A-18 section 3.5: the game's one system picture of that size with alpha; ruling LR-40); 0 = none, the lights draw nothing" },
+]
+adr = "ADR-0065"
+use_min = 1
+doc = "Start the particle layer at sort key `key`, fading in over time; while it runs, reconfigure it at once (no fade, no time: the original starts it only when it does not run); its rendering approximates the game's simulation by design (ADR-0065). While it is shown every step presents (the game redraws the layer more often than once a frame: a hand-off yield then takes its vblank, script.md §5); a full-screen transition deletes it after its sweep, with its batch (render.md §3.1)."
+
+[[op]]
+name = "PARTICLES_OFF"
+code = 0x69
+waits = "none"
+draws = "change"
+staged = "flag"
+operands = [{ name = "time", type = "ms" }, { name = "flags", type = "flags:obj_flags" }]
+adr = "ADR-0065"
+use_min = 1
+doc = "Fade the particle layer out and delete it; nothing (no effect, no time) when it does not run."
+
+[[op]]
+name = "RAIN"
+code = 0x6A
+waits = "none"
+draws = "change"
+staged = "flag"
+operands = [
+  { name = "on", type = "u32" }, { name = "mask", type = "asset", class = "picture" }, { name = "color", type = "rgba", doc = "the streaks' colour, its alpha their opacity" },
+  { name = "amount", type = "u32", doc = "streaks spawned per stage" }, { name = "stage", type = "ms", doc = "between stages" },
+  { name = "redraw", type = "ms", doc = "the layer's redraw interval (the original engine's frame driver's; none for a stop)" },
+  { name = "key", type = "u32", doc = "sort key as OBJ_SET's; the layer draws above the objects of an equal key" }, { name = "time", type = "ms", doc = "the fade in (on) or out (off)" }, { name = "flags", type = "flags:obj_flags" },
+]
+adr = "ADR-0065"
+use_min = 1
+doc = "Start the rain layer (`on`), fading in over `time`, or stop it, fading out over `time`, then delete it (streaks culled on the CPU against the mask); an `on` that matches whether the rain runs does nothing and takes no time (the original acts only on a change). While the layer exists it redraws at every multiple of `redraw` ms of the session's virtual clock (not counted from its start: the original's frame driver redraws on its engine clock), and a step in whose frame such a multiple falls presents (a hand-off yield then takes its vblank, script.md §5); a full-screen transition deletes it after its sweep, with its batch (render.md §3.1)."
+
+[[op]]
+name = "QUAKE"
+code = 0x6B
+waits = "none"
+draws = "never"
+operands = [
+  { name = "pattern", type = "enum:quake" }, { name = "amplitude", type = "u32", doc = "the wave's peak, in units of `1/4096` of a unit" },
+  { name = "frames", type = "u32", doc = "steps per cycle, at least one" }, { name = "cycles", type = "u32" },
+  { name = "decay", type = "u32", doc = "per cent of the amplitude lost per cycle" }, { name = "step", type = "ms" },
+  { name = "unit", type = "px", doc = "the size of one unit" }, { name = "seed", type = "u32", doc = "the seed of the corner path's random numbers" },
+]
+adr = "ADR-0079"
+use_min = 1
+doc = "Displace the whole screen (scene and window bands) by a triangle wave. Step `j` is due `j*step` ms after the op, the first at once; a vblank shows the latest step due. With `A` the amplitude, per cycle of `frames` steps: at its first step the stride `s = floor(4*A/frames)` and the phase `f = 0`; every step `f = f + s`, the stride changes sign when `f > A` or `f < -A`, then `f > A` reflects to `2*A - f` and `f < -A` (tested after) to `-f - 2*A`; the offset is `(f, 0)` horizontal, `(0, f)` vertical, `(f, f)` diagonal, and for corner the rest point plus the corner path: at each cycle start the previous end corner `E` becomes the start `S` and a new `E` is drawn, each coordinate `floor((v1 mod (A+1) + ... + v8 mod (A+1))/8)` with each `v` two successive generator outputs, the first in the high fifteen bits, its signs by the cycle number `c mod 4`: `(+,+)`, `(-,+)`, `(+,-)`, `(-,-)`; at step `i` of the cycle the path adds `S + trunc((E - S)*i/frames)`, and with `A <= 0` the corner is the rest point. The offset drawn is `(floor(x/4096), floor(y/4096))` units of `unit` px. After each cycle `A = floor((100 - decay)*A/100)`; after `cycles` cycles the quake ends and the screen is undisplaced. The generator is SHAKE's, seeded with `seed`. Skip mode and the effect gate: no quake, nothing drawn. WAIT_FX on the screen waits until it ends. The quake draws its own steps and none of them is a present of the presents rule: from its start to its end no step presents, and a request made meanwhile (a running effect's, analysis note A-16) presents in the first step after it (the original's screen quake suspends presents, script.md section 5)."
+
+[[op]]
+name = "SWAY"
+code = 0x6C
+waits = "none"
+draws = "op"
+operands = [
+  { name = "obj", type = "target" }, { name = "period", type = "u32", doc = "rows per wave, at least one (a row is `unit` px of the picture at canvas scale)" },
+  { name = "amplitude", type = "u32", doc = "16.16" }, { name = "speed", type = "u32", doc = "16.16 rows per tick" },
+  { name = "tick", type = "ms" }, { name = "ramp", type = "ms" }, { name = "unit", type = "px", doc = "the size of one row" },
+]
+adr = "ADR-0079"
+use_min = 1
+doc = "Skew an object's picture by a travelling sine wave (a distortion, not an offset). Each tick of the motion manager's grid (SHAKE's: every `tick` ms of the session's clock, each step's pass applying those due since the previous step's vblank, the first pass of a sway those due before its op too) the phase (16.16 rows) advances by the current speed, modulo `period*65536`; picture row `y` is shifted horizontally by `-floor(trunc(sin(2*pi*(y + floor(phase/65536))/period)*w*a)/2)/65536` rows (`w` the picture's width in rows, `a` the current amplitude), before the object's scale, angle and position. From the running sway's amplitude and speed (zero when none runs; its phase kept) both move to the operands' over `n = max(1, floor(ramp/tick))` ticks, at tick `k` the start plus `trunc(delta*k/n)`; after that a sway whose amplitude or speed is zero ends. One sway per object, beside its shake. A picture change with fade_out_shown leaves the running sway on the outgoing layer and starts the new picture unskewed; when the outgoing layer is freed the object's sway ends, whichever picture it skews by then (a SWAY meanwhile skews the new picture, ramping from the running values, and leaves the outgoing layer at its last skew); freeing the object ends it. Skip mode and the effect gate make the ramp zero."
+
+# ------------------------------------------------------------------------------------------
+# Audio (0x70..0x7F) — the runtime routes by the asset's format: ADPCM clip -> SAS, MP3 -> a stream decoder (ADR-0023)
+# ------------------------------------------------------------------------------------------
+[[op]]
+name = "MUS_PLAY"
+code = 0x70
+waits = "none"
+draws = "never"
+operands = [{ name = "ch", type = "ch" }, { name = "asset", type = "asset", class = "sound" }, { name = "volume", type = "level" }, { name = "fade", type = "ms" }]
+adr = "ADR-0023"
+use_min = 1
+doc = "Start a music/ambience channel from silence over fade (0 = at once); the same asset already playing on ch only ramps its volume over 200 ms [s:modules:runtime.audio.params.same_asset_ramp_ms=200]."
+
+[[op]]
+name = "MUS_STOP"
+code = 0x71
+waits = "condition"
+draws = "never"
+operands = [{ name = "ch", type = "ch" }, { name = "fade", type = "ms" }, { name = "flags", type = "flags:stop_flags" }, { name = "hold", type = "u32", doc = "without wait: hand-off yields when the channel plays" }]
+adr = "ADR-0023"
+use_min = 1
+doc = "Fade the channel out and stop it; wait: until the fade ends (a click ends the wait, the fade continues). Without wait, when the channel plays, the script holds `hold` hand-off yields (each ends at the next vblank only when the step presents, else at once, script.md section 5: the original hands the fade to a music monitor thread and waits until it takes it); on a silent channel nothing, no time. The number is the original's (the lowering's operand, with its citation)."
+
+[[op]]
+name = "MUS_VOLUME"
+code = 0x72
+waits = "none"
+draws = "never"
+operands = [{ name = "ch", type = "ch" }, { name = "volume", type = "level" }, { name = "time", type = "ms" }]
+adr = "ADR-0023"
+use_min = 1
+doc = "Ramp the channel's volume."
+
+[[op]]
+name = "SE_PLAY"
+code = 0x73
+waits = "none"
+draws = "never"
+operands = [{ name = "ch", type = "ch" }, { name = "asset", type = "asset", class = "sound" }, { name = "volume", type = "level" }, { name = "pan", type = "i32", doc = "a signed level: the full level negated is left, the full level is right" }, { name = "flags", type = "flags:se_flags" }]
+adr = "ADR-0023"
+use_min = 1
+doc = "Play a one-shot (or looping, by the asset) effect on ch."
+
+[[op]]
+name = "SE_STOP"
+code = 0x74
+waits = "none"
+draws = "never"
+operands = [{ name = "ch", type = "ch" }, { name = "fade", type = "ms" }]
+adr = "ADR-0023"
+use_min = 1
+doc = "Fade the effect out."
+
+[[op]]
+name = "SE_WAIT"
+code = 0x75
+waits = "condition"
+draws = "never"
+operands = [{ name = "ch", type = "ch" }, { name = "fade", type = "ms" }]
+adr = "ADR-0023"
+use_min = 1
+doc = "Wait until the effect ends (not in skip mode), then fade it out."
+
+[[op]]
+name = "VOICE_PLAY"
+code = 0x76
+waits = "none"
+draws = "never"
+operands = [{ name = "ch", type = "ch" }, { name = "asset", type = "asset", class = "sound" }, { name = "volume", type = "level" }, { name = "character", type = "u32", doc = "index into the per-character mute table" }]
+adr = "ADR-0009"
+use_min = 1
+doc = "Play a voice unless the character is muted in the config or skip mode is on; the next MSG or BACKLOG_ADD takes it, and its end paces that message's auto advance or the one it carries it to (script.md §6)."
+
+[[op]]
+name = "VOICE_STOP"
+code = 0x77
+waits = "none"
+draws = "never"
+operands = [{ name = "ch", type = "ch" }]
+adr = "ADR-0009"
+use_min = 1
+doc = "Stop the voice at once."
+
+[[op]]
+name = "VOICE_WAIT"
+code = 0x78
+waits = "condition"
+draws = "never"
+operands = [{ name = "ch", type = "ch" }, { name = "flags", type = "flags:wait_flags" }]
+adr = "ADR-0009"
+use_min = 1
+doc = "Wait until the channel's voice ends (not in skip mode; clickable ends it), then stop it; a voice no text has taken yet is dropped when it is that channel's (script.md §6)."
+
+# ------------------------------------------------------------------------------------------
+# Movie (0x80)
+# ------------------------------------------------------------------------------------------
+[[op]]
+name = "MOVIE"
+code = 0x80
+waits = "condition"
+draws = "end"
+resumable = false
+operands = [{ name = "asset", type = "asset", class = "movie" }, { name = "skip", type = "enum:movie_skip" }, { name = "lead", type = "ms", doc = "a timed wait before the movie, held when it plays" }, { name = "tail", type = "ms", doc = "a timed wait after the movie, held when it played" }]
+adr = "ADR-0074"
+use_min = 1
+doc = "Play a movie full screen (the scene is hidden meanwhile); marks it seen. When the movie plays (not skipped by its skip rule) the script holds `lead` ms before it and `tail` ms after it (timed waits on the virtual clock, script.md section 5; the original's movie procedure waits so around the movie, the lowering's operands with their citation); a skipped movie holds nothing."
+
+# ------------------------------------------------------------------------------------------
+# Meta (0x90..)
+# ------------------------------------------------------------------------------------------
+[[op]]
+name = "PRELOAD"
+code = 0x90
+waits = "none"
+draws = "never"
+operands = [{ name = "asset", type = "asset", class = "any" }, { name = "deadline", type = "ms", doc = "minimum reading time until first use (converter estimate)" }, { name = "flags", type = "flags:preload_flags" }]
+adr = "ADR-0022"
+use_min = 1
+doc = "Ask the loader for asset with a deadline; inserted by the converter's preload plan. The asset may be a unit block (class script) ahead of the CALL that enters it (ADR-0085). With pin_until_used the asset stays pinned until its first use (a sound clip: its play). With release (and no deadline) it undoes that pin where the pinned use can no longer come: the converter puts it at the first op of every path from which no use of the asset that a PRELOAD of its unit pins for is reachable (the unit's own control flow; a use inside a callee counts at its CALL; at the latest the unit's end); the runtime then unpins the asset, cancels what of its read is still queued and may keep what it read, unpinned (ruling W4-R16)."
+
+[[op]]
+name = "PRELOAD_FOR"
+code = 0x91
+waits = "none"
+draws = "never"
+operands = [{ name = "asset", type = "asset", class = "block", doc = "a unit block" }, { name = "unit", type = "unit", doc = "the unit the running level calls, whose level the block is read for" }, { name = "deadline", type = "ms", doc = "minimum reading time until the CALL that enters the block (converter estimate)" }]
+adr = "ADR-0085"
+use_min = 1
+doc = "Read a unit block ahead for the level the running one will enter: inserted by the converter's preload plan where a level calls too soon after its own entry for any of its items to read its callee's block (ruling LR-188). The runtime reads the block onto the end of the script arena the running unit's block is at, above it (where the level `unit` will read its own blocks ahead); the running level's CALL of `unit` hands the block to that level, as read ahead by it, and its CALL enters it there; the running level's return, or its CALL of another unit that replaces or clears it, drops it; a second PRELOAD_FOR of a block held for the same unit reads nothing (script.md section 2)."
+
+[canvas]
+width = 480  # canvas px: the scene space every layer is positioned in
+height = 360  # canvas px
+source_width = 1280  # the original screen, px
+source_height = 960  # the original screen, px
+scale_num = 3  # canvas = source × scale_num / scale_den
+scale_den = 8
+subpixels = 16  # `px` units per canvas pixel
+
+# docs/design/subsystems/render.md table «Space | Size…», generated from here (gen:coordinate-spaces); one entry per row, verbatim.
+[[canvas.space]]
+space = "Source"
+size = "1280×960 [s:bytecode:canvas.source_width=1280] [s:bytecode:canvas.source_height=960]"
+unit_in_the_bytecode = "—"
+notes = "the original screen; exists only in the converter"
+
+[[canvas.space]]
+space = "Canvas"
+size = "480×360 [s:bytecode:canvas.width=480] [s:bytecode:canvas.height=360] (= source × 3/8 [s:bytecode:canvas.scale_num=3] [s:bytecode:canvas.scale_den=8])"
+unit_in_the_bytecode = "`px` = 1/16 [s:bytecode:canvas.subpixels=16] canvas pixel, i32"
+notes = "every scene layer is positioned here; backgrounds may be larger (panoramas: up to 11 766 source px [s1:facts.json#jp.widest_picture_px=11766] = 4 412 canvas px [s1:facts.json#jp.widest_picture_canvas_px=4412] wide)"
+
+[[canvas.space]]
+space = "Camera"
+size = "480×272 [s:vram:meta.screen[0]=480] [s:vram:meta.screen[1]=272] window into the canvas"
+unit_in_the_bytecode = "—"
+notes = "chosen per shot by the converter (ADR-0004); applies to the scene band only"
+
+[[canvas.space]]
+space = "Screen"
+size = "480×272 [s:vram:meta.screen[0]=480] [s:vram:meta.screen[1]=272]"
+unit_in_the_bytecode = "—"
+notes = "the window band (message window, name plate, choice, UI) is drawn in screen space"
+
+# ------------------------------------------------------------------------------------------
+# Derived values (ruling C1; tools/speckit/derive.py)
+# ------------------------------------------------------------------------------------------
+[[derive]]
+path = "limits.objects"
+expr = "slots + sprites"
+inputs = { slots = "s:bytecode:limits.bust_shot_slots", sprites = "s:bytecode:limits.sprites" }
+
+[[derive]]
+path = "types.curve.range[1]"
+expr = "curves - 1"
+inputs = { curves = "s:bytecode:limits.curves" }

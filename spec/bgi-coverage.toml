@@ -1,0 +1,1035 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# Coverage of the BGI scenario census by the Utsusemi bytecode (front-end data of utsusemi.bgi).
+#
+# Every one of the 137 commands of the Stage 1 census (psp3000-data/out/jp/census/commands.json,
+# 120 game commands >= 0x100 plus 17 interpreter-library commands below 0x100) has exactly one
+# entry; the base machine's tokens follow in [[base]]. Acceptance (PLAN.md Stage 2): 100 %.
+#
+# decision
+#   op       lowered to the listed ops (in order of emission; "+" in `how` explains extra ops); every op the
+#            lowering emits for the command is listed, else the conversion fails (`bgi.lower`, ruling W3-R43 m7)
+#   folded   consumed by the converter into another op or into the offline layout; no op of
+#            its own (reason says where it goes)
+#   data     becomes package data (UI pack, header tables), not script
+#   refused  not ported, with the reason
+#
+# blocks
+#   always   the BGI command blocks for its duration: the lowering appends WAIT_FX on its target
+#   arg:N    it blocks when argument N (its `wait` flag) is 1: WAIT_FX appended at those sites
+#   (absent) it never blocks; MUS_STOP and COMMIT_NOW carry their own wait flags
+#   Evidence: census `parameters` (a `wait` argument) and auto-mode durations (critic report C-01:
+#   e.g. 0x388 (1000, 1) blocks ~1000 ms in every played execution). WAIT_FX is clickable only
+#   where the judgement says a click ends the wait (0x2df, 0x31f flag); effect waits are not.
+#
+# Checks (tooling wave): tools/lint.py coverage — every census token present once (data-check,
+# needs the census), every op name exists in bytecode.toml (gate), every bytecode op is produced
+# by at least one entry or justified (gate), `reason` present for folded/data/refused (gate).
+# Names are the census's handler names (our own labels); meanings are in the game profile's
+# judgements (converter/src/utsusemi/bgi/profiles/subahibi/judgements/).
+
+[meta]
+format = "utsusemi-bgi-coverage/1"
+census = "psp3000-data/out/jp/census/commands.json (the system programs' archive, sha256 d12bcd72f4bf9380eb2bf64540ab2509c978404a758dd9214df1b8fd41c06867)"
+commands = 137
+
+# ---------------- text ----------------
+[[command]]
+token = "0x140"
+name = "msg"
+decision = "op"
+ops = ["WINDOW_SHOW", "PAGE", "MSG"]
+how = "PAGE when the line starts a page in the offline layout (ADV: every line; NVL: on page breaks and overflow), then MSG revealing the line's glyphs; arg 3 instant -> msg_flags.instant, arg 4 -> wait, arg 5 -> line_end; a trailing '&' continues into the next msg (one backlog entry); the preceding 0x1a5/0x1a4 voice becomes MSG.voice; WINDOW_SHOW first: the procedure shows a hidden window first, or fades back a shown one a choice faded (fade, lead and tail frames and the fade back's times from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window shown, which after a choice it never does; rulings W3-R16, W3-R23)"
+
+[[command]]
+token = "0x141"
+name = "msg_141"
+decision = "folded"
+reason = "page break: the next line starts a new page in the offline layout, so the next MSG is preceded by PAGE"
+
+[[command]]
+token = "0x142"
+name = "msg_142"
+decision = "folded"
+reason = "line break inside the offline layout of the page"
+
+[[command]]
+token = "0x143"
+name = "msg_143"
+decision = "op"
+ops = ["BACKLOG_ADD"]
+how = "the line (title cards and quotes shown as pictures) is laid out as a page that only the backlog shows"
+
+[[command]]
+token = "0x144"
+name = "msg_144"
+decision = "op"
+ops = ["MODE"]
+how = "mode backlog_off = arg 1"
+
+[[command]]
+token = "0x145"
+name = "set_text_speed"
+decision = "op"
+ops = ["TEXT_SPEED"]
+how = "override = arg 1, speed = arg 2, auto_wait kept"
+
+[[command]]
+token = "0x146"
+name = "msg_146"
+decision = "folded"
+reason = "cursor position in character cells: input to the offline layout (re-laid out for 480×272 [s:vram:meta.screen[0]=480] [s:vram:meta.screen[1]=272], positioned-text rule ADR-0034)"
+
+[[command]]
+token = "0x147"
+name = "msg_147"
+decision = "folded"
+reason = "cursor position in cells or pixels: input to the offline layout (positioned-text rule ADR-0034)"
+
+[[command]]
+token = "0x14b"
+name = "msg_14b"
+decision = "folded"
+reason = "ruby of the next message: laid out above its base text in the page (JP fallback lines and the KoHD ruby, ADR-0033)"
+
+[[command]]
+token = "0x14c"
+name = "set_font"
+decision = "folded"
+reason = "font face/size/weight: maps to a size class of the page layout (ADR-0034)"
+
+[[command]]
+token = "0x151"
+name = "msg_151"
+decision = "op"
+ops = ["WINDOW_HIDE"]
+how = "fade the procedure's own time (`procedures.WINDOW_FADE_MS`); the op acts only when it changes the window's state and holds the script for its own lead, fade and tail (the procedure blocks; `procedures` WINDOW_*, ruling W3-R16), so no WAIT_FX"
+
+[[command]]
+token = "0x152"
+name = "msg_152"
+decision = "op"
+ops = ["WINDOW_SHOW"]
+how = "fade arg 1; the op acts only when it changes the window's state and holds the script for its own lead, fade and tail (the procedure blocks; `procedures` WINDOW_*, ruling W3-R16), so no WAIT_FX"
+
+[[command]]
+token = "0x153"
+name = "msg_153"
+decision = "op"
+ops = ["WINDOW_HIDE"]
+how = "fade arg 1; the op acts only when it changes the window's state and holds the script for its own lead, fade and tail (the procedure blocks; `procedures` WINDOW_*, ruling W3-R16), so no WAIT_FX"
+
+[[command]]
+token = "0x158"
+name = "msg_158"
+decision = "op"
+ops = ["SHAKE_STOP", "WINDOW_STYLE"]
+how = "+ SHAKE_STOP of the window with no settle before a style change (the game's style procedure stops the window's shake, ruling W3-R11); the timeline decides by path where the straight code does not know the previous style; the op carries the procedure's frames (a shown window's hide, the layout's hand-off), applied only when the style changes (ruling W3-R16)"
+
+[[command]]
+token = "0x15e"
+name = "msg_15e"
+decision = "op"
+ops = ["WINDOW_BAR"]
+how = "on = whether arg 1 is set; the PSP window has no button bar (ADR-0055), so the op draws nothing and keeps the procedure's time: on a change of the bar bit a short wait, the bar's fade while the window is shown, a short wait (`procedures` WINDOW_BAR_*, ruling W3-R17); the procedure blocks for them itself, so no WAIT_FX"
+
+# ---------------- voice / audio ----------------
+[[command]]
+token = "0x1a5"
+name = "snd_1a5"
+decision = "op"
+ops = ["VOICE_PLAY"]
+how = "ch 0, full volume, character from the voice-name prefix table (package data); its asset id is also attached to the following MSG"
+
+[[command]]
+token = "0x1a4"
+name = "snd_1a4"
+decision = "op"
+ops = ["VOICE_PLAY"]
+
+[[command]]
+token = "0x1a6"
+name = "snd_1a6"
+decision = "op"
+ops = ["VOICE_STOP"]
+
+[[command]]
+token = "0x1a7"
+name = "snd_1a7"
+decision = "op"
+ops = ["VOICE_WAIT"]
+how = "clickable"
+
+[[command]]
+token = "0x1a0"
+name = "snd_1a0"
+decision = "op"
+ops = ["SE_PLAY"]
+how = "flags silent_in_skip (the handler does not play it while skipping)"
+
+[[command]]
+token = "0x1a1"
+name = "snd_1a1"
+decision = "op"
+ops = ["SE_PLAY"]
+how = "ch 0, centred"
+
+[[command]]
+token = "0x1a2"
+name = "snd_1a2"
+decision = "op"
+ops = ["SE_STOP"]
+how = "fade `fade_ms`"
+fade_ms = 500
+
+[[command]]
+token = "0x1a3"
+name = "snd_1a3"
+decision = "op"
+ops = ["SE_WAIT"]
+how = "fade `fade_ms` after the end"
+fade_ms = 500
+
+[[command]]
+token = "0x180"
+name = "bgm_play"
+decision = "op"
+ops = ["MUS_PLAY"]
+how = "channel group 0 -> ch 0..3; the file's format (stream or clip) is chosen by use and length (ADR-0023), not by its archive"
+
+[[command]]
+token = "0x184"
+name = "bgm_stop"
+decision = "op"
+ops = ["MUS_STOP"]
+how = "fade `fade_ms`, no wait"
+fade_ms = 400
+
+[[command]]
+token = "0x185"
+name = "bgm_volume"
+decision = "op"
+ops = ["MUS_STOP"]
+how = "fade-out arg 2; wait flag arg 3"
+
+[[command]]
+token = "0x186"
+name = "snd_186"
+decision = "op"
+ops = ["MUS_VOLUME"]
+
+[[command]]
+token = "0x190"
+name = "amb_play"
+decision = "op"
+ops = ["MUS_PLAY"]
+how = "group 4 -> ch 4..7"
+
+[[command]]
+token = "0x194"
+name = "snd_194"
+decision = "op"
+ops = ["MUS_STOP"]
+how = "ch 4..7, fade `fade_ms`"
+fade_ms = 400
+
+[[command]]
+token = "0x195"
+name = "amb_volume"
+decision = "op"
+ops = ["MUS_STOP"]
+how = "ch 4..7"
+
+[[command]]
+token = "0x196"
+name = "snd_196"
+decision = "op"
+ops = ["MUS_VOLUME"]
+how = "ch 4..7"
+
+[[command]]
+token = "0x198"
+name = "snd_198"
+decision = "op"
+ops = ["MUS_PLAY"]
+how = "group 8 -> ch 8..11"
+
+[[command]]
+token = "0x19c"
+name = "snd_19c"
+decision = "op"
+ops = ["MUS_STOP"]
+how = "ch 8..11, fade `fade_ms`"
+fade_ms = 400
+
+[[command]]
+token = "0x19d"
+name = "snd_19d"
+decision = "op"
+ops = ["MUS_STOP"]
+how = "ch 8..11"
+
+[[command]]
+token = "0x19e"
+name = "snd_19e"
+decision = "op"
+ops = ["MUS_VOLUME"]
+how = "ch 8..11"
+
+# ---------------- movie ----------------
+[[command]]
+token = "0x1bf"
+name = "snd_1bf"
+decision = "op"
+ops = ["MOVIE"]
+how = "skip mode 1 -> always, 2 -> if_seen, 0 -> never (Esc has no PSP equivalent; HOME still works)"
+
+# ---------------- background / transitions ----------------
+[[command]]
+token = "0x280"
+name = "bg_draw"
+decision = "op"
+ops = ["WINDOW_HIDE", "BG_SET", "COMMIT_FADE", "PAUSE"]
+how = "the transition deletes the particle and rain layers with its batch, after its clear (COMMIT_*'s doc; no op of its own: BGI removes particles and rain at every full-screen transition, after the snapshot, census interactions, ruling W3-R37); where its time is positive the procedure's fixed waits (W3-R15): the one before the effect as COMMIT_*'s `lead`, held after the transition's frees' hand-off yields as the procedure holds it (census `20248512667d12f9:226-252`, then `:335`), a PAUSE after it; WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16); COMMIT_*'s clear_below = the sort key of the engine priority below which the transition procedure frees every sprite and bust-shot (`procedures` CLEAR_BELOW_PRIORITY), before the batch applies, their staged changes but OBJ_SET dropped (ruling W3-R20)"
+
+[[command]]
+token = "0x281"
+name = "grp2_281"
+decision = "op"
+ops = ["WINDOW_HIDE", "BG_SET", "COMMIT_RULE", "PAUSE"]
+how = "the transition deletes the particle and rain layers with its batch, after its clear (COMMIT_*'s doc; no op of its own: BGI removes particles and rain at every full-screen transition, after the snapshot, census interactions, ruling W3-R37); masking mode is zero at every executed site [census args]; the mask picture is COMMIT_RULE's mask as it is (A-17 section 5.2's ramp reads its byte with the procedure's inversion folded in, ruling LR-67); progress curve -> curve table; where its time is positive the procedure's fixed waits (W3-R15): the one before the effect as COMMIT_*'s `lead`, held after the transition's frees' hand-off yields as the procedure holds it (census `20248512667d12f9:226-252`, then `:335`), a PAUSE after it; WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16); COMMIT_*'s clear_below = the sort key of the engine priority below which the transition procedure frees every sprite and bust-shot (`procedures` CLEAR_BELOW_PRIORITY), before the batch applies, their staged changes but OBJ_SET dropped (ruling W3-R20)"
+
+[[command]]
+token = "0x284"
+name = "grp2_284"
+decision = "op"
+ops = ["WINDOW_HIDE", "BG_SET", "COMMIT_MOVE", "PAUSE"]
+how = "the transition deletes the particle and rain layers with its batch, after its clear (COMMIT_*'s doc; no op of its own: BGI removes particles and rain at every full-screen transition, after the snapshot, census interactions, ruling W3-R37); observed modes `slide_h`, `zoom_through`, `page_flip` only (enums.move); any other mode is a conversion error; zoom_through: COMMIT_MOVE's curve and scale are the game procedure's layer-scale curve and the scale at the turn (census decompilation; A-8 §2.2), zero for the other modes; where its time is positive the procedure's fixed waits (W3-R15): the one before the effect as COMMIT_*'s `lead`, held after the transition's frees' hand-off yields as the procedure holds it (census `20248512667d12f9:226-252`, then `:335`), a PAUSE after it; WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16); zoom_through: the two fixed waits between the halves are COMMIT_MOVE's hold (ruling W3-R16); COMMIT_*'s clear_below = the sort key of the engine priority below which the transition procedure frees every sprite and bust-shot (`procedures` CLEAR_BELOW_PRIORITY), before the batch applies, their staged changes but OBJ_SET dropped (ruling W3-R20)"
+
+[[command]]
+token = "0x288"
+name = "grp2_288"
+decision = "op"
+ops = ["WINDOW_HIDE", "COMMIT_FADE", "PAUSE"]
+how = "the transition deletes the particle and rain layers with its batch, after its clear (COMMIT_*'s doc; no op of its own: BGI removes particles and rain at every full-screen transition, after the snapshot, census interactions, ruling W3-R37); where its time is positive the procedure's fixed waits (W3-R15): the one before the effect as COMMIT_*'s `lead`, held after the transition's frees' hand-off yields as the procedure holds it (census `20248512667d12f9:226-252`, then `:335`), a PAUSE after it; WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16); COMMIT_*'s clear_below = the sort key of the engine priority below which the transition procedure frees every sprite and bust-shot (`procedures` CLEAR_BELOW_PRIORITY), before the batch applies, their staged changes but OBJ_SET dropped (ruling W3-R20)"
+
+[[command]]
+token = "0x289"
+name = "grp2_289"
+decision = "op"
+ops = ["WINDOW_HIDE", "COMMIT_RULE", "PAUSE"]
+how = "the transition deletes the particle and rain layers with its batch, after its clear (COMMIT_*'s doc; no op of its own: BGI removes particles and rain at every full-screen transition, after the snapshot, census interactions, ruling W3-R37); where its time is positive the procedure's fixed waits (W3-R15): the one before the effect as COMMIT_*'s `lead`, held after the transition's frees' hand-off yields as the procedure holds it (census `20248512667d12f9:226-252`, then `:335`), a PAUSE after it; WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16); COMMIT_*'s clear_below = the sort key of the engine priority below which the transition procedure frees every sprite and bust-shot (`procedures` CLEAR_BELOW_PRIORITY), before the batch applies, their staged changes but OBJ_SET dropped (ruling W3-R20)"
+
+[[command]]
+token = "0x240"
+name = "grp3_240"
+decision = "op"
+blocks = "always"
+ops = ["WINDOW_HIDE", "BG_FADE", "WAIT_FX", "PAUSE"]
+how = "WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16)"
+
+[[command]]
+token = "0x241"
+name = "grp3_241"
+decision = "op"
+blocks = "always"
+ops = ["WINDOW_HIDE", "BG_RULE", "WAIT_FX", "PAUSE"]
+how = "WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16)"
+
+[[command]]
+token = "0x242"
+name = "grp3_242"
+decision = "op"
+blocks = "always"
+ops = ["WINDOW_HIDE", "BG_SEQ", "WAIT_FX", "PAUSE"]
+how = "format 1 = BF_Movie frame sequence -> frame-sequence asset (ADR-0067); PAUSE before and after the effect where its time is positive (the procedure's fixed waits, W3-R15); WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16)"
+
+[[command]]
+token = "0x248"
+name = "grp3_248"
+decision = "op"
+blocks = "arg:11"
+ops = ["WINDOW_HIDE", "BG_FADE", "XFORM", "TINT", "WAIT_FX"]
+how = "the two-position background (mode 0, every site; analysis note A-10 section 3.2): + BG_FADE with a zero time when arg 1 names a new background; XFORM at once to the start, then over the duration to the end (the picture point at the screen's top-left is the position, scale one, the site's curve), checked against the reference at every vblank (D3 (c)); TINT at once to the start darkness, then to the end darkness when it differs; WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16)"
+
+[[command]]
+token = "0x24c"
+name = "grp3_24c"
+decision = "op"
+blocks = "arg:10"
+ops = ["WINDOW_HIDE", "XFORM", "TINT", "WAIT_FX"]
+how = "zoom onto a background rectangle (analysis note A-10 section 3.4): XFORM to the rectangle's centre with both scales (`1280/w`, `960/h`; scale_y where the rectangle is not the screen's shape), curve_move linear (the centre moves linearly in the progress; the move operand has no visible effect), curve_scale the site's with scale_reciprocal, checked against the reference at every vblank from the layer the straight code last set (else the timeline, D3 (c)); darkness -> TINT; WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16)"
+
+# ---------------- bust-shots and sprites (objects) ----------------
+[[command]]
+token = "0x2c0"
+name = "grp2_2c0"
+decision = "op"
+ops = ["OBJ_SET", "OBJ_TWEEN", "OBJ_TRACK", "OBJ_XFADE", "COMMIT_NOW"]
+how = "the slot's committed state decides the form, as the game's procedure decides it (render.md §2, the outgoing layer): a slot that shows a picture at the same placement (start = end = its position, the same angle, draw style and priority) -> the cross-fade form of 0x2c2 (OBJ_TWEEN of position, scale, angle and opacity on that procedure's move curve, A-8 §2.2, staged before OBJ_XFADE, both over the command's duration, OBJ_XFADE with the new picture's origin, ruling W3-R14); a site met at the same placement on one path and with the slot empty on another -> OBJ_SET with xfade_shown (a cross-fade in place where a picture is shown, a fade-in where none is: ruling W3-R13); a set-up that a full-screen transition with a new background creates (on every path; sub_06d6, ruling W3-R20) -> OBJ_SET at its end placement and target level, no fade, no move (the transition frees the slot first, COMMIT_* clear_below); an empty slot or a new placement -> OBJ_SET at the start position with fade_out_shown (a shown picture fades out in place as the outgoing layer) fading in over the duration, + OBJ_TWEEN to the end position on the slide-in curve (A-8 §2.2) when a separate start position is given (a sampled OBJ_TRACK where the depth changes, ADR-0019); the form per site comes from the lowering's replay of the slot, the timeline authoritative, and a site reachable in both forms is a conversion error; perspective z -> scale and position by the projection distance (converter data, analysis note A-1); arg 16 commit-now-and-wait -> + COMMIT_NOW wait; the opacity is the complement of the slot's level (a transparency), the change's target (a preceding 0x2f8, else the slot's own level, opaque on an empty slot): OBJ_SET fades in to it, the cross-fade form tweens it apart on the linear curve; draw style 0 -> blend alpha, style 7 (4 executions [s1:jp/census/commands.json#0x2c0.args_observed[12].numbers.7=4]) -> blend hard_light (analysis note A-13 section 3.6; its rendering is wave 4's), any other style a conversion error; the sort key the engine priority, `16 + p` for priority `p` (A-13 section 3.1); COMMIT_NOW carries the motion manager's hand-off: after_running (the commit first waits for the running changes of the slots it changes), the batch applies one frame late, a waiting script runs on two frames after the changes end, neither wait ended by a click or skip (`procedures` BUST_COMMIT_*, rulings W3-R16, W3-R17)"
+
+[[command]]
+token = "0x2c2"
+name = "grp2_2c2"
+decision = "op"
+ops = ["OBJ_XFADE", "OBJ_TWEEN", "OBJ_TRACK", "COMMIT_NOW"]
+how = "+ OBJ_XFADE when the picture changes (a non-zero arg 2, same duration, the new picture's origin from the slot's origin offsets: ruling W3-R14), OBJ_TWEEN to (x, y, z, angle), or a sampled OBJ_TRACK where the depth changes (ADR-0019); on a slot empty on every path, with no picture, an OBJ_TWEEN selecting no property (the procedure stages the slot's record whatever it shows and its commit waits for it, ruling W3-R44); COMMIT_NOW carries the motion manager's hand-off: after_running (the commit first waits for the running changes of the slots it changes), the batch applies one frame late, a waiting script runs on two frames after the changes end, neither wait ended by a click or skip (`procedures` BUST_COMMIT_*, rulings W3-R16, W3-R17)"
+
+[[command]]
+token = "0x2c4"
+name = "grp2_2c4"
+decision = "op"
+ops = ["OBJ_SET", "OBJ_XFADE", "OBJ_TWEEN", "OBJ_TRACK", "COMMIT_NOW"]
+how = "as 0x2c0 with start = end position and the slot's own draw style and priority (the same placement -> the cross-fade form, a new placement -> OBJ_SET with fade_out_shown); on a slot that shows nothing the game's procedure does nothing, so a site reachable with an empty slot is a conversion error; COMMIT_NOW carries the motion manager's hand-off: after_running (the commit first waits for the running changes of the slots it changes), the batch applies one frame late, a waiting script runs on two frames after the changes end, neither wait ended by a click or skip (`procedures` BUST_COMMIT_*, rulings W3-R16, W3-R17)"
+
+[[command]]
+token = "0x2c6"
+name = "grp2_2c6"
+decision = "op"
+ops = ["OBJ_XFADE", "OBJ_TWEEN", "COMMIT_NOW"]
+how = "difference box computed per picture pair (ADR-0030); + OBJ_TWEEN of the opacity on the linear curve, staged with the change over its duration, where some path's slot level differs from the change's target (the procedure brings the shown sprite's level linearly to it, judgement 0x2f8, ruling W3-R6); the new picture's origin from the slot's origin offsets (ruling W3-R14); OBJ_XFADE with only_shown where some or every path meets the slot empty (the controller does nothing there, ruling W3-R20, but the procedure stages the slot's record whatever it shows and its commit waits for it, ruling W3-R44); arg 4 commit-now-and-wait -> + COMMIT_NOW wait; COMMIT_NOW carries the motion manager's hand-off: after_running (the commit first waits for the running changes of the slots it changes), the batch applies one frame late, a waiting script runs on two frames after the changes end, neither wait ended by a click or skip (`procedures` BUST_COMMIT_*, rulings W3-R16, W3-R17)"
+
+[[command]]
+token = "0x2c8"
+name = "grp2_2c8"
+decision = "op"
+ops = ["OBJ_TWEEN", "OBJ_TRACK", "OBJ_REMOVE", "COMMIT_NOW"]
+how = "both modes take the slot off (analysis note A-8 §2.2): OBJ_REMOVE fades it out linearly and frees it; mode 1 also moves it to (x, y, z, angle) by OBJ_TWEEN with the take-off's own path and rotation curves (A-8 §2.2), or by a sampled OBJ_TRACK where the depth changes (ADR-0019), staged in the same batch so both run together; arg 8 commit-now-and-wait -> + COMMIT_NOW wait; COMMIT_NOW carries the motion manager's hand-off: after_running (the commit first waits for the running changes of the slots it changes), the batch applies one frame late, a waiting script runs on two frames after the changes end, neither wait ended by a click or skip (`procedures` BUST_COMMIT_*, rulings W3-R16, W3-R17)"
+
+[[command]]
+token = "0x2ca"
+name = "grp2_2ca"
+decision = "op"
+ops = ["OBJ_TRACK", "OBJ_TWEEN", "COMMIT_NOW"]
+how = "the procedure eases the position to the slot's own position (no motion) and sets the zoom one frame after that tween ends (analysis note A-1 §3.3): a staged sampled OBJ_TRACK of the scale, the old drawn scale through the tween's last frame and the new one from the next (ADR-0019); with no duration an OBJ_TWEEN of the scale at once; on a slot empty on every path an OBJ_TWEEN selecting no property (the record its commit waits for, ruling W3-R44); arg 4 commit-now-and-wait -> + COMMIT_NOW wait; COMMIT_NOW carries the motion manager's hand-off: after_running (the commit first waits for the running changes of the slots it changes), the batch applies one frame late, a waiting script runs on two frames after the changes end, neither wait ended by a click or skip (`procedures` BUST_COMMIT_*, rulings W3-R16, W3-R17)"
+
+[[command]]
+token = "0x2dc"
+name = "grp2_2dc"
+decision = "op"
+ops = ["COMMIT_NOW"]
+how = "COMMIT_NOW carries the motion manager's hand-off: after_running (the commit first waits for the running changes of the slots it changes), the batch applies one frame late, a waiting script runs on two frames after the changes end, neither wait ended by a click or skip (`procedures` BUST_COMMIT_*, rulings W3-R16, W3-R17)"
+
+[[command]]
+token = "0x2df"
+name = "grp2_2df"
+decision = "op"
+ops = ["WAIT_FX"]
+how = "target the slot's object; clickable = arg 2 (a click or skip may end the wait)"
+
+[[command]]
+token = "0x2f8"
+name = "grp2_2f8"
+decision = "folded"
+reason = "one-shot target transparency of the slot's next staged change (any kind): the change brings the slot's level to it and the slot keeps it, so it becomes that change's opacity (the complement of the level): the OBJ_SET's opacity of a new placement (fading in to it), else an OBJ_TWEEN of the opacity on the linear curve staged with the change"
+
+[[command]]
+token = "0x300"
+name = "sprite_draw"
+decision = "op"
+blocks = "arg:16"
+ops = ["OBJ_SET", "OBJ_MASK", "WAIT_FX", "PAUSE"]
+how = "with a mask picture (analysis note A-5; the mask fixed to the canvas): OBJ_SET of the baked picture (the derived asset `bake-mask:<x>,<y>:<picture key>,<mask key>`, the picture's alpha scaled by the mask at its placement, a picture without alpha taken as opaque: the owner's decision); where the sprite moves under its mask on some replay path (a tween, track, scroll, shake or sway of it while masked; `ir.masks`, ruling W4-R10) OBJ_SET of the picture and OBJ_MASK right after it, the runtime composing it each frame (ADR-0012); opacity, priority -> sort key, fade; OBJ_SET's `free`: the procedure frees the slot's animation before it sets the sprite (`procedures` ANIMATION_SETUP_FREE, ruling W3-R34); with its wait argument and a positive fade the WAIT_FX on the object is polled (the procedure's yield loop on the set-up's motion record), a masked set-up's record thread presents once more (a gated PAUSE) and the manager's clear is a gated hand-off PAUSE (`procedures` SPRITE_WAIT_CLEAR, SPRITE_MASKED_PRESENT; no record without time, ruling W3-R37)"
+
+[[command]]
+token = "0x302"
+name = "grp4_302"
+decision = "op"
+blocks = "arg:19"
+ops = ["OBJ_SET", "WAIT_FX"]
+how = "the picture's N patterns become one flipbook asset with its frame interval and sequence style; OBJ_SET's `free` and `start`: the procedure frees the slot's animation before it sets the sprite and hands the animation's start to the game's animation manager after (`procedures` ANIMATION_SETUP_FREE, ANIMATION_START, ruling W3-R34); a call with its wait argument set fails (its procedure starts the animation after the fade's wait, which `start` does not reproduce; none in the game, ruling W3-R36)"
+
+[[command]]
+token = "0x306"
+name = "grp4_306"
+decision = "op"
+blocks = "arg:3"
+ops = ["OBJ_REMOVE", "WAIT_FX"]
+how = "OBJ_REMOVE's `free`: the removal's record frees the slot's animation and then deletes the sprite after its fade (`procedures` ANIMATION_REMOVAL_FREE, ruling W3-R34); with its wait argument the WAIT_FX on the object waits for that record (the procedure's yield loop on it, `procedures` REMOVAL, ruling W3-R36)"
+
+[[command]]
+token = "0x308"
+name = "sprite_move"
+decision = "op"
+blocks = "arg:10"
+ops = ["OBJ_TWEEN", "OBJ_TRACK", "WAIT_FX", "PAUSE"]
+how = "movement and rotation curves -> curve tables; a move that changes the depth (or that no single OBJ_TWEEN reproduces) -> a sampled OBJ_TRACK for position and scale, the rotation an OBJ_TWEEN of the angle beside it (ADR-0019); with its wait argument the WAIT_FX on the object is polled with `record` (the procedure's yield loop on its motion record, created whatever the move's time, which in skip mode and without time still waits for the record's thread's present) and, with a positive time, the manager's clear a gated hand-off PAUSE (`procedures` SPRITE_WAIT_CLEAR, ruling W3-R37; without time the manager clears in its thread's present's frame)"
+
+[[command]]
+token = "0x30c"
+name = "grp4_30c"
+decision = "op"
+ops = ["OBJ_SCROLL"]
+
+[[command]]
+token = "0x30e"
+name = "grp4_30e"
+decision = "op"
+ops = ["OBJ_TRACK"]
+how = "the keyframe array (analysis note A-11) becomes a looping track asset: the first pass from the object's state, then one steady period (formats.toml `[asset.track]` `style` and `loop`, ruling W3-R11), sampled at every vblank, at most 256 [s:bytecode:limits.keyframes=256] keyframes; only a looping array on a sprite is lowered (every site)"
+
+[[command]]
+token = "0x31f"
+name = "grp4_31f"
+decision = "op"
+ops = ["WAIT_FX"]
+how = "target the sprite's object; clickable = arg 2"
+
+# ---------------- motion ----------------
+[[command]]
+token = "0x230"
+name = "grp1_230"
+decision = "op"
+blocks = "arg:6"
+ops = ["SHAKE", "WAIT_FX"]
+how = "target scene: each shown object and the background, a shake of its own; SHAKE with the game's segment waveform (ruling W3-R11): segment `257 - speed` ticks of `4` ms (a CALC where the run computes the speed), the direction's base angle (negated for a negative strength) and spread, count and damping as given; no WAIT_FX for an endless shake (no count, no damping): the procedure returns without waiting whatever its wait argument (sub_0526); any other's WAIT_FX is clickable and the shake runs on after a click or skip (the game's shake wait); the background's shake is rendered although the reference draws nothing for it (an adaptation listed for the trace and pixel oracles, ruling W3-R9)"
+
+[[command]]
+token = "0x232"
+name = "grp1_232"
+decision = "op"
+blocks = "arg:6"
+ops = ["SHAKE", "WAIT_FX"]
+how = "target window; SHAKE with the game's segment waveform (ruling W3-R11): segment `257 - speed` ticks of `4` ms (a CALC where the run computes the speed), the direction's base angle (negated for a negative strength) and spread, count and damping as given; no WAIT_FX for an endless shake (no count, no damping): the procedure returns without waiting whatever its wait argument (sub_0526); any other's WAIT_FX is clickable and the shake runs on after a click or skip (the game's shake wait); rendered although the reference draws nothing for a window shake (an adaptation listed for the trace and pixel oracles, ruling W3-R9)"
+
+[[command]]
+token = "0x233"
+name = "grp1_233"
+decision = "op"
+blocks = "arg:2"
+ops = ["SHAKE_STOP", "WAIT_FX"]
+how = "target window"
+
+[[command]]
+token = "0x236"
+name = "bs_shake"
+decision = "op"
+blocks = "arg:7"
+ops = ["SHAKE", "WAIT_FX"]
+how = "target the slot's object; SHAKE with the game's segment waveform (ruling W3-R11): segment `257 - speed` ticks of `4` ms (a CALC where the run computes the speed), the direction's base angle (negated for a negative strength) and spread, count and damping as given; no WAIT_FX for an endless shake (no count, no damping): the procedure returns without waiting whatever its wait argument (sub_0526); any other's WAIT_FX is clickable and the shake runs on after a click or skip (the game's shake wait); direction `6` shakes in depth (the depth flag, the projection distance), direction `5` (unused) is refused"
+
+[[command]]
+token = "0x237"
+name = "grp1_237"
+decision = "op"
+blocks = "arg:3"
+ops = ["SHAKE_STOP", "WAIT_FX"]
+how = "target the slot's object"
+
+[[command]]
+token = "0x238"
+name = "grp1_238"
+decision = "op"
+blocks = "arg:7"
+ops = ["CALC", "SHAKE", "WAIT_FX"]
+how = "target the sprite's object; SHAKE with the game's segment waveform (ruling W3-R11): segment `257 - speed` ticks of `4` ms (a CALC where the run computes the speed), the direction's base angle (negated for a negative strength) and spread, count and damping as given; no WAIT_FX for an endless shake (no count, no damping): the procedure returns without waiting whatever its wait argument (sub_0526); any other's WAIT_FX is clickable and the shake runs on after a click or skip (the game's shake wait); a depth direction on a sprite is refused (not observed)"
+
+[[command]]
+token = "0x23c"
+name = "grp1_23c"
+decision = "op"
+ops = ["SWAY"]
+how = "the sprite's object: period, amplitude and speed per ten thousand as 16.16, ticks of `4` ms, the ramp (ruling W3-R11)"
+
+[[command]]
+token = "0x23d"
+name = "grp1_23d"
+decision = "op"
+ops = ["SWAY"]
+how = "the slot's object, as 0x23c (ruling W3-R11)"
+
+[[command]]
+token = "0x3f0"
+name = "grp1_3f0"
+decision = "op"
+blocks = "always"
+ops = ["WAIT", "QUAKE", "WAIT_FX"]
+how = "the procedure's skippable wait of `50` ms, then QUAKE (analysis note A-9 section 3.2: the peak `amplitude*2048`, `floor(62/frequency)` steps per cycle, a `16` ms step, ruling W3-R11); WAIT_FX on the screen"
+
+[[command]]
+token = "0x3f1"
+name = "grp1_3f1"
+decision = "op"
+blocks = "always"
+ops = ["WAIT", "QUAKE", "WAIT_FX"]
+how = "as 0x3f0 with the procedure's presets expanded by the converter: amplitude by strength, frequency, count and damping by direction (profiles/subahibi/procedures.py)"
+
+# ---------------- filters and effects ----------------
+[[command]]
+token = "0x380"
+name = "grp1_380"
+decision = "op"
+blocks = "arg:8"
+ops = ["WINDOW_HIDE", "FILTER", "WAIT_FX"]
+how = "kind 0 blend, 1 add, 2 luma, 3 negative; progress curve -> curve table; WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16)"
+
+[[command]]
+token = "0x388"
+name = "grp1_388"
+decision = "op"
+ops = ["WINDOW_HIDE", "FILTER_OFF"]
+how = "FILTER_OFF holds the procedure's fixed waits (`lead`, `tail`: `procedures.BRACKET_WAIT_MS` where the time is positive) and its layer fade itself, only when its layer is shown: the procedure tests that first and blocks in the engine's layer fade whatever its wait argument, which it reads and drops (census `84ee5e219b1e0fa0:541-549`, the time through the duration filter :542; rulings W3-R15, W3-R61), so no WAIT_FX and no PAUSE; WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16)"
+
+[[command]]
+token = "0x390"
+name = "grp1_390"
+decision = "op"
+blocks = "arg:2"
+ops = ["WINDOW_HIDE", "FILTER", "WAIT_FX"]
+how = "preset: blend, black, full level; WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16)"
+
+[[command]]
+token = "0x391"
+name = "grp1_391"
+decision = "op"
+blocks = "arg:2"
+ops = ["WINDOW_HIDE", "FILTER", "WAIT_FX"]
+how = "preset: blend, white, full level; WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16)"
+
+[[command]]
+token = "0x392"
+name = "grp1_392"
+decision = "op"
+blocks = "arg:2"
+ops = ["WINDOW_HIDE", "FILTER", "WAIT_FX"]
+how = "preset: add, white, full level; WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16)"
+
+[[command]]
+token = "0x393"
+name = "grp1_393"
+decision = "op"
+blocks = "arg:2"
+ops = ["WINDOW_HIDE", "FILTER", "WAIT_FX"]
+how = "preset: luma, white, full level; WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16)"
+
+[[command]]
+token = "0x394"
+name = "grp1_394"
+decision = "op"
+blocks = "arg:2"
+ops = ["WINDOW_HIDE", "FILTER", "WAIT_FX"]
+how = "preset: negative, white, full level; WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16)"
+
+[[command]]
+token = "0x340"
+name = "grp1_340"
+decision = "op"
+blocks = "always"
+ops = ["WINDOW_HIDE", "BLUR", "WAIT_FX", "PAUSE"]
+how = "strength L (the box half-width at 1280 [s:bytecode:canvas.source_width=1280] px, at most 255 [s:modules:converter.bgi.params.blur_strength_max=255]) -> BLUR level L; the runtime tweens it and draws width `2*round(3L/8)+1` canvas px, at most 193 [s:modules:converter.bgi.params.blur_width_max=193] (analysis note A-3); PAUSE before and after the effect where its time is positive (the procedure's fixed waits, W3-R15); WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16)"
+
+[[command]]
+token = "0x348"
+name = "grp1_348"
+decision = "op"
+ops = ["WINDOW_HIDE", "BLUR_OFF"]
+how = "BLUR_OFF holds the procedure's fixed waits (`lead`, `tail`: `procedures.BRACKET_WAIT_MS` where the time is positive) and its layer fade itself, only when its layer is shown: the procedure tests that first and blocks in the engine's layer fade whatever its wait argument, which it reads and drops (census `84ee5e219b1e0fa0:348-356`, the time through the duration filter :349; rulings W3-R15, W3-R61), so no WAIT_FX and no PAUSE; WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16)"
+
+[[command]]
+token = "0x350"
+name = "grp1_350"
+decision = "op"
+blocks = "always"
+ops = ["WINDOW_HIDE", "MAGNIFY", "WAIT_FX", "PAUSE"]
+how = "WAIT_FX always: the procedure waits in the engine's layer fade whatever its wait argument, which it reads and drops (census `84ee5e219b1e0fa0:389-399`, `:377`); WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16)"
+
+[[command]]
+token = "0x351"
+name = "grp1_351"
+decision = "op"
+blocks = "always"
+ops = ["WINDOW_HIDE", "DIFFUSE", "WAIT_FX", "PAUSE"]
+how = "each distinct strength at the site becomes a step of the site's variant set: the converter renders, with our own implementation, the diffused variant of every picture and rule mask the scene band shows during the effect, per step (ADR-0013, render.md §8.1); the level fades to full over its time, the second argument being the sampling switch (bilinear where non-zero, as at every site; nearest refused: analysis note A-4 §3.2); WAIT_FX always: the procedure waits in the engine's layer fade whatever its wait argument, which it reads and drops (census `84ee5e219b1e0fa0:413-418`, `:377`); PAUSE before and after the effect where its time is positive (the procedure's fixed waits, W3-R15); WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16)"
+
+[[command]]
+token = "0x358"
+name = "grp1_358"
+decision = "op"
+ops = ["WINDOW_HIDE", "MAGNIFY_OFF", "DIFFUSE_OFF"]
+how = "MAGNIFY_OFF or DIFFUSE_OFF: whichever of 0x350 / 0x351 is active at the site in op order (static, independent of timing); the op holds the procedure's fixed waits (`lead`, `tail`: `procedures.BRACKET_WAIT_MS` where the time is positive) and its layer fade itself, only when its layer is shown: the procedure tests that first and blocks in the engine's layer fade whatever its wait argument, which it reads and drops (census `84ee5e219b1e0fa0:485-493`, the time through the duration filter :486; rulings W3-R15, W3-R61), so no WAIT_FX and no PAUSE; WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16)"
+
+[[command]]
+token = "0x3c0"
+name = "grp1_3c0"
+decision = "op"
+blocks = "always"
+ops = ["PARTICLES", "WAIT_FX"]
+how = "the floating lights with the configuration of the unit's last 0x3c7 (its amount as the birth interval of the procedure's table), at the engine priority of the particle layer (analysis note A-14 section 3.1); WAIT_FX: the procedure waits in the engine's layer fade of its start (census `84ee5e219b1e0fa0:598-604`)"
+
+[[command]]
+token = "0x3c1"
+name = "grp1_3c1"
+decision = "op"
+blocks = "always"
+ops = ["PARTICLES_OFF", "WAIT_FX"]
+how = "WAIT_FX: the procedure waits in the engine's layer fade of its stop (census `84ee5e219b1e0fa0:610-614`)"
+
+[[command]]
+token = "0x3c7"
+name = "grp1_3c7"
+decision = "op"
+ops = ["PARTICLES"]
+how = "configuration (floating lights, amount), folded into the next 0x3c0 (every site precedes one); PARTICLES starts or reconfigures the layer"
+
+[[command]]
+token = "0x3d0"
+name = "grp1_3d0"
+decision = "op"
+blocks = "always"
+ops = ["RAIN", "WAIT_FX"]
+how = "on: the unit's colour, drops per stage and priority from 0x3d2, 0x3d6 and 0x3d8, a stage every `16` ms (analysis note A-14 section 3.3); off: fade out and delete; WAIT_FX: the procedure waits in the engine's layer fade of the start or the stop (census `84ee5e219b1e0fa0:750-767`)"
+
+[[command]]
+token = "0x3d2"
+name = "grp1_3d2"
+decision = "folded"
+reason = "rain colour and opacity: a parameter of the next RAIN"
+
+[[command]]
+token = "0x3d4"
+name = "grp1_3d4"
+decision = "folded"
+reason = "rain view angle (analysis note A-14 section 3.3): RAIN carries none, so only the value the game uses, zero, is lowered; another fails the conversion"
+
+[[command]]
+token = "0x3d6"
+name = "grp1_3d6"
+decision = "folded"
+reason = "rain drops per stage: the amount of the next RAIN"
+
+[[command]]
+token = "0x3d8"
+name = "grp1_3d8"
+decision = "folded"
+reason = "rain layer priority: the sort key of the next RAIN"
+
+# ---------------- system / flow / flags ----------------
+[[command]]
+token = "0x0f0"
+name = "call_scenario"
+decision = "op"
+ops = ["CALL"]
+how = "library scenes are units too (ADR-0018)"
+
+[[command]]
+token = "0x0f4"
+name = "quit"
+decision = "op"
+ops = ["END"]
+
+[[command]]
+token = "0x0e0"
+name = "set_lwork"
+decision = "op"
+ops = ["SET"]
+how = "dst lwork[n]; a computed value -> CALC"
+
+[[command]]
+token = "0x0e1"
+name = "lwork"
+decision = "folded"
+reason = "read of lwork[n]: becomes a val operand of the op that consumes the result"
+
+[[command]]
+token = "0x0e2"
+name = "set_gwork"
+decision = "op"
+ops = ["SET"]
+how = "dst gwork[n]; a computed value -> CALC"
+
+[[command]]
+token = "0x0e3"
+name = "gwork"
+decision = "folded"
+reason = "read of gwork[n]: a val operand"
+
+[[command]]
+token = "0x0e4"
+name = "set_lflag"
+decision = "op"
+ops = ["SET"]
+
+[[command]]
+token = "0x0e5"
+name = "lflag"
+decision = "folded"
+reason = "read of lflag[n]: a val operand"
+
+[[command]]
+token = "0x0e6"
+name = "set_gflag"
+decision = "op"
+ops = ["SET"]
+
+[[command]]
+token = "0x0e7"
+name = "gflag"
+decision = "folded"
+reason = "read of gflag[n]: a val operand"
+
+[[command]]
+token = "0x0a0"
+name = "random"
+decision = "op"
+ops = ["RAND"]
+
+[[command]]
+token = "0x101"
+name = "sys_101"
+decision = "op"
+ops = ["CLOCK"]
+
+[[command]]
+token = "0x110"
+name = "sys_110"
+decision = "op"
+ops = ["WAIT"]
+how = "clickable when the player has control"
+
+[[command]]
+token = "0x111"
+name = "sys_111"
+decision = "op"
+ops = ["WAIT_CLICK"]
+
+[[command]]
+token = "0x112"
+name = "sys_112"
+decision = "op"
+ops = ["TIMER_BASE"]
+
+[[command]]
+token = "0x113"
+name = "sys_113"
+decision = "op"
+ops = ["WAIT_UNTIL"]
+
+[[command]]
+token = "0x114"
+name = "sys_114"
+decision = "op"
+ops = ["MODE"]
+how = "timer_clickable"
+
+[[command]]
+token = "0x118"
+name = "set_scene_name"
+decision = "op"
+ops = ["SAVE_INFO"]
+how = "scene_name (EN text from the alignment)"
+
+[[command]]
+token = "0x119"
+name = "sys_119"
+decision = "op"
+ops = ["MODE"]
+how = "stop_skip pulse"
+
+[[command]]
+token = "0x11b"
+name = "sys_11b"
+decision = "op"
+ops = ["SAVE_INFO"]
+how = "date"
+
+[[command]]
+token = "0x11c"
+name = "sys_11c"
+decision = "op"
+ops = ["SAVE_INFO"]
+how = "comment"
+
+[[command]]
+token = "0x120"
+name = "sys_120"
+decision = "op"
+ops = ["MODE"]
+how = "player_control"
+
+[[command]]
+token = "0x121"
+name = "sys_121"
+decision = "op"
+ops = ["MODE"]
+how = "skip_allowed"
+
+[[command]]
+token = "0x122"
+name = "sys_122"
+decision = "op"
+ops = ["MODE", "PAUSE"]
+how = "load_allowed; the change is handed to the driver thread, which the script waits for: + PAUSE of `procedures` MODE_HANDOFF yields, always (`procedures` MODE_HANDOFF_ALWAYS, ruling W3-R16)"
+
+[[command]]
+token = "0x123"
+name = "sys_123"
+decision = "op"
+ops = ["MODE", "PAUSE"]
+how = "save_allowed; the change is handed to the driver thread, which the script waits for: + PAUSE of `procedures` MODE_HANDOFF yields, always (`procedures` MODE_HANDOFF_ALWAYS, ruling W3-R16)"
+
+[[command]]
+token = "0x124"
+name = "sys_124"
+decision = "op"
+ops = ["MODE"]
+how = "force_effects (the effect gate is a runtime rule: durations become zero while skipping, or when the config turns effects off and this mode is off)"
+
+[[command]]
+token = "0x125"
+name = "sys_125"
+decision = "op"
+ops = ["TEXT_SPEED"]
+
+[[command]]
+token = "0x12c"
+name = "sys_12c"
+decision = "folded"
+reason = "returns whether the player is skipping: becomes the val operand sys.skipping of the JUMP_IF that consumes it"
+
+[[command]]
+token = "0x164"
+name = "slct_164"
+decision = "folded"
+reason = "resets the options' enabled/hidden masks: every CHOICE starts with all options enabled"
+
+[[command]]
+token = "0x168"
+name = "slct_168"
+decision = "op"
+ops = ["CHOICE", "CHOICE_PICTURE"]
+how = "the option array the scenario fills before the call becomes the option list (EN labels from the alignment; KoHD labels from its readme at convert time), each option the profile lists with an EN picture shown as the EN copy's picture at its place by a CHOICE_PICTURE after the CHOICE (ruling LR-261); the result goes to the first lwork as in the original; the procedure's window handling before the options is CHOICE's own, in its order: the fade out while 0x16c's setting is on, then the show of a hidden window (times and frames from `procedures` CHOICE_* and WINDOW_*; rulings W3-R16, W3-R23)"
+
+[[command]]
+token = "0x16c"
+name = "slct_16c"
+decision = "op"
+ops = ["MODE"]
+how = "choice_fades_window = whether arg 1 is set, no hold: the original keeps the setting in its saved user data until a new session (ruling W3-R23)"
+
+[[command]]
+token = "0x169"
+name = "slct_169"
+decision = "op"
+ops = ["WINDOW_HIDE", "MUS_PLAY", "MENU", "MUS_STOP"]
+how = "the chapter menu (one button per gflag of a range, each enabled by its flag; the range is in the profile's judgement of 0x169) becomes a menu-definition asset; WINDOW_HIDE first: the procedure hides a shown window on entry (fade, lead and tail frames from `procedures` WINDOW_*; not emitted where the unit's straight code knows the window hidden; ruling W3-R16); its music is the ordinary music ops around MENU (ruling LR-52): MUS_PLAY of the procedure's file on the BGM group's first channel at full level at once, MUS_STOP with the procedure's fade after it (`procedures` CHAPTER_MENU_MUSIC*), none when the copy lacks the file"
+
+# ---------------- gallery and replay (UI data) ----------------
+[[command]]
+token = "0x139"
+name = "sys_139"
+decision = "data"
+reason = "registers CG gallery thumbnails in 803a0b6401936de5 (run by the title's gallery): the converter runs that unit statically and emits the gallery definition into the UI pack (ADR-0076)"
+
+[[command]]
+token = "0x13a"
+name = "sys_13a"
+decision = "data"
+reason = "registers scene-replay thumbnails in 66b7594e6fdace7a: emitted as the replay definition in the UI pack (ADR-0076)"
+
+[[command]]
+token = "0x13c"
+name = "sys_13c"
+decision = "data"
+reason = "computes which gallery contents were seen: the runtime gallery reads the seen-CG registry of the system save directly (ADR-0075, ADR-0076)"
+
+# ---------------- debug tools of the developer (2e9216696d8447f0 position tool, Test scenario) ----------------
+[[command]]
+token = "0x081"
+name = "memclr"
+decision = "refused"
+reason = "debug: used only by the 2e9216696d8447f0 position tool"
+
+[[command]]
+token = "0x090"
+name = "strcpy"
+decision = "refused"
+reason = "debug: used only by the 2e9216696d8447f0 position tool"
+
+[[command]]
+token = "0x091"
+name = "strcat"
+decision = "refused"
+reason = "debug: used only by the 2e9216696d8447f0 position tool"
+
+[[command]]
+token = "0x098"
+name = "itoa"
+decision = "refused"
+reason = "debug: used only by the 2e9216696d8447f0 position tool"
+
+[[command]]
+token = "0x0f9"
+name = "msgbox"
+decision = "refused"
+reason = "debug: message box of the 2e9216696d8447f0 tool"
+
+[[command]]
+token = "0x0fc"
+name = "file_dialog"
+decision = "refused"
+reason = "debug: script file picker of the Test scenario"
+
+[[command]]
+token = "0x104"
+name = "sys_104"
+decision = "refused"
+reason = "debug: mouse position for the 2e9216696d8447f0 tool"
+
+[[command]]
+token = "0x12d"
+name = "sys_12d"
+decision = "refused"
+reason = "debug: config/auto state read by the 2e9216696d8447f0 tool"
+
+[[command]]
+token = "0x2e0"
+name = "grp2_2e0"
+decision = "refused"
+reason = "debug: reads a bust-shot position for the 2e9216696d8447f0 tool"
+
+[[command]]
+token = "0x320"
+name = "grp4_320"
+decision = "refused"
+reason = "debug: reads a sprite position for the 2e9216696d8447f0 tool"
+
+# ------------------------------------------------------------------------------------------
+# The base machine (tokens < 0x100 of BurikoCompiledScriptVer1.00; census base_tokens)
+# ------------------------------------------------------------------------------------------
+# Ops the converter emits from its own passes, not lowered from a census command (the "justified"
+# case of the checks above).
+[[emitted]]
+ops = ["CAMERA", "PRELOAD", "PRELOAD_FOR"]
+reason = "CAMERA comes from the converter's framing (one per shot), PRELOAD and PRELOAD_FOR from its preload plan (PRELOAD_FOR: a unit block read for the level a CALL enters, ruling LR-188); no BGI command lowers to them"
+
+[[base]]
+tokens = ["push", "str", "local", "addr", "load", "store", "store2", "push_fp", "set_fp"]
+ops = []
+how = "operand passing and frames: evaluated by the lowering (stack simulation, as the census does); constants become immediates, variable reads become val operands"
+
+[[base]]
+tokens = ["add", "sub", "mul"]
+ops = ["CALC"]
+how = "constant-folded when both sides are constant (address arithmetic); a computed store becomes CALC"
+
+[[base]]
+tokens = ["eq", "ne", "lt", "gt", "ge", "lnot"]
+ops = ["JUMP_IF"]
+how = "comparisons feeding jcc become the cmp of JUMP_IF (lnot inverts it)"
+
+[[base]]
+tokens = ["jmp"]
+ops = ["JUMP"]
+
+[[base]]
+tokens = ["jcc"]
+ops = ["JUMP_IF"]
+
+[[base]]
+tokens = ["ret"]
+ops = ["RET"]
+
+[[base]]
+tokens = ["try", "endtry"]
+ops = []
+how = "refused: one per file, the interpreter's error scope around the scenario; errors are the runtime's own (errors.toml), so there is nothing to run"

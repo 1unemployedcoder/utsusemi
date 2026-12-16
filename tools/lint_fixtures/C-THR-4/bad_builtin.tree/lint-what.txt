@@ -1,0 +1,1 @@
+the audio thread clears a record: the compiler makes it a memset call, which no source line names

@@ -1,0 +1,1 @@
+a command decided op without ops, and an op nothing produces

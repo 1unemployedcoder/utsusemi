@@ -1,0 +1,124 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "census.json",
+ "title": "utsusemi census --json",
+ "description": "The scenario command census of a copy. Exit 1 on a decompile failure, an argument-count disagreement or a failed program round trip.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "command",
+  "ok",
+  "exit"
+ ],
+ "allOf": [
+  {
+   "$ref": "common.json#/$defs/outcome"
+  }
+ ],
+ "properties": {
+  "command": {
+   "const": "census"
+  },
+  "ok": {
+   "type": "boolean",
+   "description": "true exactly when exit is 0"
+  },
+  "exit": {
+   "$ref": "common.json#/$defs/exit"
+  },
+  "error": {
+   "$ref": "common.json#/$defs/error"
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "out",
+    "programs",
+    "totals"
+   ],
+   "properties": {
+    "totals": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "command_calls",
+      "decompile_failed",
+      "distinct_commands",
+      "msg_calls",
+      "scenario_files",
+      "sim_text_mismatches"
+     ],
+     "properties": {
+      "scenario_files": {
+       "$ref": "common.json#/$defs/count",
+       "description": "scenario files"
+      },
+      "command_calls": {
+       "$ref": "common.json#/$defs/count",
+       "description": "command calls"
+      },
+      "distinct_commands": {
+       "$ref": "common.json#/$defs/count",
+       "description": "distinct commands used"
+      },
+      "msg_calls": {
+       "$ref": "common.json#/$defs/count",
+       "description": "message calls"
+      },
+      "sim_text_mismatches": {
+       "$ref": "common.json#/$defs/count",
+       "description": "commands whose simulated and decompiled argument counts disagree"
+      },
+      "decompile_failed": {
+       "$ref": "common.json#/$defs/count",
+       "description": "scenario files OpenBGI did not decompile"
+      }
+     },
+     "description": "the totals"
+    },
+    "programs": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "description": "the system programs' round trip (null with --no-programs)",
+     "additionalProperties": false,
+     "required": [
+      "decompiled",
+      "roundtrip",
+      "roundtrip_failed"
+     ],
+     "properties": {
+      "roundtrip": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "description": "programs round-tripped"
+      },
+      "roundtrip_failed": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "description": "round trips that failed"
+      },
+      "decompiled": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "description": "programs decompiled"
+      }
+     }
+    },
+    "out": {
+     "$ref": "common.json#/$defs/path",
+     "description": "the output folder"
+    }
+   },
+   "description": "the census of the copy's scenario files"
+  }
+ }
+}

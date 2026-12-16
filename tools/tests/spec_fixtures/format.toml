@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation: a spec whose `format` is not its own
+spec = "spec/errors.toml"
+check = "format"
+[[replace]]
+old = 'format = "utsusemi-errors/1"'
+new = 'format = "utsusemi-errors/2"'

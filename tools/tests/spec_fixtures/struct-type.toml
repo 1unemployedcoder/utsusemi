@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation: a struct field of an unknown type
+spec = "spec/formats.toml"
+check = "struct-type"
+[[replace]]
+old = '{ name = "w", type = "u16", doc = "pixels at the stored scale" }'
+new = '{ name = "w", type = "u17", doc = "pixels at the stored scale" }'

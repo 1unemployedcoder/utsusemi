@@ -1,0 +1,110 @@
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (c) 2026 The Utsusemi Authors (the changes; the context lines are OpenBGI's)
+
+Local patch to OpenBGI (https://github.com/Cytlan/openbgi, GPL-2.0-only), made against the
+upstream commit pinned in tools/versions.toml; applied in file-name order by tools/build-openbgi-player.sh.
+
+0004 - the headless host answers the scenario trace's choices
+
+Why: the test host's input is a script of timed actions; a choice comes up at a time nobody
+knows in advance, so a run through the game stalled at its first choice. The trace (0003) knows
+when a scenario command waits on the buttons of a sprite panel and which button its policy takes;
+the host knows where a click reaches each button (OpenBGI_Targets).
+
+What: src/host/headless/main.c, after each frame's input: when OpenBGI_TraceChoice reports a
+waiting choice (only with BGI_TRACE_CHOOSE set), the buttons of that panel a click reaches now
+(kind BUTTON, owner = the panel, neither disabled nor covered) go to OpenBGI_TraceChoose in index
+order, and the button it returns is clicked where OpenBGI_Targets says, held 100 ms as the
+script's clicks are. Without the variable nothing changes.
+
+Evidence (JP copy, 2026-11-28): the choice of 9ccb7abf9a94fa6c that stalled the wave-2 trace is answered
+(panel 8, buttons 0 and 1); its 7-button menu loop ends under the "new" policy; the playthrough
+runs answer every choice of the chapters they enter.
+---
+diff --git a/src/host/headless/main.c b/src/host/headless/main.c
+index af723da..c7279d8 100644
+--- a/src/host/headless/main.c
++++ b/src/host/headless/main.c
+@@ -1064,6 +1064,7 @@ typedef struct Run
+ 	OpenBGI_PadState_t pad; // the pad as the script holds it
+ 	Text_t targets;         // --targets
+ 	uint64_t pictures;      // the sum of the pictures taken, with their times (--reload compares the runs by it)
++	uint32_t chooseUp;      // a choice's button is held until then (Run_Choose), 0 none
+ } Run_t;
+ 
+ // the picture of the clock's `ms`: written, compared
+@@ -1159,6 +1160,66 @@ static void Deliver(Run_t* r, Script_t* in, uint32_t now)
+ 	}
+ }
+ 
++/* A choice the scenario trace waits on (a local addition of the
++ * Subarashiki Hibi PSP port, tools/patches/openbgi/ there): with
++ * BGI_TRACE_CHOOSE set, OpenBGI_TraceChoice says when a scenario command
++ * waits on the buttons of a sprite panel; the panel's buttons a click
++ * reaches now go to OpenBGI_TraceChoose, and the one it picks is clicked
++ * there, the button held HOLD_MS as the script's clicks are.  Nothing
++ * happens without the variable. */
++static void Run_Choose(Run_t* r)
++{
++	OpenBGI_Target_t tg[256];
++	int idx[64], xs[64], ys[64], n = 0, m, i, k, chosen;
++	uint32_t panel, seq;
++	if(r->chooseUp)
++	{
++		if(gNow >= r->chooseUp)
++		{
++			OpenBGI_Button(r->o, OPENBGI_BUTTON_LEFT, 0, r->pointerX, r->pointerY, 0);
++			r->chooseUp = 0;
++		}
++		return;
++	}
++	if(!OpenBGI_TraceChoice(r->o, &panel, &seq))
++		return;
++	m = OpenBGI_Targets(r->o, tg, 256, sizeof(OpenBGI_Target_t));
++	if(m > 256)
++		m = 256;
++	for(i = 0; i < m && n < 64; i++)
++	{
++		const OpenBGI_Target_t* g = &tg[i];
++		if(g->kind != OPENBGI_TARGET_BUTTON || g->owner != panel || g->clickX < 0 ||
++			(g->flags & (OPENBGI_TARGET_DISABLED | OPENBGI_TARGET_COVERED)))
++			continue;
++		for(k = n; k > 0 && idx[k - 1] > g->index; k--)
++			; // ascending by index
++		if(k > 0 && idx[k - 1] == g->index)
++			continue;
++		memmove(idx + k + 1, idx + k, sizeof idx[0] * (size_t)(n - k));
++		memmove(xs + k + 1, xs + k, sizeof xs[0] * (size_t)(n - k));
++		memmove(ys + k + 1, ys + k, sizeof ys[0] * (size_t)(n - k));
++		idx[k] = g->index;
++		xs[k] = g->clickX;
++		ys[k] = g->clickY;
++		n++;
++	}
++	if(n == 0)
++		return; // none can be clicked yet
++	chosen = OpenBGI_TraceChoose(r->o, seq, n, idx);
++	for(k = 0; k < n && idx[k] != chosen; k++)
++		;
++	if(k == n)
++		return;
++	r->pointerX = xs[k];
++	r->pointerY = ys[k];
++	OpenBGI_Pointer(r->o, xs[k], ys[k]);
++	OpenBGI_Button(r->o, OPENBGI_BUTTON_LEFT, 1, xs[k], ys[k], 0);
++	r->chooseUp = gNow + HOLD_MS;
++	if(!r->chooseUp)
++		r->chooseUp = 1;
++}
++
+ // the window's focus (it has it once shown) to the engine
+ // SIGTERM / SIGINT (the OS layer's pump): the run ends through the engine's shutdown
+ static void HostQuit(void* user)
+@@ -1388,6 +1449,7 @@ int main(int argc, char** argv)
+ 				run.pointerY = f.pointerY;
+ 			}
+ 			Deliver(&run, &in, gNow); // the input due by now, between this frame and the next
++			Run_Choose(&run);         // a choice the trace waits on (BGI_TRACE_CHOOSE)
+ 			while(OS_PumpMessages())
+ 				; // (a signal's quit)
+ 			OpenBGI_PumpEvents(run.o);

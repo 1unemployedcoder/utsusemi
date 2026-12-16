@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation (fix round F1): the NVL window pass edited by hand away from its derivation
+spec = "spec/cost-model.toml"
+check = "derived"
+[[replace]]
+old = 'nvl_ms = 1.81 '
+new = 'nvl_ms = 1.82 '

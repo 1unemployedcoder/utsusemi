@@ -1,0 +1,47 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "play.json",
+ "title": "utsusemi play --json",
+ "description": "The windowed reference player; with --json its own output goes to standard error. Exit 1 when the player exited non-zero.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "command",
+  "ok",
+  "exit"
+ ],
+ "allOf": [
+  {
+   "$ref": "common.json#/$defs/outcome"
+  }
+ ],
+ "properties": {
+  "command": {
+   "const": "play"
+  },
+  "ok": {
+   "type": "boolean",
+   "description": "true exactly when exit is 0"
+  },
+  "exit": {
+   "$ref": "common.json#/$defs/exit"
+  },
+  "error": {
+   "$ref": "common.json#/$defs/error"
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "player_exit"
+   ],
+   "properties": {
+    "player_exit": {
+     "type": "integer",
+     "description": "the player's own exit status"
+    }
+   },
+   "description": "how the player ended"
+  }
+ }
+}

@@ -1,0 +1,26 @@
+{
+ "format": "utsusemi-alignment/3",
+ "file": "b62de46d653624ab",
+ "jp_sha256": "cea0edd2eb2fff052fc31338d40459ba336c529a3b61c11fb8a3521100c69fe9",
+ "en_sha256": "75357289bdfac57a28eed30abae2ea47d70551ce48b7e500bd4f5965bd7b89d0",
+ "columns": ["kind", "jp", "en", "opt", "class", "conf", "basis", "voice", "jp_hash", "en_hash", "en_cursor"],
+ "rows": [
+  ["msg",[1144],[1144],null,"1:1",1.0,"voice","0fd601fb29f4c732",["5ee8827c77e635d5"],["5460aa252c6ec4d8"],[[1,24,35]]],
+  ["msg",[1264],[1264],null,"1:1",1.0,"voice","0fd600fb29f4c57f",["f4a78faba3d7fc72"],["36ba0763c221a415"],[[1,220,35]]],
+  ["msg",[1384],[1384],null,"1:1",1.0,"voice","0fd5fffb29f4c3cc",["576cae1d89abcd4a"],["a73cb737d3351a05"],[[1,48,35]]],
+  ["msg",[1552],[1552],null,"1:1",1.0,"voice","0fd5fefb29f4c219",["459d569bf015e6cd"],["ad12a67e7f4b0c88"],[[1,100,35]]],
+  ["msg",[1720],[1720],null,"1:1",1.0,"voice","0fd5fdfb29f4c066",["9d5b2edfd2244578"],["e0aaad2f1dc4623e"],[[1,244,35]]],
+  ["msg",[1840],[1840],null,"1:1",1.0,"voice","0fd5fcfb29f4beb3",["72ea6cfa5eb02115"],["25cb02972735e0c9"],[[1,24,5]]],
+  ["msg",[1960],[1960],null,"1:1",1.0,"voice","0fd5fbfb29f4bd00",["117327463a81a70a"],["fe44015b42d1f12a"],[[1,244,35]]],
+  ["msg",[2080],[2080],null,"1:1",1.0,"voice","0fd60afb29f4d67d",["bc61e0e6b8c21130"],["b3d58ab6695ada0d"],[[1,400,75]]],
+  ["msg",[2200],[2200],null,"1:1",1.0,"voice","0fd2fffb29f28df5",["1158dd684232c2f7"],["e916a5a778b0d39a"],[[1,100,35]]],
+  ["msg",[2320],[2320],null,"1:1",1.0,"voice","0fd609fb29f4d4ca",["04d8eb3b8b8d7f8f"],["afb3cc6ea6027e33"],[[1,170,35]]],
+  ["choice",[3560],[3568],0,"1:1",1.0,"anchor",null,["3e0539b12516f744"],["979da2547ddae10e"],null],
+  ["choice",[3560],[3568],1,"1:1",1.0,"anchor",null,["0ca8b7fc66b700db"],["0c16783389e5aea3"],null],
+  ["choice",[3560],[3568],2,"1:1",1.0,"anchor",null,["9033d6f676b65ae6"],["524efc4563b9e09b"],null],
+  ["choice",[3560],[3568],3,"1:1",1.0,"anchor",null,["2e79e43bbdefcd19"],["8cbd4f176c812e76"],null],
+  ["msg",[4384],[4392],null,"1:1",1.0,"voice","0fd2fcfb29f288dc",["65acb41417535bdd"],["5a05a98313191879"],[[1,240,35]]],
+  ["msg",[4576],[4584],null,"1:1",1.0,"voice","0fd2fdfb29f28a8f",["a4cb3851261af605"],["b77127018997f57f"],[[1,74,35]]],
+  ["msg",[4768],[4776],null,"1:1",1.0,"voice","0fd2fefb29f28c42",["3204a39b63bc391e"],["72528b3b10538e68"],[[1,110,35]]]
+ ]
+}

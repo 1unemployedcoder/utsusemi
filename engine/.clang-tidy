@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# Verbatim from docs/design/style.md section 3 (run on the host build's compilation database).
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  cert-err33-c,
+  clang-analyzer-*,
+  misc-no-recursion,
+  readability-function-size,
+  readability-function-cognitive-complexity
+WarningsAsErrors: '*'
+CheckOptions:
+  - { key: readability-function-size.LineThreshold,      value: 80 }
+  - { key: readability-function-size.ParameterThreshold, value: 8 }
+  - { key: readability-function-cognitive-complexity.Threshold, value: 25 }

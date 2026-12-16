@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation (fix round F5): a derived value below its bound (the pack index arena's
+# capacity against a required asset count, stated here as a number so the gate checks it without data)
+spec = "spec/modules.toml"
+check = "bound"
+[[replace]]
+old = 'min = "s1:repro/a/budget.json#index.assets"'
+new = 'min = 50000'

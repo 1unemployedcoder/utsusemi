@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+
+[project]
+name = "utsusemi-converter"
+version = "0.1.0"
+description = "Mac-side converter of the Utsusemi project (Subarashiki Hibi on the PSP-3000); published under MIT; holds no game data, reads the owner's copies and writes outside the repository"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fonttools==4.68.0",
+    "freetype-py==2.5.1",
+    "numpy==2.5.4",
+]
+
+[project.scripts]
+utsusemi = "utsusemi.cli:main"
+
+[dependency-groups]
+dev = [
+    "clang-format==23.1.5",
+    "clang-tidy==23.1.4",
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "reuse[charset-normalizer]==6.3.0",
+    "ruff==0.17.5",
+    "shellcheck-py==0.11.0.1",
+]
+
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+# the C extensions (utsusemi.bgi._native, utsusemi.psp._native) are declared in setup.py
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["utsusemi*"]
+
+[tool.setuptools.package-data]
+# the game profile's tables (docs/design/profile.md) and the extensions' type stubs
+"utsusemi.bgi" = ["_native.pyi"]
+"utsusemi.psp" = ["_native.pyi"]
+"utsusemi.bgi.profiles.subahibi" = ["*.json", "alignment/*.json", "alignment/*/*.json"]
+# the frame-review page's text (Russian: the owner reads it)
+"utsusemi.cli" = ["review_strings.json"]
+
+[tool.uv]
+# every locked package, the transitive ones included, is at least two weeks old on the pin date
+# (style.md section 1 rule); a newer release is not considered
+exclude-newer = "2026-11-16T00:00:00Z"
+# rebuild the C extensions whenever their sources change
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "setup.py" },
+    { file = "src/utsusemi/bgi/_native.c" },
+    { file = "src/utsusemi/bgi/_native_dct.c" },
+    { file = "src/utsusemi/bgi/_native.h" },
+    { file = "src/utsusemi/psp/_native.c" },
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "C4", "PTH", "RUF", "N", "C90", "BLE",
+          "PLE", "PLW", "PLR0911", "PLR0912", "PLR0913", "PLR0915"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint.pylint]
+max-args = 8
+max-branches = 15
+max-returns = 8
+max-statements = 60
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+mypy_path = "$MYPY_CONFIG_FILE_DIR/../tools"
+# the converter, its tests and the repository tools (docs/design/style.md section 5, P-TYPE-1), from any cwd
+files = ["$MYPY_CONFIG_FILE_DIR/src", "$MYPY_CONFIG_FILE_DIR/tests", "$MYPY_CONFIG_FILE_DIR/../tools"]
+# the seeded-violation fixtures of lint.py break rules on purpose (style.md G-FIX-1)
+exclude = ["/lint_fixtures/"]

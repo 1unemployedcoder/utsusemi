@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# build products of the C extension, tool caches
+*.so
+build/
+*.egg-info/
+.pytest_cache/

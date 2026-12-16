@@ -1,0 +1,18 @@
+[meta]
+format = "utsusemi-modules/1"
+
+[meta.threads]
+us_main = { priority = 0x20, stack_bytes = 262144, module = "app", entry = "us_app_main" }
+us_audio = { priority = 0x12, stack_bytes = 512, module = "audio", entry = "us_audio_thread" }
+
+[runtime.app]
+layer = 5
+deps = []
+licence = "MIT"
+adr = ["ADR-0040"]
+
+[runtime.audio]
+layer = 3
+deps = []
+licence = "MIT"
+adr = ["ADR-0008"]

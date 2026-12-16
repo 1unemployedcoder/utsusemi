@@ -1,0 +1,7318 @@
+{
+ "format": "utsusemi-ui/2",
+ "needs": [
+  "en_picture",
+  "jp_picture",
+  "jp_text",
+  "render_en_text",
+  "render_text"
+ ],
+ "choices": [
+  {
+   "file": "6a25982ffb0f3eb8",
+   "off": 45428,
+   "opt": 0,
+   "jp_key": "4f1e31bc4a8caddd",
+   "en_key": "51c25a0c515a5ffc",
+   "jp_label": "570e6b76506944b0",
+   "en_label": "2b7c347639dbc937",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "6a25982ffb0f3eb8",
+   "off": 45428,
+   "opt": 1,
+   "jp_key": "e7e0e984ea38f724",
+   "en_key": "525bd844acddb39f",
+   "jp_label": "c0d25d282a6bb7b0",
+   "en_label": "c79898db88f91883",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "6a25982ffb0f3eb8",
+   "off": 47040,
+   "opt": 0,
+   "jp_key": "9a26edcf48ace950",
+   "en_key": "f3fd37a3e642f3e6",
+   "jp_label": "43f71361537d0c5e",
+   "en_label": "957d841695b9ead8",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "6a25982ffb0f3eb8",
+   "off": 47040,
+   "opt": 1,
+   "jp_key": "cc8164d5602ad7d6",
+   "en_key": "2baec03d20af9c58",
+   "jp_label": "852a255b598a0e45",
+   "en_label": "830262a0a731e492",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "6a25982ffb0f3eb8",
+   "off": 47040,
+   "opt": 2,
+   "jp_key": "30eb17591b056b94",
+   "en_key": "9505e0bfa7b61fc4",
+   "jp_label": "ba7d95693c561a9c",
+   "en_label": "d82a8486bc60962a",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb78bf9a94f706",
+   "off": 3776,
+   "opt": 0,
+   "jp_key": "bb38d3b9701b559e",
+   "en_key": "4ed74bc1e94c038f",
+   "jp_label": "12703ea8cd5a0b38",
+   "en_label": "878e10605a991e93",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb78bf9a94f706",
+   "off": 3776,
+   "opt": 1,
+   "jp_key": "bcaf4ecbd984693b",
+   "en_key": "23b6a1cb2d72be18",
+   "jp_label": "20e44aef2ebe9d0d",
+   "en_label": "4173b64fa61dba9b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb79bf9a94f8b9",
+   "off": 69368,
+   "opt": 0,
+   "jp_key": "aebe28eb80cc19dd",
+   "en_key": "99a3c28f7cd96aaf",
+   "jp_label": "7afa3054fd1d20aa",
+   "en_label": "349423b6abb08d5e",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb79bf9a94f8b9",
+   "off": 69368,
+   "opt": 1,
+   "jp_key": "a5040423d811bf95",
+   "en_key": "38d1f35ec0279054",
+   "jp_label": "e2984ebac78eaddf",
+   "en_label": "e6f20650f91fc3f0",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb79bf9a94f8b9",
+   "off": 83300,
+   "opt": 0,
+   "jp_key": "a19433f40a707fab",
+   "en_key": "fe92ea0bc94cef96",
+   "jp_label": "bf8ccd7434f4a6cc",
+   "en_label": "4a948d662e5c4c15",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb79bf9a94f8b9",
+   "off": 83300,
+   "opt": 1,
+   "jp_key": "89e488db291f6a3b",
+   "en_key": "8303ab379c005f9b",
+   "jp_label": "4fae6b22b308f27f",
+   "en_label": "3bb4f55ad92ffcac",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb79bf9a94f8b9",
+   "off": 83756,
+   "opt": 0,
+   "jp_key": "89e488db291f6a3b",
+   "en_key": "8303ab379c005f9b",
+   "jp_label": "4fae6b22b308f27f",
+   "en_label": "3bb4f55ad92ffcac",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb79bf9a94f8b9",
+   "off": 84248,
+   "opt": 0,
+   "jp_key": "a19433f40a707fab",
+   "en_key": "fe92ea0bc94cef96",
+   "jp_label": "bf8ccd7434f4a6cc",
+   "en_label": "4a948d662e5c4c15",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb79bf9a94f8b9",
+   "off": 104028,
+   "opt": 0,
+   "jp_key": "7348197af061ecc4",
+   "en_key": "dce646f3c7a545c0",
+   "jp_label": "f81b798ac9005e01",
+   "en_label": "ad1be315f4a50ffa",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb79bf9a94f8b9",
+   "off": 104028,
+   "opt": 1,
+   "jp_key": "331478b0e3c565c7",
+   "en_key": "f65b6792238273d3",
+   "jp_label": "20b5870fdf8a78c7",
+   "en_label": "90edf426f8aeaad4",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb7abf9a94fa6c",
+   "off": 2548,
+   "opt": 0,
+   "jp_key": "426d9c03bcd55856",
+   "en_key": "b23143ba6c6b526f",
+   "jp_label": "310904364da9ef1d",
+   "en_label": "ff15716222222d8e",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb7abf9a94fa6c",
+   "off": 2548,
+   "opt": 1,
+   "jp_key": "ace427f0974d5e13",
+   "en_key": "26dda5b56c904c6b",
+   "jp_label": "00835a7956ba708b",
+   "en_label": "9ec0588d6250abad",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb7abf9a94fa6c",
+   "off": 8488,
+   "opt": 0,
+   "jp_key": "83c94ca85f7ee675",
+   "en_key": "2066b8fdf4fc0508",
+   "jp_label": "2caae45ce28c3305",
+   "en_label": "d98373c4faffd7c1",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb7abf9a94fa6c",
+   "off": 8488,
+   "opt": 1,
+   "jp_key": "50bdfb9ae1a664c8",
+   "en_key": "d2cdc69f6a9aca27",
+   "jp_label": "df5ea73be3db080f",
+   "en_label": "22a86e6ab2dcad5d",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb7abf9a94fa6c",
+   "off": 8488,
+   "opt": 2,
+   "jp_key": "a9cd1fba49ed3d49",
+   "en_key": "6ba78ef0cc8864e3",
+   "jp_label": "7364355d3fde13af",
+   "en_label": "b3850dd413cc8709",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb7abf9a94fa6c",
+   "off": 8488,
+   "opt": 3,
+   "jp_key": "7e35ccd946f40f92",
+   "en_key": "198ba3c2d5b6df6f",
+   "jp_label": "914406e294c4f315",
+   "en_label": "0c8bbf1b01bbb5db",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb7abf9a94fa6c",
+   "off": 8488,
+   "opt": 4,
+   "jp_key": "dc9feff434c84f23",
+   "en_key": "a650bb2a6ea7072b",
+   "jp_label": "ccc8e89adb444b41",
+   "en_label": "1ac71ed643d8e947",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb7abf9a94fa6c",
+   "off": 8488,
+   "opt": 5,
+   "jp_key": "55dfbb25194e02a3",
+   "en_key": "bd6a69e5ad338e23",
+   "jp_label": "169500f07f52aae2",
+   "en_label": "3b985ccefeffc049",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb7abf9a94fa6c",
+   "off": 8488,
+   "opt": 6,
+   "jp_key": "b243fb64485cbafb",
+   "en_key": "a62ce05e5ee88a91",
+   "jp_label": "42c8f7d785b18bf3",
+   "en_label": "f4ec8bf936af9af8",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb7abf9a94fa6c",
+   "off": 58588,
+   "opt": 0,
+   "jp_key": "73aa09e050ff074a",
+   "en_key": "9cfd73fda1f28cd6",
+   "jp_label": "a047499f240fd34f",
+   "en_label": "3c105854966c0122",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb7abf9a94fa6c",
+   "off": 58588,
+   "opt": 1,
+   "jp_key": "629c08bc9a05263c",
+   "en_key": "bd2a494770eae9dc",
+   "jp_label": "da73de73eeae95e7",
+   "en_label": "ae5d786587412ff0",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb7cbf9a94fdd2",
+   "off": 31944,
+   "opt": 0,
+   "jp_key": "3efb682c126c48a4",
+   "en_key": "3ec72bcc2bd0950c",
+   "jp_label": "1d4e3ca4540304cf",
+   "en_label": "8adcf53c17ba5a82",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb7cbf9a94fdd2",
+   "off": 31944,
+   "opt": 1,
+   "jp_key": "5d06b062727f5d75",
+   "en_key": "75eff2fb18b7f23e",
+   "jp_label": "9be77795150cf9bb",
+   "en_label": "33ab237e5f81e18f",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb7cbf9a94fdd2",
+   "off": 31944,
+   "opt": 2,
+   "jp_key": "6648ed4679303059",
+   "en_key": "3f1074ae86c772da",
+   "jp_label": "bb83ce65c1af2efe",
+   "en_label": "d5f290becfad15c3",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "9ccb7cbf9a94fdd2",
+   "off": 31944,
+   "opt": 3,
+   "jp_key": "e6d9ac87c3e291c2",
+   "en_key": "1349612887d6cabb",
+   "jp_label": "bf8ccd7434f4a6cc",
+   "en_label": "4a948d662e5c4c15",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "226d7b6de7cbed85",
+   "off": 70264,
+   "opt": 0,
+   "jp_key": "879a07473cf4d247",
+   "en_key": "3fbe303ab03d7876",
+   "jp_label": "c8ebf278c3fd779a",
+   "en_label": "534306b4a411fd9f",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "226d7b6de7cbed85",
+   "off": 70264,
+   "opt": 1,
+   "jp_key": "e847426119d6016b",
+   "en_key": "315571ae36d086f9",
+   "jp_label": "e6fbe6acb3596591",
+   "en_label": "a58e620c5d774077",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "87628d2132c0c56d",
+   "off": 7820,
+   "opt": 0,
+   "jp_key": "49deb742daab229f",
+   "en_key": "9918242c008ea7ae",
+   "jp_label": "1f28c9458b172f0e",
+   "en_label": "e03e4219d2220b6a",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "87628d2132c0c56d",
+   "off": 7820,
+   "opt": 1,
+   "jp_key": "e81f1d7f7d5474d4",
+   "en_key": "1cb64076b2b5b33f",
+   "jp_label": "4c58aa81504516e3",
+   "en_label": "7acff58d5a18e40a",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "87587b2132b85252",
+   "off": 21876,
+   "opt": 0,
+   "jp_key": "48781b58c21e4fe5",
+   "en_key": "83c7ff5e3c54583e",
+   "jp_label": "04ac18be64fedbaa",
+   "en_label": "2a78d70aff6dab21",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "87587b2132b85252",
+   "off": 21876,
+   "opt": 1,
+   "jp_key": "173185771c56285b",
+   "en_key": "b76a80a94bff825e",
+   "jp_label": "653117141ffcd6f7",
+   "en_label": "4df7c8645e0ea941",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 0,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 1,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 2,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 3,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 4,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 5,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 6,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 7,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 8,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 9,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 10,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 11,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 12,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 13,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 14,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 15,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 16,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 17,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 18,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 19,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 20,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 21,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 22,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 23,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 24,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 25,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 26,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 27,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 28,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 29,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 30,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 31,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 32,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 33,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 34,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 35,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 36,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 37,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 38,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 39,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 40,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 41,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 42,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 43,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 44,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 45,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 46,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 47,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 48,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 49,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 50,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 51,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 52,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 53,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 54,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 55,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 56,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 57,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 58,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "off": 72916,
+   "opt": 59,
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "jp_label": "a3541233650dbe23",
+   "en_label": "4c3e2f8e035f0a1b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "21876f9818f94fac",
+   "off": 120208,
+   "opt": 0,
+   "jp_key": "0f8466ffe78af221",
+   "en_key": "2e0450953e795d1a",
+   "jp_label": "b6d209f8b0cabee7",
+   "en_label": "8d8698489bdd7134",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "21876f9818f94fac",
+   "off": 120208,
+   "opt": 1,
+   "jp_key": "524ba56b6d2c7c84",
+   "en_key": "7016fa013843cfc2",
+   "jp_label": "2c495f0096aa5d9f",
+   "en_label": "64e7ad94da81ded0",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "3eeda3f04eaa58b5",
+   "off": 11532,
+   "opt": 0,
+   "jp_key": "0f8466ffe78af221",
+   "en_key": "2e0450953e795d1a",
+   "jp_label": "b6d209f8b0cabee7",
+   "en_label": "8d8698489bdd7134",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "3eeda3f04eaa58b5",
+   "off": 11532,
+   "opt": 1,
+   "jp_key": "524ba56b6d2c7c84",
+   "en_key": "7016fa013843cfc2",
+   "jp_label": "2c495f0096aa5d9f",
+   "en_label": "64e7ad94da81ded0",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "87621a54f8ef878f",
+   "off": 11276,
+   "opt": 0,
+   "jp_key": "2a465d2f79e5bbc9",
+   "en_key": "5940a9cda27285c9",
+   "jp_label": "0444da873e3aa7ec",
+   "en_label": "edf8c2eb83cfd167",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "87621a54f8ef878f",
+   "off": 11276,
+   "opt": 1,
+   "jp_key": "e576ae9d97d7f272",
+   "en_key": "9702cacbcfd26a0b",
+   "jp_label": "46beff509362ea5c",
+   "en_label": "c71b7c413fa05caf",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "464132f738b0128f",
+   "off": 72260,
+   "opt": 0,
+   "jp_key": "98aa3308a4d7d467",
+   "en_key": "d46c0497ad2cc794",
+   "jp_label": "241f95b976698411",
+   "en_label": "5c1006944999a364",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "464132f738b0128f",
+   "off": 72260,
+   "opt": 1,
+   "jp_key": "86a4b100833e90ad",
+   "en_key": "8c4b6a1f76c9d86b",
+   "jp_label": "581a71b7e1459299",
+   "en_label": "3ca334af697b78f6",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "464132f738b0128f",
+   "off": 73236,
+   "opt": 0,
+   "jp_key": "98aa3308a4d7d467",
+   "en_key": "d46c0497ad2cc794",
+   "jp_label": "241f95b976698411",
+   "en_label": "5c1006944999a364",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "464132f738b0128f",
+   "off": 73236,
+   "opt": 1,
+   "jp_key": "86a4b100833e90ad",
+   "en_key": "8c4b6a1f76c9d86b",
+   "jp_label": "581a71b7e1459299",
+   "en_label": "3ca334af697b78f6",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "464132f738b0128f",
+   "off": 73236,
+   "opt": 2,
+   "jp_key": "660931d7be5d64bf",
+   "en_key": "fb0d697b6ee62cd1",
+   "jp_label": "41cceb1c7a93aa79",
+   "en_label": "aa750b436cc46645",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "fd29ee12a979cb69",
+   "off": 13244,
+   "opt": 0,
+   "jp_key": "c6bbcd7d3bdff2d2",
+   "en_key": null,
+   "jp_label": "c0ec88539ea6a248",
+   "en_label": null,
+   "en_picture": "en_missing",
+   "needs": "jp_text"
+  },
+  {
+   "file": "fd29ee12a979cb69",
+   "off": 13244,
+   "opt": 1,
+   "jp_key": "ff458244699ffed0",
+   "en_key": null,
+   "jp_label": "0fa62ad3aa54d557",
+   "en_label": null,
+   "en_picture": "en_missing",
+   "needs": "jp_text"
+  },
+  {
+   "file": "b62de46d653624ab",
+   "off": 3560,
+   "opt": 0,
+   "jp_key": "8a45693999b9d2dd",
+   "en_key": "c9b4cb703cf5f3b5",
+   "jp_label": "3e0539b12516f744",
+   "en_label": "979da2547ddae10e",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "b62de46d653624ab",
+   "off": 3560,
+   "opt": 1,
+   "jp_key": "a6597c9beab0c06b",
+   "en_key": "27bacd77a2ab9e2c",
+   "jp_label": "0ca8b7fc66b700db",
+   "en_label": "0c16783389e5aea3",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "b62de46d653624ab",
+   "off": 3560,
+   "opt": 2,
+   "jp_key": "59c027e392af38dd",
+   "en_key": "ad85155863db3588",
+   "jp_label": "9033d6f676b65ae6",
+   "en_label": "524efc4563b9e09b",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  },
+  {
+   "file": "b62de46d653624ab",
+   "off": 3560,
+   "opt": 3,
+   "jp_key": "d14af778be5fef6a",
+   "en_key": "fe988b1b20e7f293",
+   "jp_label": "2e79e43bbdefcd19",
+   "en_label": "8cbd4f176c812e76",
+   "en_picture": "en_own",
+   "needs": "en_picture"
+  }
+ ],
+ "choice_totals": {
+  "en_missing/jp_text": 2,
+  "en_own/en_picture": 111
+ },
+ "kohd_choice": [
+  {
+   "file": "fd29ee12a979cb69",
+   "off": 13244,
+   "opt": 0,
+   "jp_key": "c6bbcd7d3bdff2d2",
+   "en_key": null,
+   "jp_label": "c0ec88539ea6a248",
+   "kohd_label": "836067f8a3145c38",
+   "readme_option": "836067f8a3145c38",
+   "readme_equals_label": true,
+   "en_picture": "en_missing",
+   "needs": "render_en_text"
+  },
+  {
+   "file": "fd29ee12a979cb69",
+   "off": 13244,
+   "opt": 1,
+   "jp_key": "ff458244699ffed0",
+   "en_key": null,
+   "jp_label": "0fa62ad3aa54d557",
+   "kohd_label": "58190c12ac6e2f97",
+   "readme_option": "58190c12ac6e2f97",
+   "readme_equals_label": true,
+   "en_picture": "en_missing",
+   "needs": "render_en_text"
+  }
+ ],
+ "save_and_backlog_strings": {
+  "backlog": {
+   "en_text": 61,
+   "jp": 100,
+   "jp_blank": 39,
+   "needs:none": 39,
+   "needs:render_text": 61
+  },
+  "save_comment": {
+   "en_text": 74,
+   "jp": 80,
+   "jp_blank": 6,
+   "needs:none": 6,
+   "needs:render_text": 74
+  },
+  "scene_name": {
+   "en_text": 89,
+   "jp": 91,
+   "jp_blank": 1,
+   "needs:jp_text": 1,
+   "needs:none": 1,
+   "needs:render_text": 89
+  }
+ },
+ "pictures_by_category": {
+  "background": {
+   "en_missing": 4,
+   "identical": 160
+  },
+  "caption": {
+   "en_missing": 10,
+   "en_own": 184,
+   "identical": 1
+  },
+  "date_card": {
+   "en_own": 9,
+   "identical": 65
+  },
+  "effect": {
+   "en_missing": 30,
+   "en_only": 1,
+   "en_own": 56,
+   "identical": 155
+  },
+  "event_cg": {
+   "en_missing": 106,
+   "en_only": 3,
+   "en_own": 161,
+   "identical": 406
+  },
+  "rule_mask": {
+   "identical": 49
+  },
+  "screen": {
+   "en_missing": 2,
+   "en_own": 57,
+   "identical": 14
+  },
+  "special_cg": {
+   "en_own": 58,
+   "identical": 214
+  },
+  "sprite": {
+   "en_missing": 143,
+   "en_own": 10,
+   "identical": 3257
+  },
+  "ui": {
+   "en_missing": 42,
+   "en_only": 28,
+   "en_own": 105,
+   "identical": 180
+  }
+ },
+ "ui_pictures_by_prefix": {
+  "049c680770e7b5da": {
+   "en_missing": 1,
+   "en_own": 9
+  },
+  "07c13dde6b3fea0b": {
+   "en_missing": 2,
+   "en_own": 6
+  },
+  "1baea218ca2280a9": {
+   "en_missing": 1,
+   "en_own": 4,
+   "identical": 1
+  },
+  "2f5a744a7ce68df0": {
+   "identical": 20
+  },
+  "52b02212c8787fac": {
+   "en_missing": 2,
+   "en_own": 22
+  },
+  "7d6c4c26915c02f0": {
+   "en_missing": 11,
+   "en_own": 1
+  },
+  "9897fa4964368f93": {
+   "en_missing": 5
+  },
+  "9df9b9d5003a82ad": {
+   "en_own": 10
+  },
+  "b4150b00e6910802": {
+   "en_own": 5
+  },
+  "d2ae72d192c6313d": {
+   "en_missing": 1,
+   "en_own": 4,
+   "identical": 1
+  },
+  "d5285d50ca90bfa2": {
+   "en_missing": 1,
+   "en_own": 7
+  },
+  "d8a0abc308cb6e3c": {
+   "identical": 4
+  },
+  "daf6e1a9f6142288": {
+   "en_own": 22,
+   "identical": 154
+  },
+  "f5c6c29c93418df7": {
+   "en_missing": 16,
+   "en_own": 7
+  },
+  "fe90493807122ee7": {
+   "en_missing": 2,
+   "en_own": 8
+  }
+ },
+ "pictures_not_identical": [
+  {
+   "jp_key": "4f1e31bc4a8caddd",
+   "en_key": "51c25a0c515a5ffc",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e7e0e984ea38f724",
+   "en_key": "525bd844acddb39f",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "9a26edcf48ace950",
+   "en_key": "f3fd37a3e642f3e6",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "cc8164d5602ad7d6",
+   "en_key": "2baec03d20af9c58",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "30eb17591b056b94",
+   "en_key": "9505e0bfa7b61fc4",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "bb38d3b9701b559e",
+   "en_key": "4ed74bc1e94c038f",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "bcaf4ecbd984693b",
+   "en_key": "23b6a1cb2d72be18",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "aebe28eb80cc19dd",
+   "en_key": "99a3c28f7cd96aaf",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a5040423d811bf95",
+   "en_key": "38d1f35ec0279054",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a19433f40a707fab",
+   "en_key": "fe92ea0bc94cef96",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "89e488db291f6a3b",
+   "en_key": "8303ab379c005f9b",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "7348197af061ecc4",
+   "en_key": "dce646f3c7a545c0",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "331478b0e3c565c7",
+   "en_key": "f65b6792238273d3",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "426d9c03bcd55856",
+   "en_key": "b23143ba6c6b526f",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ace427f0974d5e13",
+   "en_key": "26dda5b56c904c6b",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "83c94ca85f7ee675",
+   "en_key": "2066b8fdf4fc0508",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "50bdfb9ae1a664c8",
+   "en_key": "d2cdc69f6a9aca27",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a9cd1fba49ed3d49",
+   "en_key": "6ba78ef0cc8864e3",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "7e35ccd946f40f92",
+   "en_key": "198ba3c2d5b6df6f",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "dc9feff434c84f23",
+   "en_key": "a650bb2a6ea7072b",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "55dfbb25194e02a3",
+   "en_key": "bd6a69e5ad338e23",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b243fb64485cbafb",
+   "en_key": "a62ce05e5ee88a91",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "73aa09e050ff074a",
+   "en_key": "9cfd73fda1f28cd6",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "629c08bc9a05263c",
+   "en_key": "bd2a494770eae9dc",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3efb682c126c48a4",
+   "en_key": "3ec72bcc2bd0950c",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5d06b062727f5d75",
+   "en_key": "75eff2fb18b7f23e",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6648ed4679303059",
+   "en_key": "3f1074ae86c772da",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e6d9ac87c3e291c2",
+   "en_key": "1349612887d6cabb",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "879a07473cf4d247",
+   "en_key": "3fbe303ab03d7876",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e847426119d6016b",
+   "en_key": "315571ae36d086f9",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "49deb742daab229f",
+   "en_key": "9918242c008ea7ae",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e81f1d7f7d5474d4",
+   "en_key": "1cb64076b2b5b33f",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "48781b58c21e4fe5",
+   "en_key": "83c7ff5e3c54583e",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "173185771c56285b",
+   "en_key": "b76a80a94bff825e",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ea53a22c19c6e534",
+   "en_key": "ec3bb0cb74248d4e",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "916cf62307fc07a9",
+   "en_key": "5233bb9739818baf",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "0f8466ffe78af221",
+   "en_key": "2e0450953e795d1a",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "524ba56b6d2c7c84",
+   "en_key": "7016fa013843cfc2",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "2a465d2f79e5bbc9",
+   "en_key": "5940a9cda27285c9",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e576ae9d97d7f272",
+   "en_key": "9702cacbcfd26a0b",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "98aa3308a4d7d467",
+   "en_key": "d46c0497ad2cc794",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "86a4b100833e90ad",
+   "en_key": "8c4b6a1f76c9d86b",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "660931d7be5d64bf",
+   "en_key": "fb0d697b6ee62cd1",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "8a45693999b9d2dd",
+   "en_key": "c9b4cb703cf5f3b5",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a6597c9beab0c06b",
+   "en_key": "27bacd77a2ab9e2c",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "59c027e392af38dd",
+   "en_key": "ad85155863db3588",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d14af778be5fef6a",
+   "en_key": "fe988b1b20e7f293",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c6bbcd7d3bdff2d2",
+   "en_key": null,
+   "category": "screen",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "ff458244699ffed0",
+   "en_key": null,
+   "category": "screen",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "c1f94fbbe63c0337",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "8e27ca5f86917ff0",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "640f33f8cf9c0a93",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "c85596cefec3798e",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "bc4bd1be1a4a1c0d",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "0b3baf7ec8845416",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "b562912b5c0c04ed",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "2cc4c165e25df7a7",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "1479b54d4d2e5845",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "1fa1111e119cd42c",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "7ba7b7cbb658e08f",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "3ffcf72b6033b70c",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "f3cc9c85fe7dc726",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "e6b689491e39e9b1",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "afa9cbec52b0581a",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "8e35c4543f9d7fc8",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "d8846bb94a146bef",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "49068a1b3563b96d",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "7773f788729c4b95",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "ec968c1c6c91505f",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "e693da70cec90862",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "dee671db4d026a53",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "a40ff947e3b6389f",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "98556667d6a8746d",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "820c0e2bae3d8ede",
+   "en_key": null,
+   "category": "background",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "4b94cc3e260485d2",
+   "en_key": null,
+   "category": "background",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "b7b2451d4e40a6b2",
+   "en_key": null,
+   "category": "background",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "ccca6d69c8314e6e",
+   "en_key": null,
+   "category": "background",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "18a7b59a338ab9a1",
+   "en_key": "82f1e8a82783a696",
+   "category": "date_card",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "de633a5b78e442c3",
+   "en_key": "329dae423bb4b33e",
+   "category": "date_card",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ae99612c1a48ecaa",
+   "en_key": "1c151c46d875f903",
+   "category": "date_card",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "36d0ed2b12996ff7",
+   "en_key": "895d15ff81c39895",
+   "category": "date_card",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3f35cb5a091c705d",
+   "en_key": "4a073cf2bf1aedde",
+   "category": "date_card",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d89917a9723da8e8",
+   "en_key": "957e65a8dd72e442",
+   "category": "date_card",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "707b384e48bcd7bb",
+   "en_key": "a2afc6fe463ee1fb",
+   "category": "date_card",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "8bff87966abd575f",
+   "en_key": "774058965d471060",
+   "category": "date_card",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "60e814848b8109c3",
+   "en_key": "6b5fb80681a28aff",
+   "category": "date_card",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "20a21f9dcac3f590",
+   "en_key": "029e5598ef83e1b9",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b7297b3eebbef8d8",
+   "en_key": "645787f3a45dbc81",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "7869d17f893f6e06",
+   "en_key": "5309d726dfe382ab",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d1bcc084b3b19a32",
+   "en_key": "d1cd94aff2b69e7c",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "7007574a36bdface",
+   "en_key": "ee4e65331697c07b",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c1fc1deb0453c953",
+   "en_key": "e3d9d64ba1cb800c",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "40ab0da2184a46df",
+   "en_key": "fc1d48ddb54a375f",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "7987df0e5a493731",
+   "en_key": "d319d26a2e0198a3",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "91dc924d510fd91d",
+   "en_key": "92392d7dd27b5eb3",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "52add9c2191d6bec",
+   "en_key": "a19e33f3bfd69421",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "79b0395889cd4cc1",
+   "en_key": "98ed1a7bf0ba3978",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "2ef877cb89cf2939",
+   "en_key": "3e51d4c2842b25e0",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "2353157cabe1e99b",
+   "en_key": "65f58fe28d1c8ca3",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "01ac5cbc557d69d6",
+   "en_key": "c295a9bc4b10853d",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e0d49f4d4681d06d",
+   "en_key": "b7a03fc3eb624b84",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "bf2fc8a3c9f9eb9c",
+   "en_key": "79f43de0720d09ac",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "f9d96bb1d3713cd4",
+   "en_key": "50edbb53a96889b0",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "97c4da8ff7cbee9e",
+   "en_key": "b0d29df9596b6218",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "9f820c636a7a3e33",
+   "en_key": "298c4b3d85045da9",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "2ce4f2edb2c87cef",
+   "en_key": "4fb9b12cd1788ee4",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "bb96b532aeadf00d",
+   "en_key": "77f4e5d847811b0b",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "9cab1dc8bd8c5d9b",
+   "en_key": "e58ea06b88b63518",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d4dee22bbee3d876",
+   "en_key": "376848f44898e99d",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c756530abdba838d",
+   "en_key": "56063fc2e845ac3b",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6f69979d071f7119",
+   "en_key": "9ec8449a3c62b1d8",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a35bdb76da99401c",
+   "en_key": "be4f0b0b36c2461a",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "0a1fa8fa8f571eaf",
+   "en_key": "1a24ada67cf20bd9",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "add21486f2349455",
+   "en_key": "ea71a0aba92086e0",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "57207ca0351b6dde",
+   "en_key": "805537e428586a1b",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "04813d23593f64d9",
+   "en_key": "b9995f8184c35775",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "10c4b5c5addbf1b3",
+   "en_key": "615594131cb6389c",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6991a3738ed3e5b3",
+   "en_key": "db6e509448ebaf49",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "74f3192d2f2907e2",
+   "en_key": "56da40bb1d2d0577",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "06e04887df557da2",
+   "en_key": "18fb36da59f8b39f",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "12e281a6297908a7",
+   "en_key": "9094b167d54389ac",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "4993587288fc61c4",
+   "en_key": "7aaaa81e609fe0c3",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5b0787abdd90a844",
+   "en_key": "4d340735d1d6f29f",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b65717258b014392",
+   "en_key": "d87b94e14878138f",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ccc25aff62127a17",
+   "en_key": "a52082c387209a29",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "7d853e041fe636f5",
+   "en_key": "6587239c21cddaf1",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d527b84c4b00f2e6",
+   "en_key": "7a93c7f494b0e455",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "4dd00101f967e7e3",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "fcb8b184ed02c3ef",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "30afb0213ec4c39a",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "36e77757d67af7d2",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "075335d729a0ddd9",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "25ee9fb43fe35e22",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "519c1f38021fa373",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "20cf68d7b856cb00",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "99dbc38ea9caaf90",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "574ec851c39110d9",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "ab84f78d0c6337e0",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "7c33ddb32b3b1898",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "479f36dabf3cfa3f",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "2922d9354eab1927",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "4444ba9138f22c0e",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "0012e8d3ae6aaad4",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "5621dfce9a201080",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "ef8fc63997675c4e",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "814a12eff44c52d3",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "a07b9093044bb744",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "5c7f3e47f020b645",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "70df7160c72e0836",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "e65c8290576b7e7f",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "19dc04fc799cb3fd",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "826cc48291a398d2",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "f1ef8a4616d38983",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "88efcacc55edf9e3",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "67979e7e2a716139",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "2fbeb38ae0844f6f",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "242e27c36e3aba14",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "c9500024bcc0abdb",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "0283c5effbfaa89a",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "223413d245958029",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "0adb0380975e09c1",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "bb5c47f922c9ab60",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "2c50205e3806d310",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "875fbf734ebd9b05",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "d249aef26c1ce784",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "e8f885d57213e899",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "3af0c1b449501c56",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "ed1a8c01fb5c6247",
+   "en_key": "8db564f1a42acfa2",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "4424bfec4ab18f03",
+   "en_key": "0fec0b08684fa793",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "dd4d26ebfe5c11de",
+   "en_key": "4696af952254ccbd",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "58bc9a045b7e4062",
+   "en_key": "11efd9a7344ad6c2",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "4d86c2a071c1ffa3",
+   "en_key": "6e218e6758c638ae",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "f34f3525fa6b0b12",
+   "en_key": "ee17cd7f46ab1c31",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1ff0efbb7a167ba2",
+   "en_key": "cfb545b9f9f5a6ef",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "2a97e483906d0645",
+   "en_key": "65c557c1afa1d1a0",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1af7bcd55924d194",
+   "en_key": "011474ab8ce8054d",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "94e756b6a2f39150",
+   "en_key": "c0e8877899868a06",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "fd1e782e738f4615",
+   "en_key": "67b583a65f20d3bd",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "822de2072b387c0a",
+   "en_key": "80ea28f4cb644cb0",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "864255e9e8cad2f4",
+   "en_key": "52d34c8682aa4e87",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b19d33f181ce918d",
+   "en_key": "522d30830b00136e",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3fff0927a0ed56f9",
+   "en_key": "18e67dbda11972d3",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "71f8a35d86f31e2f",
+   "en_key": "affb46497b72a0c8",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "8ab65ce09caa8eff",
+   "en_key": "c7391b895657f39d",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a60febd9181310c8",
+   "en_key": "4257ba4460aa5fd3",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a5a0d76e7a1973aa",
+   "en_key": "fb2caf4830c56bd4",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b12b53ac092dd2ba",
+   "en_key": "bae3363f2cafdfe6",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ddc136e74f459412",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "362c0ce28b6f7b06",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "3bacdf7dc824bbc1",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "6473e7e208825319",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "825651b96731df81",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "59ccc3dccad67360",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "7f9eb22f4084bdb5",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "dd1bc6d9865f395f",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "ff67b6238cecfa67",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "121908223877f16d",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "c81c969e89ba24b9",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "d5bcab860125df0d",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "65f979da0dd667ce",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "2b1e241e6ab7cb63",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "706ae3462ca56ad0",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "5efc878c0c7992bc",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "6e84f890af21ec39",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "4a138ca4d11a7a6d",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "6d953783f61667b9",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "120946660dadee10",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "85093cf332a47ee2",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "9226b53ff4c0d4d9",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "63fb6e42437c8821",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "1817089f6d405062",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "9ca950ad8fe3974c",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "4b67391d205b38e2",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "b2d6ca64e2c15bcb",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "de37c6d431bef749",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "0ef47279cf3a236f",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "0faae6748cb9616b",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "80f8b35eda15eddf",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "68d8f0151766851d",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "19794aafa26e551e",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "6787d94683c0cf82",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "d8a5a0f4854cfc58",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "111cf6beea27e830",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "50af3894017ebecb",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "0a8b17b912a57fbb",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "77d43fdd84a19d7d",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "a37d3aa44aae290c",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "81c431ac67be028c",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "2933f98d3e209a4f",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "d40ea054f6b13053",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "81350135e1dfe919",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "0b8adda2643100ed",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "313a7436fb3501db",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "708052fe0a0284fc",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "ecf6853540c83790",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "5b84defb131ea40b",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "25fc2e98554f47dc",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "bde19b4e5bc6a40e",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "d85b1c69edc30c46",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "683109b477b62a55",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "bdcc17b0cb214d9d",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "4667e2a8d7dc8044",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "4054da2ad0d49056",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "bdbd5d58d1710ee9",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "05e1a2fcffe39b38",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "d2208e22bfe3b8ad",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "9f73315f23b038a1",
+   "en_key": "8043828243faddcf",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "2149c02741c7c798",
+   "en_key": "6b3a8c5c49595b68",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "060840e9a42dbb0a",
+   "en_key": "c2a20620934b0ad4",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "bffea42940aabcc9",
+   "en_key": "68841bcd085d1c4d",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "67908dbff3c7083a",
+   "en_key": "8c52dfcffd08b610",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "8ed5113d1d404403",
+   "en_key": "32647ccee6505490",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d625cabaab9803bf",
+   "en_key": "d3c90c4809f8e36c",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d9ef1b3974fab4ce",
+   "en_key": "998d175a7e8d000d",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "13e4dcd40f4d9eed",
+   "en_key": "b6839c8746a0ad99",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "56fad8b87e9a2867",
+   "en_key": "70d697f146926e1b",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "fdef7341d3b13b1a",
+   "en_key": "602163baf4373e4a",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6d1ef250bbae1fbf",
+   "en_key": "cf5f21608221aa47",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "25d3b466046c5f79",
+   "en_key": "bb2608019e89c73f",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "413261c0e3fe9bca",
+   "en_key": "f4bc994f882324c5",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "af0fcc2dac4c28f1",
+   "en_key": "e8a4d1b37b1c5e2f",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6e933fa1d4c03a58",
+   "en_key": "cbcdc04dea143dbb",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "126fde4233107a91",
+   "en_key": "073d3a4bbc3def90",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e096ce3b80381594",
+   "en_key": "290218c6817284fc",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "83a0c9de5646b1a4",
+   "en_key": "2e013f8f23bacc18",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "852df103e8146d89",
+   "en_key": "015aa966fbfb035b",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "cbb65f3f1a9533ae",
+   "en_key": "e778b00b75f08471",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "2f319998170c062e",
+   "en_key": "dc90c71595cdfa08",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "534f4abab44ff500",
+   "en_key": "e64231cacc2c127d",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d09dd9dc539e0592",
+   "en_key": "b99a204f15091c04",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ccf1feee9b724e4a",
+   "en_key": "d75c2bcaf7517c34",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "cac811d12dbdca70",
+   "en_key": "3e885ad8fe33afe6",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c89e662771e28c6c",
+   "en_key": "307d54c9e97c2c76",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "afd61ac89e601ffe",
+   "en_key": "238964cfc4b17447",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c7fbd7ad696430a3",
+   "en_key": "ee9e24fe93b096d0",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "542e587ea30baeb6",
+   "en_key": "5540f93fd457bcc8",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "31430935ea504d79",
+   "en_key": "d506a53a472f91e0",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "4d4b6578a391f0c0",
+   "en_key": "701e48939a04bff1",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c883c087aaf9aa4e",
+   "en_key": "221de83a302f5969",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6c0663e34db46d20",
+   "en_key": "c6e2d598fcaff03a",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1832c6dc60edae7a",
+   "en_key": "f02ef1f221ae37df",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "9f6e9a888d03cf33",
+   "en_key": "b05a18e0ff19eed2",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "7700017e9eb9c6e8",
+   "en_key": "7e313b093c3e9367",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5872fd7f947b6daf",
+   "en_key": "edcaf7e7fbf18d65",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6fb19e29eedcf939",
+   "en_key": "1258717e3b5e959a",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "aef86836a1ea5563",
+   "en_key": "26f64090ed088b6e",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "9248f08576449efe",
+   "en_key": "0efc46c5ee9d3643",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "652b840d414674a3",
+   "en_key": "2e9d4dfe3c9883e2",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "13fd13e6b6994f31",
+   "en_key": "01a340307b6c8fde",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3012d88fb4ad1a46",
+   "en_key": "c2ba289805e4f035",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e155bcdd7185862f",
+   "en_key": "4a04444f87dd609c",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "aeef36f34e16168c",
+   "en_key": "016e0d899b2b1a1b",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "4e08632cc7764b21",
+   "en_key": "575087bf7a361a15",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "8f924e3688e46e4d",
+   "en_key": "e12066f3b6d37df4",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "56a5bdd48b7c367b",
+   "en_key": "0a57fd9095a423a9",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a23b0b49cba62270",
+   "en_key": "9c18eb6c31882d5f",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1832db6b90126a2b",
+   "en_key": "9f66dc4d12ca9a58",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6c59eb05127ae509",
+   "en_key": "f5c0f93df1b0f8c0",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ce8856c583804372",
+   "en_key": "90af9dd8c7031e14",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "df281b14ac85bc2e",
+   "en_key": "22daf5f15530d899",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "edf9fd0bd6f053d7",
+   "en_key": "d9f6c12de03e5001",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "00d366f23626aec0",
+   "en_key": "3acf70e2f4084fcd",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "2f31a996182031c4",
+   "en_key": "700a57aa0e4394b6",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "847adc6144e0898e",
+   "en_key": "1fe8c2bbd9159925",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "2a86c77788bcc35f",
+   "en_key": "e3ff6f53b21da90d",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "615e1d7cae7e8904",
+   "en_key": "7967fad7da7416eb",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e8204803f7baf73a",
+   "en_key": "2a67b26ee043f9f5",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5079d48df4a664ba",
+   "en_key": "841e04ceb2af4c3e",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a655a250a724eaed",
+   "en_key": "527fa9cafa3cda2f",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "dea3298937c0019a",
+   "en_key": "757c11235853efb8",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "9cadc66288cb6b55",
+   "en_key": "3722d0bc2b46efe6",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "354ceff7bf762181",
+   "en_key": "8282bd2664a5e97f",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "52102053c070d8fe",
+   "en_key": "96565ef527b4fdc2",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3d25e1811d64dc5c",
+   "en_key": "3a822ec4cc8dd1ef",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "78eacb1ec291ddde",
+   "en_key": "3bd507c895817600",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "53f042b1fe8d2c36",
+   "en_key": "8c8ad1b95ce6b8c9",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3e6af92b47265f1b",
+   "en_key": "67da500ba2c18d5b",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "42e9ddd216857d04",
+   "en_key": "ad1dfd4967ba32cb",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "22353d9c2bac4b89",
+   "en_key": "6b8c1a3b1068f538",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6c7b0c32a9edfcc1",
+   "en_key": "d7e40359fa707f5b",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "99055cd11e323ca2",
+   "en_key": "fde1c498ac6fd1e9",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3c845c157c09e007",
+   "en_key": "ede0da3bc56c3f23",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "8b5ddf1367a0358f",
+   "en_key": "c580e21ba0f00fe8",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "9f7e08dbb671782e",
+   "en_key": "526e934c1eee631f",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e49f529948f082b0",
+   "en_key": "66bbd1b0869e68bc",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "76d2c433128eaa3c",
+   "en_key": "d71eac2476cfb83c",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a5ce112242e29ee8",
+   "en_key": "cc94917c885ab6a9",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "62400ad48e8816ca",
+   "en_key": "9b2a6cda58dfced4",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "fd481007c268707d",
+   "en_key": "a65300bed65d2e86",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "11efc04f64f4ea34",
+   "en_key": "0f320bdf2b98721c",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "4223cbcee13bc1ef",
+   "en_key": "b2712352721dd0be",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "2a7aad55398fdbeb",
+   "en_key": "48d06b83a1f6b733",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "4a247d4da4fba62c",
+   "en_key": "ab3a3e23a7655689",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "49c7e804453ea8d3",
+   "en_key": "e1487b084118d6af",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "7d5cfb89b42b37d9",
+   "en_key": "b05a6595df79730e",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e9dedafa2b27a236",
+   "en_key": "ca5861a82317809e",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1e2c2a6f68d5bb55",
+   "en_key": "59189272a0bf6bd4",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c81de4cb432e09a7",
+   "en_key": "21c4ecdee3a84cfd",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b11e9edfdab83802",
+   "en_key": "3a2d9c2ac868778d",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d8ad22003957b2d1",
+   "en_key": "d26b2a2cadfb54dd",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6064a5075745b13b",
+   "en_key": "f1ebcb1e5bbdddba",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "88e1dca0ce29693b",
+   "en_key": "5f19fb7bee1f93be",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b2a2e7f5f6e0b059",
+   "en_key": "c848fb475f81eda7",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b406fdcaf87a5f4a",
+   "en_key": "4ba8b82b3426e765",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "7401eb65c64dbfbc",
+   "en_key": "b2e42a31c2907406",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "225365ba9eb5cf89",
+   "en_key": "8775599d3bc28888",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c47a1ac876b6eb62",
+   "en_key": "b6bcb5ebae51266a",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c3f5cadcbcde0db7",
+   "en_key": "c0ae0a45a2a8a7f2",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "f4f18ab45ffaf4b8",
+   "en_key": "57af4dfffa70f147",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "87aaec868e87b731",
+   "en_key": "31980fdd42e7b0ee",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "169ae7160e1e39b7",
+   "en_key": "908605fd1870d493",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1bcf5fdbd610d2bd",
+   "en_key": "73361bde908c3d94",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "86c8750037b0e707",
+   "en_key": "2311905209839d56",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "9c1620f3e7606537",
+   "en_key": "bf0bf48216f1fbb2",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c2569c3307465104",
+   "en_key": "fbec5db3a7b72f58",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d493b12034373807",
+   "en_key": "875f4f53e7e3d8ce",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "040b0217b5c21ceb",
+   "en_key": "d730a542b6f73864",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b0568fb465a2750b",
+   "en_key": "04696d8e01ff5a4a",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a6c9e2a93c0e664e",
+   "en_key": "7c0563af049f4299",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5d78c4e38e23e2d7",
+   "en_key": "bd6deb600ec387c9",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6a1b2fc72e3eaf1b",
+   "en_key": "70ce4b6fefa89d00",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1c00015004bd82c9",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "2e754c7b2505a2c8",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "9a28ef8f76e92741",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "a96266f65645d38b",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "1aba02306a4c5bdc",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "796c8360615721c3",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "371595546a2d30b5",
+   "en_key": "5e84e4c9e6a63bc8",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1d1dfc369a15ce96",
+   "en_key": "674f471fe4b99fa0",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5ac2b05939f9d44c",
+   "en_key": "cb40c84ee7796a20",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "86580cff9a60da8c",
+   "en_key": "70a665d59b0a26c0",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "25cb5322ee98372a",
+   "en_key": "b4836d121612754f",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "509acbb0f9494513",
+   "en_key": "948d0f61705d81cc",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b0bb3e6046148760",
+   "en_key": "059113bb85d94f1a",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ff5a9bf824ebd2c0",
+   "en_key": "07b5c456a0a2198e",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "daf3ac35b5a5d07b",
+   "en_key": "82196479525ed9da",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1fe8a3c9d9e88990",
+   "en_key": "8d744039eb9c5419",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3e6511fc66062b28",
+   "en_key": "d14276157ac55ac8",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "28d420a1ed3bb095",
+   "en_key": "2894300538cbfda2",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e4b03de6d52666d4",
+   "en_key": "8b9f3546df84fd2a",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b2cc6537e1205083",
+   "en_key": "93726e749136ea0a",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "60ec70fbf7d2cfaf",
+   "en_key": "524e91be32742c16",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "067018560498fb48",
+   "en_key": "6c96ab40adfd9409",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6a69cb8a7a41488e",
+   "en_key": "d3f07393b7389a6c",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "7f9edaca142453d3",
+   "en_key": "bae59b4c557fe915",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "975a9266582cadc2",
+   "en_key": "41a148a4f995974d",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "2c8c878e44b90542",
+   "en_key": "6338436136945867",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "43b5932ea899a8c8",
+   "en_key": "4f5440ee1f1b21a4",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "2aafb318f564248e",
+   "en_key": "0a73fde467641baa",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ac3cfc7c2775a47e",
+   "en_key": "956e4b08f4dd39a1",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c8b32d8c3ecf07ce",
+   "en_key": "f79fc7b0ce784e8b",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1367dd234b539ac0",
+   "en_key": "0c8b4be352c13498",
+   "category": "event_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "45a64f6c17b68138",
+   "en_key": null,
+   "category": "event_cg",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "0f2b7fe14a2af18e",
+   "en_key": "783e65f245d26543",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "8628ea6deed3ce42",
+   "en_key": "0b93b39ce4a0d3f3",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b7035bfcdf10455e",
+   "en_key": "ce2a0eac4493e24b",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d80a4c9b397fb2e2",
+   "en_key": "5cde253db0b12357",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "8d1c5bcb2ae986d0",
+   "en_key": "42f3134b252cfe22",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "697f4fea5c1c54e2",
+   "en_key": "05ebc35c849be41b",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "84593d1d1cf9c87c",
+   "en_key": "7163060960a4b832",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "cff0040725bda2e0",
+   "en_key": "86a40d95fac63b31",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a2f3b1847da2f90c",
+   "en_key": "8f4f84ee0a0a4df7",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ebdb8eea837cd1a1",
+   "en_key": "eb67fe079ed5e0ba",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "80e8acc88843caf1",
+   "en_key": "0af03ad2a49c5045",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6d0dea75c991f48f",
+   "en_key": "5da4a010e0ac4992",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "9cb77d344c5d24fd",
+   "en_key": "a1ba7b6367f64aa6",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b6f5369b39144d50",
+   "en_key": "68ed88ee5a950b7d",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b8e8d13e7a236d48",
+   "en_key": "05cd797a0af1ff5d",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3c3ab975f5e99fff",
+   "en_key": "ed0ffdc69a124a79",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3fe9b4e3e24f2bcc",
+   "en_key": "a517327aab554b72",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d342894340b8c96a",
+   "en_key": "dd3f6666fecee949",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "145db54428f151f5",
+   "en_key": "9a2d6fafb1dc5374",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "fd22ce909bb0d89c",
+   "en_key": "63a1a751c7b11031",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "7778b145c1eb7e00",
+   "en_key": "96c24ea67cb4bf18",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "60bd17e77763e2c1",
+   "en_key": "d41214769ac3ccdf",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ee8ef5578ffdf591",
+   "en_key": "0774b3523bd81478",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "cf60ea3ff8c657a9",
+   "en_key": "b9a1a74a96fc1abf",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "2a188e39e5cec26a",
+   "en_key": "5284b1cb377f825c",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "263c35d98823f575",
+   "en_key": "75bb09fe730033a4",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e1feaef1aeab72a8",
+   "en_key": "4c590937e80f71f9",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e8191aaed322a64a",
+   "en_key": "16fecf098f3ef369",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "fad7aedcbbef87a4",
+   "en_key": "cca49b2726410801",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "400efcd150713f5c",
+   "en_key": null,
+   "category": "caption",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "62a8ed8e794cd4d4",
+   "en_key": "9f26381819515044",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "33915913f96aeca0",
+   "en_key": "c1a9cb36abea8172",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "bf1a5c0609758e05",
+   "en_key": "5aee78d1a56154a1",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ebe5ff048810eee9",
+   "en_key": "630265910bfdab7b",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "f346056fbfb51b94",
+   "en_key": "16c74df7072fdc13",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b9f4735d3c333f58",
+   "en_key": "fc7f9b439fdde39c",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "58f3412c0559b19f",
+   "en_key": "f6cb74ad06b8d65c",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "9f21183709b15af9",
+   "en_key": "0f9405e0b3785d46",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "09f2f96435bca32b",
+   "en_key": "197c0d07d2bf3b1f",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "635c1ed1d01e6c38",
+   "en_key": "132dc3a1ffc41dcd",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5cf79c220899f9ba",
+   "en_key": "cb5066d17de37f04",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e79a0e5cc34dea52",
+   "en_key": "225ddc9157dce924",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a86667ff9a0409cc",
+   "en_key": "b3538d26def8e056",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1091d0e5b0a0ec1c",
+   "en_key": "3faf95ad2e84aea5",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "db2e54495a1958e9",
+   "en_key": "fbb72094c8495edb",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c179639e3566d5ac",
+   "en_key": "d8c013597baa07e8",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c6b2f1b8c82fd736",
+   "en_key": "a675cd054a20c96e",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "49cb13edf50e5e08",
+   "en_key": "9669ad7d37546c08",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d0ecc52e3d7839b3",
+   "en_key": "7c4bf140f43b6695",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "846db8f172c40fd0",
+   "en_key": "f7cff696dc73aba6",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5a38996b7324d435",
+   "en_key": "00f6418ed62779b4",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "474770b5d6ed9008",
+   "en_key": "9d148faf337046e9",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "90aeefa1dd9b3dfc",
+   "en_key": "50ccaedc4a4268c7",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "781248f4bfda8ed9",
+   "en_key": "5b75febe8bf81118",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "4a7cfceb573d33c9",
+   "en_key": "7293870c7c6a30f3",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c307e8b0bddf2c3a",
+   "en_key": "998b2710667f83a6",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6832578438240ece",
+   "en_key": "dcdd0b6b8b4161db",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "45a5f3d09a68904a",
+   "en_key": "6e6c668bacdddcf4",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6d0a5d82cddc6911",
+   "en_key": "99acce025931a7cd",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "18713b70a1c01c5b",
+   "en_key": "ed0650eae7161f18",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c9aebc1c23977328",
+   "en_key": "817d9a69e5c78766",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "87d526cb87ef58e5",
+   "en_key": "da9e7f939f35bf8b",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "fba909af7b3c55b4",
+   "en_key": "61b65cd49d0f65f2",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "27808952939f4fb9",
+   "en_key": "555b1a76125aa5af",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "67a7db2e6360d53f",
+   "en_key": "ad3060f1323db152",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "db30c748cfacafcf",
+   "en_key": "f1cf44782d10e969",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a213122cf16ce7cc",
+   "en_key": "fac8adce8a939926",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1ebe01ea7a48f376",
+   "en_key": "e794f0dfd56db272",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "14e4cae72f799be3",
+   "en_key": "f3a6c4e8cff0c155",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1295dbafca462e74",
+   "en_key": "2001acb1b1e033cc",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "7d4837811896613b",
+   "en_key": "af9bcb7cae8ff1e8",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "440f3cc5586e2f02",
+   "en_key": "c944d6c722feb95e",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d364cd154afaca95",
+   "en_key": "ef6b2cc4efce131a",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "27f509617bbe8cb2",
+   "en_key": "5a800b31be3a77a3",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "308ff50d5aa3804c",
+   "en_key": "4e7db5c93e3d154e",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "35831933fe04e6c6",
+   "en_key": "988c32ebf798d098",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5d4790e250000916",
+   "en_key": "6f872fa6f2f73f34",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b5248b3684e80533",
+   "en_key": "3e66fa801e71ffa0",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ed0fe04e7aad23bc",
+   "en_key": "8632c4b5a2aa4aad",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d9ef471b74d3101c",
+   "en_key": "2f68bf3f7e1666ac",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5a3d23608bfad79f",
+   "en_key": "93dd480b7ada15c5",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ecdbbd0caea50226",
+   "en_key": "9765e598e3820658",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "34f23bd5c084fce9",
+   "en_key": "5575a7cecf0feb1b",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "341e3cc1defe7280",
+   "en_key": "6e496f868b1f7cc6",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5ea9565da3c3ee15",
+   "en_key": "ca472a191378098d",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b3cda19dc84dd0a4",
+   "en_key": "ac541f14f7f684d5",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "fc2f6b5016175731",
+   "en_key": "97f4e726b56f9629",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e5f7ee0e8da918e3",
+   "en_key": "2465bed7bc48e687",
+   "category": "special_cg",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a95876c611565790",
+   "en_key": "4f28866ba5cd5585",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "9a006bc8bacb7b44",
+   "en_key": "d8516a84e4360715",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "66c3c77d7a05397b",
+   "en_key": "26084204be8768d1",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "4259c3a24992434b",
+   "en_key": "1f25f7102fca0130",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "4a6992c47e85f1c0",
+   "en_key": "fbc2f92272e7f9da",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "f1cd2179ae062a31",
+   "en_key": "5396592b3026dc85",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3bd2aced66202788",
+   "en_key": "db1807f6d2c29959",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "311d6e3464e20471",
+   "en_key": "a917d24d4b00fc9b",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e6fecd8f4d69924d",
+   "en_key": "f68e5050f75fbb2a",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "36802e00f636f7d6",
+   "en_key": "8723e6ba22726fea",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "f2e6f4a443454b84",
+   "en_key": "14444fb91c4c6529",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "cb40fef54100c815",
+   "en_key": "582b4c1f6992b97c",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5916a2c8d0a4e757",
+   "en_key": "c2968232aec120f7",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "896ceb7bcd7790fb",
+   "en_key": "9106c26e033fc93e",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "62c0c1db696b5fb9",
+   "en_key": "218dcf46deee4be4",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6604c4a4b8c88bc0",
+   "en_key": "92d263440fb09068",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5d2937b4e50bd9e6",
+   "en_key": "ef2eb95e239427d5",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "4d5d0667c0a2062a",
+   "en_key": "1af6e6b21cfda9f0",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "443e86a58cf9dea7",
+   "en_key": "8413484d87e64d1f",
+   "category": "effect",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ec5323838e0e4260",
+   "en_key": "2d0a6679644c50f6",
+   "category": "sprite",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "f37294554f83d620",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "6cdf76293ad53daf",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "44ad3468599ecb40",
+   "en_key": "bca8d2c233915929",
+   "category": "sprite",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ad19dd8ff2061af0",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "e7f983eef1453e23",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "50eb20cbc1f39c9a",
+   "en_key": "a46549406b5e9beb",
+   "category": "sprite",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b6c01b1d4f879c9e",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "a58148b308738f40",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "25a7a514bc0faa6c",
+   "en_key": "4379ad1d15b7cc7e",
+   "category": "sprite",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3335e0e786d28adb",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "337018cb78ee5998",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "8ee6f0e4a4734dc1",
+   "en_key": "244dfda7189d73b9",
+   "category": "sprite",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "9a0635cb2244b7d9",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "bddd2dcd92dffb3b",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "b59c047550cf88db",
+   "en_key": "f7c87587445e7545",
+   "category": "sprite",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "7678366f6871fdda",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "46e63794f12d580c",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "7475dfe50d79a9d5",
+   "en_key": "fcd5df186629bbd5",
+   "category": "sprite",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ac4580c8554aa00b",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "3fee7d9a8c900a0b",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "67aaaa594ca80a4c",
+   "en_key": "436bb8299db69f06",
+   "category": "sprite",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "fbe3ad39f2709595",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "fd335b0b706c5718",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "c37b7d037bebf9b7",
+   "en_key": "f284b5ca50b8c92d",
+   "category": "sprite",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "bff9302f4c04d55d",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "0f30e17311dc48c1",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "0e018f231b95c0bc",
+   "en_key": "5d41f90ca5a9bf21",
+   "category": "sprite",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "f97d7b6e97e1bb7e",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "19585337892f695e",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "688f6c5de6504e18",
+   "en_key": "9d20d1b34d305830",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "84adc943972c99db",
+   "en_key": "59ceae4eaff5d6b1",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "478a9fa6d7ccd7df",
+   "en_key": "90073cdd2f1e0514",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3a8bdaf84c3e6b07",
+   "en_key": "ba2e0edcfaa230ea",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "bd6d83b00b9b710d",
+   "en_key": "b94e812414230c0b",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "865569c7c355c182",
+   "en_key": "3f1a5cae485c044d",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d095062bb05e414f",
+   "en_key": "64fcd05fa7c8a07f",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "372d608f6617bb64",
+   "en_key": "01b18f8736eae42f",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e5465cd3b01de183",
+   "en_key": "adddd8f762c8d3fe",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "24ad098998d963da",
+   "en_key": "6a5dd24ca9e65e43",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ad64d0196d79eb78",
+   "en_key": "db4b69d47d87e1e1",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "2394f77c12d2c5ad",
+   "en_key": "dec86c0bedc63f96",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "81538f07c7720e7e",
+   "en_key": "1a74855cd0075b48",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d828fb76a5ac89ad",
+   "en_key": "697110cb29a2ba59",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "72e0b003bf610316",
+   "en_key": "42dace93fc6addb8",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c30707b3e59e98dc",
+   "en_key": "426008ec55b83f97",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "06f1d45cc076743d",
+   "en_key": "ef0dd77eca922e72",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "47e682e5d3c8b09e",
+   "en_key": "2d3d777fd7d5c0d5",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3011524dc2aba2f8",
+   "en_key": "6e27851755b34af0",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "eeabf36dd94ff0d1",
+   "en_key": "6d126c3b372a77b4",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b2231d8257830eb2",
+   "en_key": "5750c23a28a3a5cf",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5ac316691abbc300",
+   "en_key": "8f45a2745ffb2792",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "bb118b6642c1b1e4",
+   "en_key": "3dbac9f90db1f001",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ed3a5cd169a64b52",
+   "en_key": "54ce2ed456d9a3fa",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "47c976378fa4df05",
+   "en_key": "e89a88406b2e6d32",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "49f9e936bb206c3e",
+   "en_key": "d3d2d36f8d570a4b",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "80f489b8b4e39270",
+   "en_key": "ee8b4464b0de02a2",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "69bef48d171f8e1c",
+   "en_key": "3f529e5e075c37e4",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "27a7c64bef8a84ad",
+   "en_key": "0af4b522eb037185",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d07e0b70dd3fd0d4",
+   "en_key": "8d1f5d0992e70d71",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c9f08981873dec66",
+   "en_key": "8034e03070b41174",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "19671fb913438702",
+   "en_key": "409873e4cd7fd211",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b0183e8cf0609640",
+   "en_key": "77f36a4a3b08f3d5",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "38da8b6142d1f487",
+   "en_key": "be1443ce2e13d040",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "0ba235f765da888f",
+   "en_key": "6ac226b177296e36",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "734ae5f0ace31529",
+   "en_key": "552a4273473ecaac",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "94c45e60499b1772",
+   "en_key": "32f8af14675c92bc",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "83635e4cad03e958",
+   "en_key": "c9c9b75c8cdfe2aa",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a08c743dde368f59",
+   "en_key": "df467b5b36ebc85c",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c419f0237c753ce1",
+   "en_key": "104020331c874965",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "de51a98d54719447",
+   "en_key": "646e8a8fe9973b01",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b4a6e292831d329d",
+   "en_key": "a465bcc32cc3539f",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e4b7b089ed595ece",
+   "en_key": "f4a4b840def70579",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "4843bd39baf7440b",
+   "en_key": "676fb40373d53eb5",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e3340880082a931e",
+   "en_key": "7610d7e5d7e83f56",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "eb396a0e43e6ff1c",
+   "en_key": "7a1a2276d3553880",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5ae0854528ff8047",
+   "en_key": "7d4b4d2117319ea1",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6b5b9728ade773c4",
+   "en_key": "84773d597f904a1a",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5ba6b395d17e32ca",
+   "en_key": "d0aaacabe317ce6f",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "8c3d7e225164e5d1",
+   "en_key": "2c2303ec4c83d0ce",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d3f430b18aefdbfa",
+   "en_key": "b1a03d76d22aa7c7",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "4727c3bbcc5a6b89",
+   "en_key": "81b79696b738816e",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1bf16fc385cba660",
+   "en_key": "e70594fbd43c8260",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "0b5bd6b58ea5638a",
+   "en_key": "6c2522cf49137b66",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "15f0b35e87215443",
+   "en_key": "c3427e967b08103a",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "f67289973e77ffe1",
+   "en_key": "acf02255dcc1c3a7",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c668222e32db04c3",
+   "en_key": "f90cbe0bedaab095",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3a9aed8bbfd5e4cc",
+   "en_key": "4ca2cbb9cbf93a81",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "63b24bb8d6450cd6",
+   "en_key": "e8fbb3d82bdca697",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "7020bff01e468cff",
+   "en_key": "6a7219ae5d400398",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "0ef94052e1f7b300",
+   "en_key": "723de42951574acf",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "132fb66747f51d27",
+   "en_key": "e0589a680136ef44",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b98040428ddd1957",
+   "en_key": "63f946dbe5e604da",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "644efa42d6963cd7",
+   "en_key": "729c59bb9c1c78fc",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "9e3fdbc730df456d",
+   "en_key": "aa4a70aa29cf83a0",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b7a87dec105aad6e",
+   "en_key": "9dd5c1e4402fc456",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "2a7683ffe6074fdd",
+   "en_key": "e718d0aa2e77116a",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3100ff69b937268c",
+   "en_key": "985c5702e741a06e",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "675921e1335c5c3c",
+   "en_key": "2f23e7f272a43095",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b9ed27a8551b7149",
+   "en_key": "9d2b303c6ae42ee9",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3320b82c88aa5f48",
+   "en_key": "321834f07ceda9e7",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6194e20a159555a2",
+   "en_key": "029e36b079a930da",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "649c7a9dee3183df",
+   "en_key": "7320660c68d6551b",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "676c3145834da0fc",
+   "en_key": "79da06c100ea43d0",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "07553a8f6d000361",
+   "en_key": "c025a73db71cef12",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "fb2d80255c0f2f8c",
+   "en_key": "4d50ccb3001fabe5",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "fa5d510b4702359e",
+   "en_key": "e0266aa2f031b64d",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "914776f9146c4ac4",
+   "en_key": "7085f8954c0de6dc",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5ea33bff6ebe6138",
+   "en_key": "7f79cfbe34c5753d",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "766bd5b422966283",
+   "en_key": "6a20ed5bf09a7abc",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "9379a7d483ab9a8d",
+   "en_key": "74141937db9ff7b3",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "8c6a22482d2939b9",
+   "en_key": "eb995a59b2ce5117",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d920e621fa730f9b",
+   "en_key": "f07d7913521c48e7",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ff4e06a273e1519e",
+   "en_key": "029ff2706041c15d",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "58aebe028647f8b1",
+   "en_key": "8b5a5c8db751c050",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "7ff46ce0db10f4dd",
+   "en_key": "7c5995db97b9a624",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d6006a3cd7c01b5b",
+   "en_key": "8d58d395c8f0e671",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6263fe07478d4534",
+   "en_key": "a3d6bb858d27d27a",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a91cfb9153f67764",
+   "en_key": "fd39e7678bb38a0b",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "dc4a39f096da4128",
+   "en_key": "68b138df7b896a24",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "bb522b3c08b1f583",
+   "en_key": "abec7ac3cf405839",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "723120da28b6100c",
+   "en_key": "235bc03779d7234a",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e2afb926103e01c4",
+   "en_key": "6f8a7078ac5c83ad",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "bbf19fa96ff365cb",
+   "en_key": "89cb965b4b8187e3",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5dea8557b4810a67",
+   "en_key": "070b67c79b7f2402",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a3e5a59135b76d12",
+   "en_key": "f44e24eb90444abf",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d1a1785ac5b6c4d2",
+   "en_key": "7bd1bd838488d250",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6829e264fd6dd8de",
+   "en_key": "31ea70c50ae43e50",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b012b24b8859b245",
+   "en_key": "1e0a806f8fc9d501",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c668f75cf678f184",
+   "en_key": "b158251565cb6000",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "af657a022d104870",
+   "en_key": "586840f776fc1c7b",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "bd84009ff5fe764a",
+   "en_key": "4b22781beb646edd",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "fcc45ce075d32a4e",
+   "en_key": "4bf76c88d2103dd9",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "9b509d240fa94c13",
+   "en_key": "0848cb6edf793bef",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d5ab9180723f11ca",
+   "en_key": "ec700927e5dbc98c",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "4c7fa4586fc6a028",
+   "en_key": "31d81c94b1ee4cd7",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "fb15dc553726951e",
+   "en_key": "f52d6e03dd784295",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b6b387060cdf1fec",
+   "en_key": "12ff6347fb1de108",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "fbefd4d22280cee8",
+   "en_key": "97d6bee3761c128c",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "f9460813a3bd2b7b",
+   "en_key": "94db094160d0bf3d",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "4c50b8f8589399aa",
+   "en_key": "4cc0fd3188d55fc3",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "61f1bdf7fe5c7f43",
+   "en_key": "7f6987d2bdfb0d86",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "084945771a2a2472",
+   "en_key": "dcbcda3911613216",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "625798cc9a3d7f4c",
+   "en_key": "93064dc3f26e7c2f",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e2a7e937c983bfc6",
+   "en_key": "94f678b79ea0f3b5",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1fbb4fbe863cb2c2",
+   "en_key": "3f689d4d5fcecf88",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "37cb74acc8f1ce75",
+   "en_key": "e494984103adfafc",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5d92150d921b4eba",
+   "en_key": "d19cce0cce2b8a89",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "433c5554507e0856",
+   "en_key": "3cc414bcce5feca3",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "f012d0238e6e692b",
+   "en_key": "382bdc65d4ee2959",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "849c732f5b56217b",
+   "en_key": "c3ecf523ad12fdd0",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "cf422b63025abf01",
+   "en_key": "f3596957da70779b",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "576d9568d9c61837",
+   "en_key": "d7d5fe60ef587210",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "15227b8e67f2d745",
+   "en_key": "1034b61bb3e910fc",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5d4e8a1befa496b9",
+   "en_key": "3d783433f3df4694",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "29414d2c5333e4af",
+   "en_key": "d8fd54ff44881f4c",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "97b95f209b70ccf7",
+   "en_key": "23952b2065dd7607",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "995f09eba8a79573",
+   "en_key": "693fedb3bd082502",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b6d39338e61b82be",
+   "en_key": "da0b5dd0167878f8",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "835c0fb9af6dfe35",
+   "en_key": "50ea565c516dd5be",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6bbd130fca46c322",
+   "en_key": "295ac3bbb672b0a8",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e5d21b4c6dff3235",
+   "en_key": "25778309e672e2a3",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c08edfe4e025c1e0",
+   "en_key": "8fc2eaa5a7ca156f",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "f21d14daf96dad7a",
+   "en_key": "c6c93bd542418322",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "af952318b114c964",
+   "en_key": "77df85fb61b016ae",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "289c377f685526ba",
+   "en_key": "be4b9b3fe654c6ec",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e20bea642e388908",
+   "en_key": "e1cc3fd313c72f4b",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "648335ab8e753eed",
+   "en_key": "165d8e47e6a1dbdd",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "cd8f3002dec9ea7b",
+   "en_key": "8595e560b3c017ba",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "18adee1dad51bfb1",
+   "en_key": "e19f0ef2f48d6b30",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d51be55ad9d6b61f",
+   "en_key": "dc97b3a1a0cbfc1f",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e05c8eaaa9b1b221",
+   "en_key": "31f59ff31d0975fd",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "816f36ce062007f1",
+   "en_key": "af78a346f66f33d1",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d5e10a1a122b62d8",
+   "en_key": "6f4c7b6b1100f77d",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "526dd2d0d0c3d257",
+   "en_key": "b4c9bd3c2d8cb1ac",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "15caf08b0e617866",
+   "en_key": "ed08fa0e4698eff5",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "28978a616d43c10b",
+   "en_key": "1ac8900d7c6e0c52",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "0a99fc43370c6b09",
+   "en_key": "4afdb7fe5e02dde7",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c0b8c10ccefaaac0",
+   "en_key": "f8be59515a874add",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c38d23a6a406ad9c",
+   "en_key": "1eef349fdb213463",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c9ba5dfd8609a7a4",
+   "en_key": "94bf8ad1ea9c4249",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "fa2686895d2ae1bd",
+   "en_key": "b26fdedb48fe41a3",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "229e5dcecb241619",
+   "en_key": "9966edbec818199a",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "87c53a3c7725d4d2",
+   "en_key": "01f3de4dfc977b74",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "788ec3c794e29bb9",
+   "en_key": "936531a8ece95237",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a356e155f564f9dd",
+   "en_key": "675f35ad417b3679",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "919649940f4e8309",
+   "en_key": "b09b8b9b2b126eaf",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "60e1ad3ad97639e6",
+   "en_key": "f88aa68aa3972688",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3017f1acc30073c8",
+   "en_key": "d4e4a58f9b047f1c",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ee73e0b47c0029f8",
+   "en_key": "02926244bf25cf23",
+   "category": "caption",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "dd250f34d44ab5cc",
+   "en_key": null,
+   "category": "caption",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "529c7703dff3753f",
+   "en_key": null,
+   "category": "caption",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "9ae1882357913ac5",
+   "en_key": null,
+   "category": "caption",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "30efa05de080b0d9",
+   "en_key": null,
+   "category": "caption",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "90c993eca9f0cf08",
+   "en_key": null,
+   "category": "caption",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "d0adcc721102de6d",
+   "en_key": null,
+   "category": "caption",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "1974b5e730f1af68",
+   "en_key": null,
+   "category": "caption",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "37dfda89be44352b",
+   "en_key": null,
+   "category": "caption",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "7a9c3984613b2121",
+   "en_key": null,
+   "category": "caption",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "ae676902e79568ad",
+   "en_key": "b0d00acd2be9c558",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "8be112ed44ae1c5e",
+   "en_key": "216cf128526c0c0c",
+   "category": "screen",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "f4ab77bec0b3e975",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "9101765fa559f5b4",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "f01fdd179f9feb27",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "116b6c048caa52db",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "fb36ea663a4a1ef5",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "5ae50899ad8a6282",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "11b97620b4c602c4",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "af6f8f1b18eda233",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "6ad435dc6f59fd1b",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "f9a16d3ba853c8df",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "40d3dc44f7e91427",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "dc0130c6cbf14159",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "0a668990f798a023",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "5a3eb76de398981b",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "2df7843d0b02e723",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "80ed855456cc828e",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "8b27f3033c308867",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "cfcddca68d817e5c",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "e672fe8e93f9cebb",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "eed7f7dd5c41597d",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "2ae0cef22c852f80",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "d2ed11b91d8777ae",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "db8e319c0df8b5f0",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "7e73e7c925dc9eac",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "4cb7f30d36e3b7f8",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "0647900d9e9f4c5b",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "3c499eeb89713cb6",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "27af0b03f37d249b",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "09835b850e354d32",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "01b8a86d05b2050b",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "9e06f76d69be05a2",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "40fa9ab4f2a1589e",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "830fa72a0ad2502e",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "4ff19914a20f6ad2",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "ae62c580f5aff61f",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "2275c0be213e1093",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "eb593f2494ce2f62",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "37aa195fde566edf",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "0a5077e32128cb8b",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "a0c88e7328c131d0",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "42138644394967a4",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "2b648ba2c5bbdeb2",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "9fd2638a2e3cd575",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "8ce44e7dc9429486",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "e7759c879f0bfd51",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "99169114c6901757",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "d47163d33719ac07",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "9129c032792481cb",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "485952ce11adb747",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "47d7720b7500ed30",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "d2739cfabf729778",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "6360c3e2ba3096a0",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "d88baf705ac7b453",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "ec4426e353b9e469",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "5545e478e8ed1c8d",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "4fbd431b7b47c38c",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "52528cf24462e9f5",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "148637405c791095",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "768c3a01a19958dd",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "49b279ad9edaffde",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "1caed2b08bf25b35",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "5a34aaac3d6a51f4",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "caa3417d670c4967",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "09ee0c5305f56db8",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "aaeb4434490db57b",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "7f04c2b9c3d9c37f",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "084bcad2995e9ce3",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "57b19ca35b35c9a2",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "63b26d5ca873d33e",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "b249756eddc01772",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "e984583e7b5e0cd6",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "46809111cdaedf03",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "b0f95c472578015b",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "8b909afbcb0234a9",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "6ab240145de9269a",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "5b909c7c12a06f4d",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "c4871546dec90921",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "d0fdd5dfe146620b",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "6d6615d02494da1a",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "f6da81b53a033878",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "f8882d461199d0a9",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "4c1533cfe2c4a97c",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "bf3089738f5ace22",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "a67d408c4ace3123",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "cedffbc585142ab9",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "a9a1ee3bcecf9101",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "46e670060e27de39",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "d764234cd61b076c",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "4bafc0117770a26d",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "27203f4a643f7e56",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "fdf834a7419277d8",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "f9f68b0f967c22f7",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "09e376a053350b0a",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "43bb5349095e2603",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "817f7fa7349e65fa",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "d8c87372b342b060",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "7568ab50493d233c",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "6b0980c819e88c42",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "9fee746a5fdec201",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "8575e21baac370a7",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "ba3932ae52d75735",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "9f550029c865ffe7",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "0493085a75627f12",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "40f79d1f99c7a6ac",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "02fc88f32eded364",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "80c667a6c81355a8",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "e2f73fc8c488c472",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "9110ad4c5375b441",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "6b51e45105c1c759",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "db5bc88c2b4ce85f",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "23f9965169267a9e",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "ab8c3f41de155f2c",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "ea7ef4899f9c73d9",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "b455ca9d9dafc07c",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "020877b23a6a05d4",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "7c9d7aa08cec5405",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "204fd09791507390",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "ed8d6f4f77ee24aa",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "d3ba76d811b0f3ad",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "e1c62a7b29f5d34a",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "5ee40297f0cf7eda",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "9e0e6de7194d9f59",
+   "en_key": null,
+   "category": "sprite",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "c3534688c7e939a0",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "5ce4ec931072c0ec",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "2189fa1c4f8ddb67",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "5ece29c4a5f0a7ab",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "43ab4bb82ee51092",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "3117d0252d8472b4",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "6dc23c07a58e99fe",
+   "en_key": null,
+   "category": "effect",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "0bd822afeb24b3a1",
+   "en_key": "cb6af212679ad668",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ce15d96ba8eea2c0",
+   "en_key": "3ff8666970e14f98",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d7f6e3497bbd9280",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "c6ad7445cd6653b8",
+   "en_key": "fd20037196fe92dc",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6f9b72ac243003a8",
+   "en_key": "02a37b628ae71050",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d80ba6c756d7b60a",
+   "en_key": "f9307bbbe59ef554",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b57ef3717ec837cc",
+   "en_key": "c59c41538f79671a",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b03be7d0de3990d7",
+   "en_key": "c47a4fb318b4e4e2",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ae3d35776bb068c8",
+   "en_key": "abe38f203c3a8ad5",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "8632cf3acd9a3eb2",
+   "en_key": "460ef7d385564347",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "92480b9bbc4656a7",
+   "en_key": "18eb12980b2d6f2f",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e483ceb0557d653a",
+   "en_key": "11001a85ae3ef1f7",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1b826d4c3fe054e0",
+   "en_key": "2db2beee8159b957",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1c8bd1d41849a424",
+   "en_key": "9ee02f9fceacf683",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6ec415f3261b0e42",
+   "en_key": "9596b37624d0da8a",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "55ad2f8db5686bf0",
+   "en_key": "a751e40e4c0036bc",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b53e60a03b9081a0",
+   "en_key": "6b6baa7d265ded65",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "048305d5c163ad0b",
+   "en_key": "e24d956807e20124",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "bc108c4e4e9c36fe",
+   "en_key": "e4de1028395d90c5",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "854d36d3d7704d15",
+   "en_key": "f8925c9cecbccb1e",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1b386766f995b421",
+   "en_key": "e3177a47eb53d0b4",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "634c22348ec40234",
+   "en_key": "9b8bece83ac81856",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e478d6b6ac6be8c0",
+   "en_key": "079cc2df7644880f",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "4b73a136f9c011b6",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "a266944523ef50fd",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "a71bffa33dfa4f3b",
+   "en_key": "aa66a961bafbd6d8",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3cc18903057dcc16",
+   "en_key": "8704b0bdee7f46e0",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c9389bdeeb63f3de",
+   "en_key": "3e6173c6cc9ed705",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "42b28eab6b73fb51",
+   "en_key": "778cb6522a934b5b",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "25baaa3a8ae5338e",
+   "en_key": "965ba31cf5729b62",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "fc3d4eedf0181a60",
+   "en_key": "f259b6dca1ad9e28",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "847920742851a198",
+   "en_key": "a921f3461c3dc237",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "524a49344823aed4",
+   "en_key": "62bbd92b63ca4088",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ed1f8fdaebb6ceb6",
+   "en_key": "28878fa634e4142c",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3b444548142cbf2b",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "b67e64e86791b314",
+   "en_key": "134accf425b5ec4f",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c8e8775283bf4acc",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "051305a5f5521e2f",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "105b4253aa1d2cb2",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "80e7c9ab94ce9304",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "fdc1ffacd572a381",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "978d2d3c4a0a72d9",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "8bf2e34dbae4acd7",
+   "en_key": "0d53d93dbf52beab",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "39056db74a355cc9",
+   "en_key": "f8a2ca06af7da1ec",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1146d95a4e428d21",
+   "en_key": "7529ec053902ca89",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "14ef65b195b033e0",
+   "en_key": "3226e882423949ce",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "240ddc331bdb0241",
+   "en_key": "2d612a57cf70c55a",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c1e5e0bd68cbd6be",
+   "en_key": "a2792783303e9b9a",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "2655cc5e298d4e7e",
+   "en_key": "5d69b61c6598eb88",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "42b6ada088ab8d9f",
+   "en_key": "d0757f081141d443",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e66be8a22c57a97c",
+   "en_key": "1f3bfa272b3b23a3",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e3fe2983cacb901d",
+   "en_key": "71ffa454ef1ed1df",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "df7792ce41bff359",
+   "en_key": "28a0b5434d6e26e9",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "8fb127b6984e30e7",
+   "en_key": "19e5fd2687f83493",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "95b863676f588ba1",
+   "en_key": "b0fdf96bd0317039",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "01c7b5c474cc2a17",
+   "en_key": "ab17f35c6b6e183d",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b9d7f179e0be7d73",
+   "en_key": "02b905ddeeaa03e8",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "b0d0505b81f8952d",
+   "en_key": "d3c02a920bcb41a6",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e11c4d4b6749ec2a",
+   "en_key": "9971196daf673cb2",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "6adab9132ffc8e15",
+   "en_key": "3ddfd20b5e7bca18",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "2a30d9bc094369fe",
+   "en_key": "f6495c990f29a1ab",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "be6671bc6bdcb003",
+   "en_key": "8dd3c940def4b1e6",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "7d3531b0582f9d12",
+   "en_key": "c31bfc10df252cdb",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3a9f57c11938e4b7",
+   "en_key": "e15f130b88c3f875",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "446f145faa3c323f",
+   "en_key": "cc5fde0846659337",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "69bbc9de1ac5bf6d",
+   "en_key": "5a64cc61a0ed0f21",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "41196292ee1b24f2",
+   "en_key": "02074b02cbf16c16",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "f99da490f0eaeb07",
+   "en_key": "652da4e051a13a9c",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "22f45a531d80c7f2",
+   "en_key": "3432f4aecc3e183f",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "4e280a401a91f24e",
+   "en_key": "5ed1f26ce54c5682",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "851acac617ef45e2",
+   "en_key": "f9ba8d078663610e",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a676eb8ee032f2ed",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "3c4094d29377cbc5",
+   "en_key": "632738f30bc4e37d",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "72e6730b2739d952",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "259358dec4594042",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "a22e637f0e3f4e17",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "ec6c032dc8dc381c",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "4b0479c3f1685c3f",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "d13a7a8caf545b0f",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "cbae9fe59c50b606",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "ca864ba0d65c9914",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "50537fefbd4e5f77",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "d8ed7fa4142cbea1",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "2bfa218e3de1c556",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "0efceae1e35d8b38",
+   "en_key": "34ecd1a23d80d7e9",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "3eea34169065c64e",
+   "en_key": "5610204212c23966",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "662990ba1044df3b",
+   "en_key": "36ae7f5c857f0d2c",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c154c1a23a714575",
+   "en_key": "6fa5943aa8cfaeb0",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a34b180535ad12b2",
+   "en_key": "27998aad09be5c6f",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "18d7de55d9be1b66",
+   "en_key": "6607db10cf900461",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "38e9f4e0b3d0c87e",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "db673e0071fabc5d",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "9ac7ce80bf3a4df0",
+   "en_key": "a55fa02d02873742",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a671be324c5e3e95",
+   "en_key": "d75d46a7c0b29b82",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "5d6dbc900e42b443",
+   "en_key": "76436fd3751033b1",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e4530ac9ae74e6d8",
+   "en_key": "e4459690591e2f3f",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "a39e083500d8d5fb",
+   "en_key": "5d1f3c110689fc2d",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "108347628f459c45",
+   "en_key": "848bc8a7d5a272df",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c3dab71cdbe33b25",
+   "en_key": "93e49ac5102f2ae6",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "f396ddb3ec6f29f7",
+   "en_key": "40409a72ecae7026",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "319b80e54f3228ea",
+   "en_key": "c3fdc42b8dfac446",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "1c61dc235cb7599e",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "35e9f9845a787d76",
+   "en_key": "ad051f385f99db92",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "d507d0c1f60481e0",
+   "en_key": "31cb3846d1de44b7",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "30052f25bacd322c",
+   "en_key": "30147c79f0ea9f86",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "398cd689d8342d02",
+   "en_key": "7176c026dc73a589",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ddfbc4a199dd61b4",
+   "en_key": "f94b11a86aae11d3",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "16ec817d196e6f60",
+   "en_key": "7955d50a3155576f",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c75c7c0ee01d3c0e",
+   "en_key": "769fbaa41ad088bf",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "bc50903e224f54b8",
+   "en_key": "21d8e3b6727648a7",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e41e2d4a8e0e0bc0",
+   "en_key": "fb7a3f620273acb5",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "55e94cf2fdb4b049",
+   "en_key": "dcea4a3323128327",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "320af669e4dd62cc",
+   "en_key": "04d32e22771ef875",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "91098f73aa9ebc33",
+   "en_key": "4881a7b7de130f47",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "2c286d8296ea67fb",
+   "en_key": "fae1bff58a212c93",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e80a715ae308b4dd",
+   "en_key": "5bcde1637ee45c3f",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "0fd4b875f7f3d4f7",
+   "en_key": "d6b4baee27e01869",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "114af04f6ae13bbe",
+   "en_key": "693d03944a94c92b",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "fb2a9b2981b7bd9d",
+   "en_key": "a633436da8477d16",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "2faa3d4defb83baa",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "f422cad4be6239c6",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "18d396ade80314a6",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "bd7bb546f2afda44",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "f030c3ad359e67c3",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "a5ecba594e84cbd5",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "5c2af20d3cc1e04e",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "57be38166ef6db54",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "94d9d898e9b07ce5",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "0fb3620c49d1d7f8",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "14451c7246c7f6ee",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "ab8ac88e6d0fcd4c",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "daf8be7f943ac60f",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "0d4ff7174b1293f1",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "4a99fd139b157b4e",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "a1939959e64a6174",
+   "en_key": "86f9ee640f6d07e1",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "8c50ce4d86c8bcb9",
+   "en_key": "151965f3383e7e83",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "c32a35cd4b279c43",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "42ccd4caf5e82754",
+   "en_key": "b20e12ca0c43d197",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "97f4e50cc4d8aaac",
+   "en_key": null,
+   "category": "ui",
+   "en": "en_missing"
+  },
+  {
+   "jp_key": "e0508db6124c3311",
+   "en_key": "3b658e710adac1ea",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "9e6464b9c04a2ddd",
+   "en_key": "8b57184cf7b5cbd2",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "790b456583a2b4c3",
+   "en_key": "9dbab19d4c231983",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "fe291367ce674f94",
+   "en_key": "8cc583648fb73c5a",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "88f35c44d5c0d05a",
+   "en_key": "1b99b8d874d586a0",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "ad257b6b363006ad",
+   "en_key": "809952d5c19578f0",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "e3e41acffbdc03af",
+   "en_key": "ba0f688716aa4b70",
+   "category": "ui",
+   "en": "en_own"
+  },
+  {
+   "jp_key": "901ee21b9f4bc455",
+   "en_key": "2a4979b28401d688",
+   "category": "ui",
+   "en": "en_own"
+  }
+ ],
+ "en_only_pictures": [
+  "1a30b244d6024792",
+  "28d6501e9f037795",
+  "461f55b54e62b171",
+  "58a251f1a0ea2b54",
+  "5a46fccaae7c4f0b",
+  "5ba43a5724e024f0",
+  "6a0eaec2a38f92df",
+  "6a7fd2f55ca1699e",
+  "6ddb25f4b75c5d70",
+  "71ab35cf9be1381d",
+  "7f73727f6e510a93",
+  "831b40199b327c94",
+  "857fdee6063365d1",
+  "8598fd9dff1031b7",
+  "86c1d696c74b0964",
+  "8f9c4f05048224d1",
+  "991473c468932f6a",
+  "9ed69501bf5e0bb7",
+  "a91b916ab29f70a7",
+  "c167e4bf6db693c2",
+  "d25fb4f5a1d24e30",
+  "dad6c046396c04a5",
+  "dbd01c60cdf05bfd",
+  "df6972996c53c844",
+  "e3336e3ffe54a2e6",
+  "e36a13cd5ad3b062",
+  "e4f4f96cb3959df2",
+  "eecc6aeaa4fa3114",
+  "f03f6b34e7662879",
+  "f1f7213fa1ede686",
+  "ff23bcbbf2472eb9",
+  "ff3353f2ceade288"
+ ]
+}

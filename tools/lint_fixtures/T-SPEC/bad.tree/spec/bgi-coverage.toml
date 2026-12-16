@@ -1,0 +1,20 @@
+[meta]
+format = "utsusemi-bgi-coverage/1"
+
+[[command]]
+token = "0x010"
+decision = "op"
+ops = ["WAIT"]
+
+[[command]]
+token = "0x020"
+decision = "folded"
+reason = "a constant the converter applies"
+
+[[base]]
+tokens = ["push"]
+ops = ["TEXT"]
+
+[[command]]
+token = "0x030"
+decision = "op"

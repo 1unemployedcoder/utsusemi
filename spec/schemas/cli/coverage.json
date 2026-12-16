@@ -1,0 +1,120 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "coverage.json",
+ "title": "utsusemi coverage --json",
+ "description": "The traces' executions against every command site. Exit 1 when a command has an error.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "command",
+  "ok",
+  "exit"
+ ],
+ "allOf": [
+  {
+   "$ref": "common.json#/$defs/outcome"
+  }
+ ],
+ "properties": {
+  "command": {
+   "const": "coverage"
+  },
+  "ok": {
+   "type": "boolean",
+   "description": "true exactly when exit is 0"
+  },
+  "exit": {
+   "$ref": "common.json#/$defs/exit"
+  },
+  "error": {
+   "$ref": "common.json#/$defs/error"
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "errors",
+    "out",
+    "totals",
+    "traces"
+   ],
+   "properties": {
+    "totals": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "game_commands",
+      "game_commands_observed",
+      "scenario_files",
+      "scenario_files_entered",
+      "sites",
+      "sites_executed"
+     ],
+     "properties": {
+      "game_commands": {
+       "$ref": "common.json#/$defs/count",
+       "description": "game commands of the census"
+      },
+      "game_commands_observed": {
+       "$ref": "common.json#/$defs/count",
+       "description": "of them observed in the traces"
+      },
+      "sites": {
+       "$ref": "common.json#/$defs/count",
+       "description": "command sites"
+      },
+      "sites_executed": {
+       "$ref": "common.json#/$defs/count",
+       "description": "of them executed"
+      },
+      "scenario_files": {
+       "$ref": "common.json#/$defs/count",
+       "description": "scenario files"
+      },
+      "scenario_files_entered": {
+       "$ref": "common.json#/$defs/count",
+       "description": "of them entered"
+      }
+     },
+     "description": "the totals"
+    },
+    "traces": {
+     "$ref": "common.json#/$defs/count",
+     "description": "traces read"
+    },
+    "errors": {
+     "type": "array",
+     "description": "commands with an error in the table",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "error",
+       "name",
+       "token"
+      ],
+      "properties": {
+       "token": {
+        "type": "string",
+        "description": "the command's token"
+       },
+       "name": {
+        "type": "string",
+        "description": "its handler name"
+       },
+       "error": {
+        "type": "string",
+        "description": "the problem"
+       }
+      }
+     }
+    },
+    "out": {
+     "$ref": "common.json#/$defs/path",
+     "description": "the output folder"
+    }
+   },
+   "description": "the coverage table"
+  }
+ }
+}

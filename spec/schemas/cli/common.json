@@ -1,0 +1,41 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "common.json",
+ "title": "utsusemi --json: the document when no command could be named",
+ "description": "The definitions every command's document shares, and the document of a command line whose command could not be determined (a usage error before any command).",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["command", "ok", "exit", "error"],
+ "allOf": [{"$ref": "#/$defs/outcome"}],
+ "properties": {
+  "command": {"type": "null", "description": "no command could be named"},
+  "ok": {"const": false},
+  "exit": {"const": 2, "description": "usage"},
+  "error": {"$ref": "#/$defs/error"}
+ },
+ "$defs": {
+  "error": {
+   "type": "object",
+   "description": "why the command could not run",
+   "additionalProperties": false,
+   "required": ["kind", "message"],
+   "properties": {
+    "kind": {"enum": ["usage", "missing_input", "failed", "crash"], "description": "usage: exit 2; missing_input: exit 3; failed: exit 1 (the converter's own error, with what and where); crash: exit 1 (an error the converter did not foresee, its traceback on stderr)"},
+    "message": {"type": "string", "description": "the reason, with the file, entry or tool it concerns"}
+   }
+  },
+  "exit": {"enum": [0, 1, 2, 3], "description": "0 ok, 1 a check failed or the run failed, 2 usage, 3 missing input"},
+  "outcome": {
+   "description": "a document holds a result or an error, never both and never neither; ok exactly when exit is 0; the error's kind is its exit code's",
+   "oneOf": [
+    {"required": ["result"], "not": {"required": ["error"]}, "properties": {"ok": {"const": true}, "exit": {"const": 0}}},
+    {"required": ["result"], "not": {"required": ["error"]}, "properties": {"ok": {"const": false}, "exit": {"const": 1}}},
+    {"required": ["error"], "not": {"required": ["result"]}, "properties": {"ok": {"const": false}, "exit": {"const": 1}, "error": {"properties": {"kind": {"enum": ["failed", "crash"]}}}}},
+    {"required": ["error"], "not": {"required": ["result"]}, "properties": {"ok": {"const": false}, "exit": {"const": 2}, "error": {"properties": {"kind": {"const": "usage"}}}}},
+    {"required": ["error"], "not": {"required": ["result"]}, "properties": {"ok": {"const": false}, "exit": {"const": 3}, "error": {"properties": {"kind": {"const": "missing_input"}}}}}
+   ]
+  },
+  "count": {"type": "integer", "minimum": 0},
+  "path": {"type": "string", "description": "an absolute path on this machine"}
+ }
+}

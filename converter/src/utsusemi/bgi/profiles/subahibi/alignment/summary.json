@@ -1,0 +1,4580 @@
+{
+ "format": "utsusemi-alignment-summary/2",
+ "profile_key_check": "2e5069c3b3bb541b",
+ "jp_scenario_files": 130,
+ "en_scenario_files": 127,
+ "files_aligned": 127,
+ "jp_only_files": [
+  "b50e5bd4855a37f0",
+  "b5c9493c052f25d7",
+  "fd29ee12a979cb69"
+ ],
+ "en_only_files": [],
+ "dispatch_tables_differ_at": [],
+ "model": {
+  "en_chars_per_jp_char": 2.05,
+  "variance": 8.1107,
+  "tail_weight": 0.0173,
+  "measured_on_pairs": 28930,
+  "speakers_mapped": 38
+ },
+ "accuracy_check": {
+  "hidden_voiced_lines": 14265,
+  "paired_as_by_voice": 14227,
+  "share": 0.99734,
+  "hidden_in_runs_of": 8
+ },
+ "by_kind": {
+  "aligned/backlog": {
+   "1:1": 99,
+   "conf<0.5": 1,
+   "conf>=0.9": 99,
+   "en_units": 100,
+   "en_units_n:m": 1,
+   "jp_units": 101,
+   "jp_units_1:1": 99,
+   "jp_units_n:m": 2,
+   "merges": 1,
+   "n:m": 1
+  },
+  "aligned/choice": {
+   "1:1": 111,
+   "conf>=0.9": 111,
+   "en_units": 111,
+   "jp_units": 111,
+   "jp_units_1:1": 111
+  },
+  "aligned/msg": {
+   "1:1": 58846,
+   "conf<0.5": 292,
+   "conf>=0.5": 198,
+   "conf>=0.9": 58421,
+   "en_only": 70,
+   "en_units": 59026,
+   "en_units_n:m": 110,
+   "jp_only": 44,
+   "jp_units": 59062,
+   "jp_units_1:1": 58846,
+   "jp_units_n:m": 172,
+   "merges": 46,
+   "n:m": 65,
+   "splits": 19
+  },
+  "aligned/ruby": {
+   "en_units": 0,
+   "jp_only": 1690,
+   "jp_units": 1690
+  },
+  "aligned/save_comment": {
+   "1:1": 79,
+   "conf>=0.9": 79,
+   "en_units": 79,
+   "jp_units": 79,
+   "jp_units_1:1": 79
+  },
+  "aligned/scene_name": {
+   "1:1": 90,
+   "conf>=0.9": 90,
+   "en_units": 90,
+   "jp_units": 90,
+   "jp_units_1:1": 90
+  },
+  "debug/msg": {
+   "1:1": 6,
+   "conf<0.5": 6,
+   "conf>=0.5": 2,
+   "en_units": 8,
+   "en_units_n:m": 2,
+   "jp_only": 69,
+   "jp_units": 81,
+   "jp_units_1:1": 6,
+   "jp_units_n:m": 6,
+   "merges": 2,
+   "n:m": 2
+  },
+  "jp_only_files/choice": {
+   "en_units": 0,
+   "jp_only": 2,
+   "jp_units": 2
+  },
+  "jp_only_files/msg": {
+   "en_units": 0,
+   "jp_only": 2396,
+   "jp_units": 2396
+  },
+  "jp_only_files/ruby": {
+   "en_units": 0,
+   "jp_only": 18,
+   "jp_units": 18
+  },
+  "jp_only_files/save_comment": {
+   "en_units": 0,
+   "jp_only": 1,
+   "jp_units": 1
+  },
+  "jp_only_files/scene_name": {
+   "en_units": 0,
+   "jp_only": 1,
+   "jp_units": 1
+  }
+ },
+ "by_file_class": {
+  "0236c1376bc1e4a3/choice": {
+   "1:1": 2,
+   "conf>=0.9": 2,
+   "en_units": 2,
+   "jp_units": 2,
+   "jp_units_1:1": 2
+  },
+  "0236c1376bc1e4a3/msg": {
+   "1:1": 5559,
+   "conf<0.5": 5,
+   "conf>=0.5": 4,
+   "conf>=0.9": 5552,
+   "en_only": 8,
+   "en_units": 5571,
+   "en_units_n:m": 4,
+   "jp_only": 1,
+   "jp_units": 5562,
+   "jp_units_1:1": 5559,
+   "jp_units_n:m": 2,
+   "n:m": 2,
+   "splits": 2
+  },
+  "0236c1376bc1e4a3/ruby": {
+   "en_units": 0,
+   "jp_only": 109,
+   "jp_units": 109
+  },
+  "16fead6614d4d1f8/backlog": {
+   "1:1": 20,
+   "conf>=0.9": 20,
+   "en_units": 20,
+   "jp_units": 20,
+   "jp_units_1:1": 20
+  },
+  "16fead6614d4d1f8/choice": {
+   "1:1": 5,
+   "conf>=0.9": 5,
+   "en_units": 5,
+   "jp_units": 5,
+   "jp_units_1:1": 5
+  },
+  "16fead6614d4d1f8/msg": {
+   "1:1": 4880,
+   "conf<0.5": 15,
+   "conf>=0.5": 5,
+   "conf>=0.9": 4865,
+   "en_only": 1,
+   "en_units": 4886,
+   "en_units_n:m": 5,
+   "jp_only": 1,
+   "jp_units": 4891,
+   "jp_units_1:1": 4880,
+   "jp_units_n:m": 10,
+   "merges": 5,
+   "n:m": 5
+  },
+  "16fead6614d4d1f8/ruby": {
+   "en_units": 0,
+   "jp_only": 212,
+   "jp_units": 212
+  },
+  "16fead6614d4d1f8/save_comment": {
+   "1:1": 10,
+   "conf>=0.9": 10,
+   "en_units": 10,
+   "jp_units": 10,
+   "jp_units_1:1": 10
+  },
+  "16fead6614d4d1f8/scene_name": {
+   "1:1": 10,
+   "conf>=0.9": 10,
+   "en_units": 10,
+   "jp_units": 10,
+   "jp_units_1:1": 10
+  },
+  "2f11ef1e690e46cc/backlog": {
+   "1:1": 12,
+   "conf>=0.9": 12,
+   "en_units": 12,
+   "jp_units": 12,
+   "jp_units_1:1": 12
+  },
+  "2f11ef1e690e46cc/msg": {
+   "1:1": 2481,
+   "conf<0.5": 1,
+   "conf>=0.5": 3,
+   "conf>=0.9": 2479,
+   "en_only": 4,
+   "en_units": 2489,
+   "en_units_n:m": 4,
+   "jp_only": 3,
+   "jp_units": 2486,
+   "jp_units_1:1": 2481,
+   "jp_units_n:m": 2,
+   "n:m": 2,
+   "splits": 2
+  },
+  "2f11ef1e690e46cc/ruby": {
+   "en_units": 0,
+   "jp_only": 30,
+   "jp_units": 30
+  },
+  "2f11ef1e690e46cc/save_comment": {
+   "1:1": 6,
+   "conf>=0.9": 6,
+   "en_units": 6,
+   "jp_units": 6,
+   "jp_units_1:1": 6
+  },
+  "2f11ef1e690e46cc/scene_name": {
+   "1:1": 11,
+   "conf>=0.9": 11,
+   "en_units": 11,
+   "jp_units": 11,
+   "jp_units_1:1": 11
+  },
+  "35903344bb9ccf51/choice": {
+   "1:1": 4,
+   "conf>=0.9": 4,
+   "en_units": 4,
+   "jp_units": 4,
+   "jp_units_1:1": 4
+  },
+  "35903344bb9ccf51/msg": {
+   "1:1": 26,
+   "conf>=0.9": 26,
+   "en_units": 26,
+   "jp_units": 26,
+   "jp_units_1:1": 26
+  },
+  "7a9d438d8a0f22f5/backlog": {
+   "1:1": 2,
+   "conf>=0.9": 2,
+   "en_units": 2,
+   "jp_units": 2,
+   "jp_units_1:1": 2
+  },
+  "7a9d438d8a0f22f5/msg": {
+   "1:1": 2765,
+   "conf>=0.9": 2765,
+   "en_units": 2765,
+   "jp_units": 2765,
+   "jp_units_1:1": 2765
+  },
+  "7a9d438d8a0f22f5/ruby": {
+   "en_units": 0,
+   "jp_only": 17,
+   "jp_units": 17
+  },
+  "7a9d438d8a0f22f5/save_comment": {
+   "1:1": 8,
+   "conf>=0.9": 8,
+   "en_units": 8,
+   "jp_units": 8,
+   "jp_units_1:1": 8
+  },
+  "7a9d438d8a0f22f5/scene_name": {
+   "1:1": 8,
+   "conf>=0.9": 8,
+   "en_units": 8,
+   "jp_units": 8,
+   "jp_units_1:1": 8
+  },
+  "aaf92208549a7d81/backlog": {
+   "1:1": 20,
+   "conf>=0.9": 20,
+   "en_units": 20,
+   "jp_units": 20,
+   "jp_units_1:1": 20
+  },
+  "aaf92208549a7d81/choice": {
+   "1:1": 68,
+   "conf>=0.9": 68,
+   "en_units": 68,
+   "jp_units": 68,
+   "jp_units_1:1": 68
+  },
+  "aaf92208549a7d81/msg": {
+   "1:1": 17482,
+   "conf<0.5": 39,
+   "conf>=0.5": 28,
+   "conf>=0.9": 17438,
+   "en_only": 17,
+   "en_units": 17524,
+   "en_units_n:m": 25,
+   "jp_only": 4,
+   "jp_units": 17568,
+   "jp_units_1:1": 17482,
+   "jp_units_n:m": 82,
+   "merges": 21,
+   "n:m": 23,
+   "splits": 2
+  },
+  "aaf92208549a7d81/ruby": {
+   "en_units": 0,
+   "jp_only": 848,
+   "jp_units": 848
+  },
+  "aaf92208549a7d81/save_comment": {
+   "1:1": 15,
+   "conf>=0.9": 15,
+   "en_units": 15,
+   "jp_units": 15,
+   "jp_units_1:1": 15
+  },
+  "aaf92208549a7d81/scene_name": {
+   "1:1": 21,
+   "conf>=0.9": 21,
+   "en_units": 21,
+   "jp_units": 21,
+   "jp_units_1:1": 21
+  },
+  "e54034f28684c3de/choice": {
+   "1:1": 2,
+   "conf>=0.9": 2,
+   "en_units": 2,
+   "jp_units": 2,
+   "jp_units_1:1": 2
+  },
+  "e54034f28684c3de/msg": {
+   "1:1": 9788,
+   "conf<0.5": 4,
+   "conf>=0.5": 3,
+   "conf>=0.9": 9784,
+   "en_only": 2,
+   "en_units": 9803,
+   "en_units_n:m": 13,
+   "jp_only": 1,
+   "jp_units": 9802,
+   "jp_units_1:1": 9788,
+   "jp_units_n:m": 13,
+   "merges": 1,
+   "n:m": 3,
+   "splits": 2
+  },
+  "e54034f28684c3de/ruby": {
+   "en_units": 0,
+   "jp_only": 116,
+   "jp_units": 116
+  },
+  "e54034f28684c3de/save_comment": {
+   "1:1": 16,
+   "conf>=0.9": 16,
+   "en_units": 16,
+   "jp_units": 16,
+   "jp_units_1:1": 16
+  },
+  "e54034f28684c3de/scene_name": {
+   "1:1": 16,
+   "conf>=0.9": 16,
+   "en_units": 16,
+   "jp_units": 16,
+   "jp_units_1:1": 16
+  },
+  "e8a03bf9a9a636f2/backlog": {
+   "1:1": 10,
+   "conf>=0.9": 10,
+   "en_units": 10,
+   "jp_units": 10,
+   "jp_units_1:1": 10
+  },
+  "e8a03bf9a9a636f2/msg": {
+   "1:1": 1380,
+   "conf<0.5": 3,
+   "conf>=0.5": 5,
+   "conf>=0.9": 1373,
+   "en_only": 2,
+   "en_units": 1384,
+   "en_units_n:m": 2,
+   "jp_only": 1,
+   "jp_units": 1382,
+   "jp_units_1:1": 1380,
+   "jp_units_n:m": 1,
+   "n:m": 1,
+   "splits": 1
+  },
+  "e8a03bf9a9a636f2/ruby": {
+   "en_units": 0,
+   "jp_only": 31,
+   "jp_units": 31
+  },
+  "e8a03bf9a9a636f2/save_comment": {
+   "1:1": 3,
+   "conf>=0.9": 3,
+   "en_units": 3,
+   "jp_units": 3,
+   "jp_units_1:1": 3
+  },
+  "e8a03bf9a9a636f2/scene_name": {
+   "1:1": 3,
+   "conf>=0.9": 3,
+   "en_units": 3,
+   "jp_units": 3,
+   "jp_units_1:1": 3
+  },
+  "f478cc3436dddb17/backlog": {
+   "1:1": 13,
+   "conf>=0.9": 13,
+   "en_units": 13,
+   "jp_units": 13,
+   "jp_units_1:1": 13
+  },
+  "f478cc3436dddb17/choice": {
+   "1:1": 5,
+   "conf>=0.9": 5,
+   "en_units": 5,
+   "jp_units": 5,
+   "jp_units_1:1": 5
+  },
+  "f478cc3436dddb17/msg": {
+   "1:1": 8044,
+   "conf<0.5": 206,
+   "conf>=0.5": 137,
+   "conf>=0.9": 7726,
+   "en_only": 33,
+   "en_units": 8130,
+   "en_units_n:m": 53,
+   "jp_only": 33,
+   "jp_units": 8131,
+   "jp_units_1:1": 8044,
+   "jp_units_n:m": 54,
+   "merges": 15,
+   "n:m": 25,
+   "splits": 10
+  },
+  "f478cc3436dddb17/ruby": {
+   "en_units": 0,
+   "jp_only": 249,
+   "jp_units": 249
+  },
+  "f478cc3436dddb17/save_comment": {
+   "1:1": 12,
+   "conf>=0.9": 12,
+   "en_units": 12,
+   "jp_units": 12,
+   "jp_units_1:1": 12
+  },
+  "f478cc3436dddb17/scene_name": {
+   "1:1": 12,
+   "conf>=0.9": 12,
+   "en_units": 12,
+   "jp_units": 12,
+   "jp_units_1:1": 12
+  },
+  "fa853a7e40d4ed79/backlog": {
+   "1:1": 22,
+   "conf<0.5": 1,
+   "conf>=0.9": 22,
+   "en_units": 23,
+   "en_units_n:m": 1,
+   "jp_units": 24,
+   "jp_units_1:1": 22,
+   "jp_units_n:m": 2,
+   "merges": 1,
+   "n:m": 1
+  },
+  "fa853a7e40d4ed79/choice": {
+   "1:1": 25,
+   "conf>=0.9": 25,
+   "en_units": 25,
+   "jp_units": 25,
+   "jp_units_1:1": 25
+  },
+  "fa853a7e40d4ed79/msg": {
+   "1:1": 6441,
+   "conf<0.5": 19,
+   "conf>=0.5": 13,
+   "conf>=0.9": 6413,
+   "en_only": 3,
+   "en_units": 6448,
+   "en_units_n:m": 4,
+   "jp_units": 6449,
+   "jp_units_1:1": 6441,
+   "jp_units_n:m": 8,
+   "merges": 4,
+   "n:m": 4
+  },
+  "fa853a7e40d4ed79/ruby": {
+   "en_units": 0,
+   "jp_only": 78,
+   "jp_units": 78
+  },
+  "fa853a7e40d4ed79/save_comment": {
+   "1:1": 9,
+   "conf>=0.9": 9,
+   "en_units": 9,
+   "jp_units": 9,
+   "jp_units_1:1": 9
+  },
+  "fa853a7e40d4ed79/scene_name": {
+   "1:1": 9,
+   "conf>=0.9": 9,
+   "en_units": 9,
+   "jp_units": 9,
+   "jp_units_1:1": 9
+  }
+ },
+ "audit_non_ascii_outside_text_arguments": 0,
+ "dynamic_text_sites": {
+  "2e9216696d8447f0": 1
+ },
+ "files": [
+  {
+   "file": "ed822e3a5fba0497",
+   "archive": "16fead6614d4d1f8",
+   "class": "16fead6614d4d1f8",
+   "in_en": true,
+   "counts": {
+    "backlog": {
+     "1:1": 15,
+     "conf>=0.9": 15,
+     "en_units": 15,
+     "jp_units": 15,
+     "jp_units_1:1": 15
+    },
+    "msg": {
+     "1:1": 94,
+     "conf>=0.9": 94,
+     "en_units": 94,
+     "jp_units": 94,
+     "jp_units_1:1": 94
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 10,
+     "jp_units": 10
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "1b74f639838946cd",
+   "archive": "16fead6614d4d1f8",
+   "class": "16fead6614d4d1f8",
+   "in_en": true,
+   "counts": {
+    "backlog": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "msg": {
+     "1:1": 283,
+     "conf>=0.9": 283,
+     "en_units": 283,
+     "jp_units": 283,
+     "jp_units_1:1": 283
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "0b616d922467824a",
+   "archive": "16fead6614d4d1f8",
+   "class": "16fead6614d4d1f8",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 1042,
+     "conf>=0.9": 1042,
+     "en_units": 1042,
+     "jp_units": 1042,
+     "jp_units_1:1": 1042
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 56,
+     "jp_units": 56
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "f8abd41859693b73",
+   "archive": "16fead6614d4d1f8",
+   "class": "16fead6614d4d1f8",
+   "in_en": true,
+   "counts": {
+    "backlog": {
+     "1:1": 2,
+     "conf>=0.9": 2,
+     "en_units": 2,
+     "jp_units": 2,
+     "jp_units_1:1": 2
+    },
+    "msg": {
+     "1:1": 493,
+     "conf>=0.9": 493,
+     "en_units": 493,
+     "jp_units": 493,
+     "jp_units_1:1": 493
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 22,
+     "jp_units": 22
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "6a25982ffb0f3eb8",
+   "archive": "16fead6614d4d1f8",
+   "class": "16fead6614d4d1f8",
+   "in_en": true,
+   "counts": {
+    "backlog": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "choice": {
+     "1:1": 5,
+     "conf>=0.9": 5,
+     "en_units": 5,
+     "jp_units": 5,
+     "jp_units_1:1": 5
+    },
+    "msg": {
+     "1:1": 655,
+     "conf>=0.9": 655,
+     "en_units": 655,
+     "jp_units": 655,
+     "jp_units_1:1": 655
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 10,
+     "jp_units": 10
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "a53dda612ca12ae9",
+   "archive": "16fead6614d4d1f8",
+   "class": "16fead6614d4d1f8",
+   "in_en": true,
+   "counts": {
+    "backlog": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "msg": {
+     "1:1": 462,
+     "conf>=0.9": 462,
+     "en_units": 462,
+     "jp_units": 462,
+     "jp_units_1:1": 462
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 7,
+     "jp_units": 7
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "a6d23cfbfc9f2ce8",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 141,
+     "conf>=0.9": 141,
+     "en_units": 141,
+     "jp_units": 141,
+     "jp_units_1:1": 141
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 2,
+     "jp_units": 2
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "f0b9b84c8e2af43f",
+   "archive": "16fead6614d4d1f8",
+   "class": "16fead6614d4d1f8",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 556,
+     "conf<0.5": 10,
+     "conf>=0.5": 2,
+     "conf>=0.9": 549,
+     "en_units": 561,
+     "en_units_n:m": 5,
+     "jp_units": 566,
+     "jp_units_1:1": 556,
+     "jp_units_n:m": 10,
+     "merges": 5,
+     "n:m": 5
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 3,
+     "jp_units": 3
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "f08056dce44b05b4",
+   "archive": "16fead6614d4d1f8",
+   "class": "16fead6614d4d1f8",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 593,
+     "conf>=0.9": 593,
+     "en_units": 593,
+     "jp_units": 593,
+     "jp_units_1:1": 593
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 5,
+     "jp_units": 5
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "fdcfdf5935ec9bbe",
+   "archive": "16fead6614d4d1f8",
+   "class": "16fead6614d4d1f8",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 586,
+     "conf<0.5": 5,
+     "conf>=0.5": 3,
+     "conf>=0.9": 578,
+     "en_only": 1,
+     "en_units": 587,
+     "jp_only": 1,
+     "jp_units": 587,
+     "jp_units_1:1": 586
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 98,
+     "jp_units": 98
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "342b808d8f22530a",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 187,
+     "conf>=0.9": 187,
+     "en_units": 187,
+     "jp_units": 187,
+     "jp_units_1:1": 187
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 1,
+     "jp_units": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "34137c8d8f0dba5d",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 151,
+     "conf>=0.9": 151,
+     "en_units": 151,
+     "jp_units": 151,
+     "jp_units_1:1": 151
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 3,
+     "jp_units": 3
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "77da7299c16fabe4",
+   "archive": "16fead6614d4d1f8",
+   "class": "16fead6614d4d1f8",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 116,
+     "conf>=0.9": 116,
+     "en_units": 116,
+     "jp_units": 116,
+     "jp_units_1:1": 116
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 1,
+     "jp_units": 1
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "a43237bf9e6adc74",
+   "archive": "fa853a7e40d4ed79",
+   "class": "fa853a7e40d4ed79",
+   "in_en": true,
+   "counts": {
+    "backlog": {
+     "1:1": 9,
+     "conf<0.5": 1,
+     "conf>=0.9": 9,
+     "en_units": 10,
+     "en_units_n:m": 1,
+     "jp_units": 11,
+     "jp_units_1:1": 9,
+     "jp_units_n:m": 2,
+     "merges": 1,
+     "n:m": 1
+    },
+    "msg": {
+     "1:1": 234,
+     "conf<0.5": 13,
+     "conf>=0.5": 11,
+     "conf>=0.9": 211,
+     "en_only": 1,
+     "en_units": 236,
+     "en_units_n:m": 1,
+     "jp_units": 236,
+     "jp_units_1:1": 234,
+     "jp_units_n:m": 2,
+     "merges": 1,
+     "n:m": 1
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 9,
+     "jp_units": 9
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "9ccb78bf9a94f706",
+   "archive": "fa853a7e40d4ed79",
+   "class": "fa853a7e40d4ed79",
+   "in_en": true,
+   "counts": {
+    "choice": {
+     "1:1": 2,
+     "conf>=0.9": 2,
+     "en_units": 2,
+     "jp_units": 2,
+     "jp_units_1:1": 2
+    },
+    "msg": {
+     "1:1": 450,
+     "conf>=0.9": 450,
+     "en_units": 450,
+     "jp_units": 450,
+     "jp_units_1:1": 450
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 2,
+     "jp_units": 2
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "9ccb79bf9a94f8b9",
+   "archive": "fa853a7e40d4ed79",
+   "class": "fa853a7e40d4ed79",
+   "in_en": true,
+   "counts": {
+    "choice": {
+     "1:1": 8,
+     "conf>=0.9": 8,
+     "en_units": 8,
+     "jp_units": 8,
+     "jp_units_1:1": 8
+    },
+    "msg": {
+     "1:1": 1061,
+     "conf>=0.9": 1061,
+     "en_units": 1061,
+     "jp_units": 1061,
+     "jp_units_1:1": 1061
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 18,
+     "jp_units": 18
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "9ccb7abf9a94fa6c",
+   "archive": "fa853a7e40d4ed79",
+   "class": "fa853a7e40d4ed79",
+   "in_en": true,
+   "counts": {
+    "backlog": {
+     "1:1": 12,
+     "conf>=0.9": 12,
+     "en_units": 12,
+     "jp_units": 12,
+     "jp_units_1:1": 12
+    },
+    "choice": {
+     "1:1": 11,
+     "conf>=0.9": 11,
+     "en_units": 11,
+     "jp_units": 11,
+     "jp_units_1:1": 11
+    },
+    "msg": {
+     "1:1": 1261,
+     "conf<0.5": 1,
+     "conf>=0.9": 1261,
+     "en_units": 1262,
+     "en_units_n:m": 1,
+     "jp_units": 1263,
+     "jp_units_1:1": 1261,
+     "jp_units_n:m": 2,
+     "merges": 1,
+     "n:m": 1
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 15,
+     "jp_units": 15
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "9ccb7bbf9a94fc1f",
+   "archive": "fa853a7e40d4ed79",
+   "class": "fa853a7e40d4ed79",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 836,
+     "conf<0.5": 4,
+     "conf>=0.5": 1,
+     "conf>=0.9": 832,
+     "en_only": 1,
+     "en_units": 838,
+     "en_units_n:m": 1,
+     "jp_units": 838,
+     "jp_units_1:1": 836,
+     "jp_units_n:m": 2,
+     "merges": 1,
+     "n:m": 1
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 18,
+     "jp_units": 18
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "9ccb7cbf9a94fdd2",
+   "archive": "fa853a7e40d4ed79",
+   "class": "fa853a7e40d4ed79",
+   "in_en": true,
+   "counts": {
+    "backlog": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "choice": {
+     "1:1": 4,
+     "conf>=0.9": 4,
+     "en_units": 4,
+     "jp_units": 4,
+     "jp_units_1:1": 4
+    },
+    "msg": {
+     "1:1": 791,
+     "conf<0.5": 1,
+     "conf>=0.5": 1,
+     "conf>=0.9": 790,
+     "en_only": 1,
+     "en_units": 793,
+     "en_units_n:m": 1,
+     "jp_units": 793,
+     "jp_units_1:1": 791,
+     "jp_units_n:m": 2,
+     "merges": 1,
+     "n:m": 1
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 4,
+     "jp_units": 4
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "9ccb7dbf9a94ff85",
+   "archive": "fa853a7e40d4ed79",
+   "class": "fa853a7e40d4ed79",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 658,
+     "conf>=0.9": 658,
+     "en_units": 658,
+     "jp_units": 658,
+     "jp_units_1:1": 658
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "9ccb7ebf9a950138",
+   "archive": "fa853a7e40d4ed79",
+   "class": "fa853a7e40d4ed79",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 589,
+     "conf>=0.9": 589,
+     "en_units": 589,
+     "jp_units": 589,
+     "jp_units_1:1": 589
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "9ccb7fbf9a9502eb",
+   "archive": "fa853a7e40d4ed79",
+   "class": "fa853a7e40d4ed79",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 561,
+     "conf>=0.9": 561,
+     "en_units": 561,
+     "jp_units": 561,
+     "jp_units_1:1": 561
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 12,
+     "jp_units": 12
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "094a886dd9ccb85e",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "backlog": {
+     "1:1": 7,
+     "conf>=0.9": 7,
+     "en_units": 7,
+     "jp_units": 7,
+     "jp_units_1:1": 7
+    },
+    "msg": {
+     "1:1": 55,
+     "conf>=0.9": 55,
+     "en_units": 55,
+     "jp_units": 55,
+     "jp_units_1:1": 55
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 8,
+     "jp_units": 8
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "226d7b6de7cbed85",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "choice": {
+     "1:1": 2,
+     "conf>=0.9": 2,
+     "en_units": 2,
+     "jp_units": 2,
+     "jp_units_1:1": 2
+    },
+    "msg": {
+     "1:1": 1250,
+     "conf>=0.9": 1268,
+     "en_units": 1268,
+     "en_units_n:m": 18,
+     "jp_units": 1324,
+     "jp_units_1:1": 1250,
+     "jp_units_n:m": 74,
+     "merges": 18,
+     "n:m": 18
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 40,
+     "jp_units": 40
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "87628a2132c0c054",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 7,
+     "conf>=0.9": 7,
+     "en_units": 7,
+     "jp_units": 7,
+     "jp_units_1:1": 7
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "87628d2132c0c56d",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "choice": {
+     "1:1": 2,
+     "conf>=0.9": 2,
+     "en_units": 2,
+     "jp_units": 2,
+     "jp_units_1:1": 2
+    },
+    "msg": {
+     "1:1": 90,
+     "conf>=0.9": 90,
+     "en_units": 90,
+     "jp_units": 90,
+     "jp_units_1:1": 90
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "87587a2132b8509f",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 10,
+     "conf>=0.9": 10,
+     "en_units": 10,
+     "jp_units": 10,
+     "jp_units_1:1": 10
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "87587b2132b85252",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "choice": {
+     "1:1": 2,
+     "conf>=0.9": 2,
+     "en_units": 2,
+     "jp_units": 2,
+     "jp_units_1:1": 2
+    },
+    "msg": {
+     "1:1": 277,
+     "conf>=0.9": 277,
+     "en_units": 277,
+     "jp_units": 277,
+     "jp_units_1:1": 277
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 3,
+     "jp_units": 3
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "875bfe2132bb66c2",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 9,
+     "conf>=0.9": 9,
+     "en_units": 9,
+     "jp_units": 9,
+     "jp_units_1:1": 9
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "875bfd2132bb650f",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 109,
+     "conf>=0.9": 109,
+     "en_units": 109,
+     "jp_units": 109,
+     "jp_units_1:1": 109
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 2,
+     "jp_units": 2
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "c53f8349f07c5423",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 465,
+     "conf>=0.9": 465,
+     "en_units": 465,
+     "jp_units": 465,
+     "jp_units_1:1": 465
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 5,
+     "jp_units": 5
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "7c18c060af0e9613",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 156,
+     "conf>=0.9": 156,
+     "en_units": 156,
+     "jp_units": 156,
+     "jp_units_1:1": 156
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 3,
+     "jp_units": 3
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "226d7a6de7cbebd2",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 391,
+     "conf>=0.9": 391,
+     "en_units": 391,
+     "jp_units": 391,
+     "jp_units_1:1": 391
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 14,
+     "jp_units": 14
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "2269f36de7c8d096",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 1458,
+     "conf<0.5": 21,
+     "conf>=0.5": 10,
+     "conf>=0.9": 1430,
+     "en_only": 5,
+     "en_units": 1466,
+     "en_units_n:m": 3,
+     "jp_only": 2,
+     "jp_units": 1466,
+     "jp_units_1:1": 1458,
+     "jp_units_n:m": 6,
+     "merges": 3,
+     "n:m": 3
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 32,
+     "jp_units": 32
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "20db6b5428a2eaa8",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 199,
+     "conf>=0.9": 199,
+     "en_units": 199,
+     "jp_units": 199,
+     "jp_units_1:1": 199
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 3,
+     "jp_units": 3
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "20c35954288e3a31",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 196,
+     "conf>=0.9": 196,
+     "en_units": 196,
+     "jp_units": 196,
+     "jp_units_1:1": 196
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 3,
+     "jp_units": 3
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "2269f16de7c8cd30",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 436,
+     "conf>=0.9": 436,
+     "en_units": 436,
+     "jp_units": 436,
+     "jp_units_1:1": 436
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 9,
+     "jp_units": 9
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "2269f26de7c8cee3",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 2679,
+     "conf>=0.9": 2679,
+     "en_units": 2679,
+     "jp_units": 2679,
+     "jp_units_1:1": 2679
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 36,
+     "jp_units": 36
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "88fcd7b120751eff",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 236,
+     "conf>=0.9": 236,
+     "en_units": 236,
+     "jp_units": 236,
+     "jp_units_1:1": 236
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 10,
+     "jp_units": 10
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "2269f76de7c8d762",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "backlog": {
+     "1:1": 2,
+     "conf>=0.9": 2,
+     "en_units": 2,
+     "jp_units": 2,
+     "jp_units_1:1": 2
+    },
+    "msg": {
+     "1:1": 2088,
+     "conf<0.5": 8,
+     "conf>=0.5": 12,
+     "conf>=0.9": 2068,
+     "en_only": 1,
+     "en_units": 2089,
+     "jp_only": 1,
+     "jp_units": 2089,
+     "jp_units_1:1": 2088
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 81,
+     "jp_units": 81
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "2269f86de7c8d915",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 1583,
+     "conf>=0.9": 1583,
+     "en_units": 1583,
+     "jp_units": 1583,
+     "jp_units_1:1": 1583
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 140,
+     "jp_units": 140
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "2269f56de7c8d3fc",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "backlog": {
+     "1:1": 11,
+     "conf>=0.9": 11,
+     "en_units": 11,
+     "jp_units": 11,
+     "jp_units_1:1": 11
+    },
+    "choice": {
+     "1:1": 60,
+     "conf>=0.9": 60,
+     "en_units": 60,
+     "jp_units": 60,
+     "jp_units_1:1": 60
+    },
+    "msg": {
+     "1:1": 3009,
+     "conf<0.5": 9,
+     "conf>=0.5": 6,
+     "conf>=0.9": 2995,
+     "en_only": 11,
+     "en_units": 3022,
+     "en_units_n:m": 2,
+     "jp_units": 3010,
+     "jp_units_1:1": 3009,
+     "jp_units_n:m": 1,
+     "n:m": 1,
+     "splits": 1
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 226,
+     "jp_units": 226
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "e24ba00afd5268b9",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 121,
+     "conf>=0.9": 121,
+     "en_units": 121,
+     "jp_units": 121,
+     "jp_units_1:1": 121
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "d363b42eb6ad415f",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 217,
+     "conf>=0.9": 217,
+     "en_units": 217,
+     "jp_units": 217,
+     "jp_units_1:1": 217
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "d348cf2eb696a788",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 110,
+     "conf<0.5": 4,
+     "conf>=0.5": 4,
+     "conf>=0.9": 103,
+     "en_only": 8,
+     "en_units": 120,
+     "en_units_n:m": 2,
+     "jp_units": 111,
+     "jp_units_1:1": 110,
+     "jp_units_n:m": 1,
+     "n:m": 1,
+     "splits": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "4ca1c83b956bf4b8",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 390,
+     "conf>=0.9": 390,
+     "en_units": 390,
+     "jp_units": 390,
+     "jp_units_1:1": 390
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 2,
+     "jp_units": 2
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "b174d49a72221372",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 699,
+     "conf>=0.9": 699,
+     "en_units": 699,
+     "jp_units": 699,
+     "jp_units_1:1": 699
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 59,
+     "jp_units": 59
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "949116ec04bb4895",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 681,
+     "conf>=0.9": 681,
+     "en_units": 681,
+     "jp_units": 681,
+     "jp_units_1:1": 681
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 63,
+     "jp_units": 63
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "ce2c3e75650a4ad4",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 372,
+     "conf>=0.9": 372,
+     "en_units": 372,
+     "jp_units": 372,
+     "jp_units_1:1": 372
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 37,
+     "jp_units": 37
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "0a3567e81effd2b9",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 382,
+     "conf>=0.9": 382,
+     "en_units": 382,
+     "jp_units": 382,
+     "jp_units_1:1": 382
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 12,
+     "jp_units": 12
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "21876f9818f94fac",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "choice": {
+     "1:1": 2,
+     "conf>=0.9": 2,
+     "en_units": 2,
+     "jp_units": 2,
+     "jp_units_1:1": 2
+    },
+    "msg": {
+     "1:1": 1552,
+     "conf<0.5": 1,
+     "conf>=0.9": 1552,
+     "en_units": 1554,
+     "en_units_n:m": 2,
+     "jp_only": 1,
+     "jp_units": 1554,
+     "jp_units_1:1": 1552,
+     "jp_units_n:m": 1,
+     "n:m": 1,
+     "splits": 1
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 86,
+     "jp_units": 86
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "8844efa151761fb4",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 333,
+     "conf<0.5": 1,
+     "conf>=0.9": 333,
+     "en_units": 335,
+     "en_units_n:m": 2,
+     "jp_only": 1,
+     "jp_units": 335,
+     "jp_units_1:1": 333,
+     "jp_units_n:m": 1,
+     "n:m": 1,
+     "splits": 1
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 16,
+     "jp_units": 16
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "3eeda3f04eaa58b5",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "choice": {
+     "1:1": 2,
+     "conf>=0.9": 2,
+     "en_units": 2,
+     "jp_units": 2,
+     "jp_units_1:1": 2
+    },
+    "msg": {
+     "1:1": 257,
+     "conf>=0.9": 257,
+     "en_units": 257,
+     "jp_units": 257,
+     "jp_units_1:1": 257
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 10,
+     "jp_units": 10
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "69d3508c57361fc0",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 381,
+     "conf>=0.9": 381,
+     "en_units": 381,
+     "jp_units": 381,
+     "jp_units_1:1": 381
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 29,
+     "jp_units": 29
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "61699233b88afa43",
+   "archive": "aaf92208549a7d81",
+   "class": "aaf92208549a7d81",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 336,
+     "conf>=0.9": 336,
+     "en_units": 336,
+     "jp_units": 336,
+     "jp_units_1:1": 336
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 8,
+     "jp_units": 8
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "a0f1a855074ae2f7",
+   "archive": "e54034f28684c3de",
+   "class": "e54034f28684c3de",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 130,
+     "conf>=0.9": 130,
+     "en_units": 130,
+     "jp_units": 130,
+     "jp_units_1:1": 130
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 1,
+     "jp_units": 1
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "87621554f8ef7f10",
+   "archive": "e54034f28684c3de",
+   "class": "e54034f28684c3de",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 761,
+     "conf>=0.9": 761,
+     "en_units": 761,
+     "jp_units": 761,
+     "jp_units_1:1": 761
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 17,
+     "jp_units": 17
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "87621654f8ef80c3",
+   "archive": "e54034f28684c3de",
+   "class": "e54034f28684c3de",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 389,
+     "conf>=0.9": 389,
+     "en_units": 389,
+     "jp_units": 389,
+     "jp_units_1:1": 389
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 4,
+     "jp_units": 4
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "87621b54f8ef8942",
+   "archive": "e54034f28684c3de",
+   "class": "e54034f28684c3de",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 231,
+     "conf>=0.9": 231,
+     "en_units": 231,
+     "jp_units": 231,
+     "jp_units_1:1": 231
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "87621c54f8ef8af5",
+   "archive": "e54034f28684c3de",
+   "class": "e54034f28684c3de",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 516,
+     "conf>=0.9": 517,
+     "en_only": 1,
+     "en_units": 519,
+     "en_units_n:m": 2,
+     "jp_only": 1,
+     "jp_units": 518,
+     "jp_units_1:1": 516,
+     "jp_units_n:m": 1,
+     "n:m": 1,
+     "splits": 1
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 17,
+     "jp_units": 17
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "87621a54f8ef878f",
+   "archive": "e54034f28684c3de",
+   "class": "e54034f28684c3de",
+   "in_en": true,
+   "counts": {
+    "choice": {
+     "1:1": 2,
+     "conf>=0.9": 2,
+     "en_units": 2,
+     "jp_units": 2,
+     "jp_units_1:1": 2
+    },
+    "msg": {
+     "1:1": 388,
+     "conf>=0.9": 388,
+     "en_units": 388,
+     "jp_units": 388,
+     "jp_units_1:1": 388
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 13,
+     "jp_units": 13
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "130010376b72cb58",
+   "archive": "e54034f28684c3de",
+   "class": "e54034f28684c3de",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 104,
+     "conf>=0.9": 104,
+     "en_units": 104,
+     "jp_units": 104,
+     "jp_units_1:1": 104
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 1,
+     "jp_units": 1
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "130013376b72d071",
+   "archive": "e54034f28684c3de",
+   "class": "e54034f28684c3de",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 298,
+     "conf>=0.9": 298,
+     "en_units": 298,
+     "jp_units": 298,
+     "jp_units_1:1": 298
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 5,
+     "jp_units": 5
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "4e6e2853dd6f04b4",
+   "archive": "e54034f28684c3de",
+   "class": "e54034f28684c3de",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 1276,
+     "conf>=0.9": 1276,
+     "en_units": 1276,
+     "jp_units": 1276,
+     "jp_units_1:1": 1276
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 8,
+     "jp_units": 8
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "f8842bda051a5e5c",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 231,
+     "conf>=0.9": 231,
+     "en_units": 231,
+     "jp_units": 231,
+     "jp_units_1:1": 231
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 1,
+     "jp_units": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "405db53a13c0d62c",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 254,
+     "conf>=0.9": 254,
+     "en_units": 254,
+     "jp_units": 254,
+     "jp_units_1:1": 254
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "405db23a13c0d113",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 274,
+     "conf>=0.9": 274,
+     "en_units": 274,
+     "jp_units": 274,
+     "jp_units_1:1": 274
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "87622054f8ef91c1",
+   "archive": "e54034f28684c3de",
+   "class": "e54034f28684c3de",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 695,
+     "conf>=0.9": 695,
+     "en_units": 695,
+     "jp_units": 695,
+     "jp_units_1:1": 695
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 25,
+     "jp_units": 25
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "f8324d25c959af84",
+   "archive": "e54034f28684c3de",
+   "class": "e54034f28684c3de",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 1028,
+     "conf>=0.9": 1029,
+     "en_units": 1037,
+     "en_units_n:m": 9,
+     "jp_units": 1039,
+     "jp_units_1:1": 1028,
+     "jp_units_n:m": 11,
+     "merges": 1,
+     "n:m": 1
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 5,
+     "jp_units": 5
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "20027ead142e48db",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 132,
+     "conf>=0.9": 132,
+     "en_units": 132,
+     "jp_units": 132,
+     "jp_units_1:1": 132
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 3,
+     "jp_units": 3
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "87651d54f8f1c27f",
+   "archive": "e54034f28684c3de",
+   "class": "e54034f28684c3de",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 1071,
+     "conf>=0.9": 1071,
+     "en_units": 1071,
+     "jp_units": 1071,
+     "jp_units_1:1": 1071
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 5,
+     "jp_units": 5
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "62c45ad2f49408da",
+   "archive": "e54034f28684c3de",
+   "class": "e54034f28684c3de",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 458,
+     "conf<0.5": 1,
+     "conf>=0.9": 458,
+     "en_units": 460,
+     "en_units_n:m": 2,
+     "jp_units": 459,
+     "jp_units_1:1": 458,
+     "jp_units_n:m": 1,
+     "n:m": 1,
+     "splits": 1
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "87651c54f8f1c0cc",
+   "archive": "e54034f28684c3de",
+   "class": "e54034f28684c3de",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 396,
+     "conf>=0.9": 396,
+     "en_units": 396,
+     "jp_units": 396,
+     "jp_units_1:1": 396
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 6,
+     "jp_units": 6
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "c695f28a8bc297ed",
+   "archive": "e54034f28684c3de",
+   "class": "e54034f28684c3de",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 798,
+     "conf<0.5": 3,
+     "conf>=0.5": 3,
+     "conf>=0.9": 792,
+     "en_only": 1,
+     "en_units": 799,
+     "jp_units": 798,
+     "jp_units_1:1": 798
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "b3386c67e2d8db56",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 102,
+     "conf>=0.9": 102,
+     "en_units": 102,
+     "jp_units": 102,
+     "jp_units_1:1": 102
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "2c26f9c7beb23600",
+   "archive": "e54034f28684c3de",
+   "class": "e54034f28684c3de",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 452,
+     "conf>=0.9": 452,
+     "en_units": 452,
+     "jp_units": 452,
+     "jp_units_1:1": 452
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 6,
+     "jp_units": 6
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "877d1f54f90657c6",
+   "archive": "e54034f28684c3de",
+   "class": "e54034f28684c3de",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 260,
+     "conf>=0.9": 260,
+     "en_units": 260,
+     "jp_units": 260,
+     "jp_units_1:1": 260
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 1,
+     "jp_units": 1
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "8780a454f9096f9c",
+   "archive": "e54034f28684c3de",
+   "class": "e54034f28684c3de",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 537,
+     "conf>=0.9": 537,
+     "en_units": 537,
+     "jp_units": 537,
+     "jp_units_1:1": 537
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 2,
+     "jp_units": 2
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "a27dcda814038229",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 230,
+     "conf>=0.9": 230,
+     "en_units": 230,
+     "jp_units": 230,
+     "jp_units_1:1": 230
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "4da46bf73c82de74",
+   "archive": "f478cc3436dddb17",
+   "class": "f478cc3436dddb17",
+   "in_en": true,
+   "counts": {
+    "backlog": {
+     "1:1": 13,
+     "conf>=0.9": 13,
+     "en_units": 13,
+     "jp_units": 13,
+     "jp_units_1:1": 13
+    },
+    "msg": {
+     "1:1": 309,
+     "conf<0.5": 25,
+     "conf>=0.5": 18,
+     "conf>=0.9": 269,
+     "en_only": 10,
+     "en_units": 323,
+     "en_units_n:m": 4,
+     "jp_only": 9,
+     "jp_units": 323,
+     "jp_units_1:1": 309,
+     "jp_units_n:m": 5,
+     "merges": 2,
+     "n:m": 3,
+     "splits": 1
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 50,
+     "jp_units": 50
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "46412df738b00a10",
+   "archive": "f478cc3436dddb17",
+   "class": "f478cc3436dddb17",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 1003,
+     "conf<0.5": 17,
+     "conf>=0.5": 13,
+     "conf>=0.9": 974,
+     "en_only": 2,
+     "en_units": 1006,
+     "en_units_n:m": 1,
+     "jp_only": 1,
+     "jp_units": 1006,
+     "jp_units_1:1": 1003,
+     "jp_units_n:m": 2,
+     "merges": 1,
+     "n:m": 1
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 41,
+     "jp_units": 41
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "464134f738b015f5",
+   "archive": "f478cc3436dddb17",
+   "class": "f478cc3436dddb17",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 857,
+     "conf<0.5": 52,
+     "conf>=0.5": 38,
+     "conf>=0.9": 774,
+     "en_only": 5,
+     "en_units": 872,
+     "en_units_n:m": 10,
+     "jp_only": 3,
+     "jp_units": 872,
+     "jp_units_1:1": 857,
+     "jp_units_n:m": 12,
+     "merges": 4,
+     "n:m": 7,
+     "splits": 3
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 41,
+     "jp_units": 41
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "464133f738b01442",
+   "archive": "f478cc3436dddb17",
+   "class": "f478cc3436dddb17",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 657,
+     "conf>=0.9": 658,
+     "en_units": 659,
+     "en_units_n:m": 2,
+     "jp_units": 660,
+     "jp_units_1:1": 657,
+     "jp_units_n:m": 3,
+     "merges": 1,
+     "n:m": 1
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 34,
+     "jp_units": 34
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "464132f738b0128f",
+   "archive": "f478cc3436dddb17",
+   "class": "f478cc3436dddb17",
+   "in_en": true,
+   "counts": {
+    "choice": {
+     "1:1": 5,
+     "conf>=0.9": 5,
+     "en_units": 5,
+     "jp_units": 5,
+     "jp_units_1:1": 5
+    },
+    "msg": {
+     "1:1": 1112,
+     "conf>=0.9": 1112,
+     "en_units": 1112,
+     "jp_units": 1112,
+     "jp_units_1:1": 1112
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 17,
+     "jp_units": 17
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "2e849aa81fd106ae",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 191,
+     "conf>=0.9": 191,
+     "en_units": 191,
+     "jp_units": 191,
+     "jp_units_1:1": 191
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "463daaf738acf5a0",
+   "archive": "f478cc3436dddb17",
+   "class": "f478cc3436dddb17",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 253,
+     "conf<0.5": 59,
+     "conf>=0.5": 36,
+     "conf>=0.9": 160,
+     "en_units": 256,
+     "en_units_n:m": 3,
+     "jp_units": 256,
+     "jp_units_1:1": 253,
+     "jp_units_n:m": 3,
+     "merges": 1,
+     "n:m": 2,
+     "splits": 1
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 2,
+     "jp_units": 2
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "463dacf738acf906",
+   "archive": "f478cc3436dddb17",
+   "class": "f478cc3436dddb17",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 927,
+     "conf<0.5": 13,
+     "conf>=0.5": 4,
+     "conf>=0.9": 911,
+     "en_only": 2,
+     "en_units": 930,
+     "en_units_n:m": 1,
+     "jp_only": 1,
+     "jp_units": 930,
+     "jp_units_1:1": 927,
+     "jp_units_n:m": 2,
+     "merges": 1,
+     "n:m": 1
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 20,
+     "jp_units": 20
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "9e8d692f45a32e09",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 474,
+     "conf>=0.9": 474,
+     "en_units": 474,
+     "jp_units": 474,
+     "jp_units_1:1": 474
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 8,
+     "jp_units": 8
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "463dadf738acfab9",
+   "archive": "f478cc3436dddb17",
+   "class": "f478cc3436dddb17",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 502,
+     "conf>=0.9": 508,
+     "en_only": 10,
+     "en_units": 540,
+     "en_units_n:m": 28,
+     "jp_only": 18,
+     "jp_units": 539,
+     "jp_units_1:1": 502,
+     "jp_units_n:m": 19,
+     "merges": 1,
+     "n:m": 6,
+     "splits": 5
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 4,
+     "jp_units": 4
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "463daef738acfc6c",
+   "archive": "f478cc3436dddb17",
+   "class": "f478cc3436dddb17",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 310,
+     "conf<0.5": 3,
+     "conf>=0.5": 2,
+     "conf>=0.9": 306,
+     "en_only": 1,
+     "en_units": 312,
+     "en_units_n:m": 1,
+     "jp_units": 312,
+     "jp_units_1:1": 310,
+     "jp_units_n:m": 2,
+     "merges": 1,
+     "n:m": 1
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 7,
+     "jp_units": 7
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "463daff738acfe1f",
+   "archive": "f478cc3436dddb17",
+   "class": "f478cc3436dddb17",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 597,
+     "conf>=0.9": 597,
+     "en_units": 597,
+     "jp_only": 1,
+     "jp_units": 598,
+     "jp_units_1:1": 597
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 3,
+     "jp_units": 3
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "463db1f738ad0185",
+   "archive": "f478cc3436dddb17",
+   "class": "f478cc3436dddb17",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 835,
+     "conf<0.5": 33,
+     "conf>=0.5": 20,
+     "conf>=0.9": 784,
+     "en_only": 2,
+     "en_units": 839,
+     "en_units_n:m": 2,
+     "jp_units": 839,
+     "jp_units_1:1": 835,
+     "jp_units_n:m": 4,
+     "merges": 2,
+     "n:m": 2
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 14,
+     "jp_units": 14
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "8a738e37d505fa65",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 140,
+     "conf>=0.9": 140,
+     "en_units": 140,
+     "jp_units": 140,
+     "jp_units_1:1": 140
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 2,
+     "jp_units": 2
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "463db2f738ad0338",
+   "archive": "f478cc3436dddb17",
+   "class": "f478cc3436dddb17",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 682,
+     "conf<0.5": 4,
+     "conf>=0.5": 6,
+     "conf>=0.9": 673,
+     "en_only": 1,
+     "en_units": 684,
+     "en_units_n:m": 1,
+     "jp_units": 684,
+     "jp_units_1:1": 682,
+     "jp_units_n:m": 2,
+     "merges": 1,
+     "n:m": 1
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 16,
+     "jp_units": 16
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "3e45ecc5f301182d",
+   "archive": "2f11ef1e690e46cc",
+   "class": "2f11ef1e690e46cc",
+   "in_en": true,
+   "counts": {
+    "backlog": {
+     "1:1": 12,
+     "conf>=0.9": 12,
+     "en_units": 12,
+     "jp_units": 12,
+     "jp_units_1:1": 12
+    },
+    "msg": {
+     "1:1": 53,
+     "conf>=0.9": 53,
+     "en_units": 53,
+     "jp_units": 53,
+     "jp_units_1:1": 53
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "0280b8c5d16540c2",
+   "archive": "2f11ef1e690e46cc",
+   "class": "2f11ef1e690e46cc",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 363,
+     "conf>=0.9": 363,
+     "en_units": 363,
+     "jp_units": 363,
+     "jp_units_1:1": 363
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 5,
+     "jp_units": 5
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 2,
+     "conf>=0.9": 2,
+     "en_units": 2,
+     "jp_units": 2,
+     "jp_units_1:1": 2
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "0280b7c5d1653f0f",
+   "archive": "2f11ef1e690e46cc",
+   "class": "2f11ef1e690e46cc",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 793,
+     "conf>=0.9": 793,
+     "en_only": 2,
+     "en_units": 795,
+     "jp_only": 1,
+     "jp_units": 794,
+     "jp_units_1:1": 793
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 9,
+     "jp_units": 9
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 2,
+     "conf>=0.9": 2,
+     "en_units": 2,
+     "jp_units": 2,
+     "jp_units_1:1": 2
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "0280b6c5d1653d5c",
+   "archive": "2f11ef1e690e46cc",
+   "class": "2f11ef1e690e46cc",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 583,
+     "conf<0.5": 1,
+     "conf>=0.5": 3,
+     "conf>=0.9": 581,
+     "en_only": 2,
+     "en_units": 589,
+     "en_units_n:m": 4,
+     "jp_only": 2,
+     "jp_units": 587,
+     "jp_units_1:1": 583,
+     "jp_units_n:m": 2,
+     "n:m": 2,
+     "splits": 2
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 9,
+     "jp_units": 9
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 2,
+     "conf>=0.9": 2,
+     "en_units": 2,
+     "jp_units": 2,
+     "jp_units_1:1": 2
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "0280bdc5d1654941",
+   "archive": "2f11ef1e690e46cc",
+   "class": "2f11ef1e690e46cc",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 561,
+     "conf>=0.9": 561,
+     "en_units": 561,
+     "jp_units": 561,
+     "jp_units_1:1": 561
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 6,
+     "jp_units": 6
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 2,
+     "conf>=0.9": 2,
+     "en_units": 2,
+     "jp_units": 2,
+     "jp_units_1:1": 2
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "0280bcc5d165478e",
+   "archive": "2f11ef1e690e46cc",
+   "class": "2f11ef1e690e46cc",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 128,
+     "conf>=0.9": 128,
+     "en_units": 128,
+     "jp_units": 128,
+     "jp_units_1:1": 128
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 1,
+     "jp_units": 1
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 2,
+     "conf>=0.9": 2,
+     "en_units": 2,
+     "jp_units": 2,
+     "jp_units_1:1": 2
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "3dbe1f18140d2387",
+   "archive": "7a9d438d8a0f22f5",
+   "class": "7a9d438d8a0f22f5",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 203,
+     "conf>=0.9": 203,
+     "en_units": 203,
+     "jp_units": 203,
+     "jp_units_1:1": 203
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "3dbe2018140d253a",
+   "archive": "7a9d438d8a0f22f5",
+   "class": "7a9d438d8a0f22f5",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 427,
+     "conf>=0.9": 427,
+     "en_units": 427,
+     "jp_units": 427,
+     "jp_units_1:1": 427
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 4,
+     "jp_units": 4
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "3dbe2118140d26ed",
+   "archive": "7a9d438d8a0f22f5",
+   "class": "7a9d438d8a0f22f5",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 607,
+     "conf>=0.9": 607,
+     "en_units": 607,
+     "jp_units": 607,
+     "jp_units_1:1": 607
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 7,
+     "jp_units": 7
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "3dbe1a18140d1b08",
+   "archive": "7a9d438d8a0f22f5",
+   "class": "7a9d438d8a0f22f5",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 78,
+     "conf>=0.9": 78,
+     "en_units": 78,
+     "jp_units": 78,
+     "jp_units_1:1": 78
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "3dbe1b18140d1cbb",
+   "archive": "7a9d438d8a0f22f5",
+   "class": "7a9d438d8a0f22f5",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 197,
+     "conf>=0.9": 197,
+     "en_units": 197,
+     "jp_units": 197,
+     "jp_units_1:1": 197
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 3,
+     "jp_units": 3
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "3dbe1c18140d1e6e",
+   "archive": "7a9d438d8a0f22f5",
+   "class": "7a9d438d8a0f22f5",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 75,
+     "conf>=0.9": 75,
+     "en_units": 75,
+     "jp_units": 75,
+     "jp_units_1:1": 75
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "3dbe1d18140d2021",
+   "archive": "7a9d438d8a0f22f5",
+   "class": "7a9d438d8a0f22f5",
+   "in_en": true,
+   "counts": {
+    "backlog": {
+     "1:1": 2,
+     "conf>=0.9": 2,
+     "en_units": 2,
+     "jp_units": 2,
+     "jp_units_1:1": 2
+    },
+    "msg": {
+     "1:1": 822,
+     "conf>=0.9": 822,
+     "en_units": 822,
+     "jp_units": 822,
+     "jp_units_1:1": 822
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 2,
+     "jp_units": 2
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "3dbe1718140d15ef",
+   "archive": "7a9d438d8a0f22f5",
+   "class": "7a9d438d8a0f22f5",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 356,
+     "conf>=0.9": 356,
+     "en_units": 356,
+     "jp_units": 356,
+     "jp_units_1:1": 356
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 1,
+     "jp_units": 1
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "546240da7d683452",
+   "archive": "e8a03bf9a9a636f2",
+   "class": "e8a03bf9a9a636f2",
+   "in_en": true,
+   "counts": {
+    "backlog": {
+     "1:1": 2,
+     "conf>=0.9": 2,
+     "en_units": 2,
+     "jp_units": 2,
+     "jp_units_1:1": 2
+    },
+    "msg": {
+     "1:1": 454,
+     "conf<0.5": 3,
+     "conf>=0.5": 5,
+     "conf>=0.9": 446,
+     "en_only": 2,
+     "en_units": 456,
+     "jp_only": 1,
+     "jp_units": 455,
+     "jp_units_1:1": 454
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "3a7a14a64067c930",
+   "archive": "e8a03bf9a9a636f2",
+   "class": "e8a03bf9a9a636f2",
+   "in_en": true,
+   "counts": {
+    "backlog": {
+     "1:1": 2,
+     "conf>=0.9": 2,
+     "en_units": 2,
+     "jp_units": 2,
+     "jp_units_1:1": 2
+    },
+    "msg": {
+     "1:1": 573,
+     "conf>=0.9": 574,
+     "en_units": 575,
+     "en_units_n:m": 2,
+     "jp_units": 574,
+     "jp_units_1:1": 573,
+     "jp_units_n:m": 1,
+     "n:m": 1,
+     "splits": 1
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 29,
+     "jp_units": 29
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "74cd51365fba9dd2",
+   "archive": "e8a03bf9a9a636f2",
+   "class": "e8a03bf9a9a636f2",
+   "in_en": true,
+   "counts": {
+    "backlog": {
+     "1:1": 6,
+     "conf>=0.9": 6,
+     "en_units": 6,
+     "jp_units": 6,
+     "jp_units_1:1": 6
+    },
+    "msg": {
+     "1:1": 353,
+     "conf>=0.9": 353,
+     "en_units": 353,
+     "jp_units": 353,
+     "jp_units_1:1": 353
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 2,
+     "jp_units": 2
+    },
+    "save_comment": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    },
+    "scene_name": {
+     "1:1": 1,
+     "conf>=0.9": 1,
+     "en_units": 1,
+     "jp_units": 1,
+     "jp_units_1:1": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "b5c9493c052f25d7",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": false,
+   "counts": {
+    "msg": {
+     "en_units": 0,
+     "jp_only": 712,
+     "jp_units": 712
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "08b9d31f6d08bdc8",
+   "archive": "35903344bb9ccf51",
+   "class": "35903344bb9ccf51",
+   "in_en": true,
+   "counts": {},
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "98c17d8c3ba3f103",
+   "archive": "35903344bb9ccf51",
+   "class": "35903344bb9ccf51",
+   "in_en": true,
+   "counts": {},
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "5fb8a58982fa9e42",
+   "archive": "35903344bb9ccf51",
+   "class": "35903344bb9ccf51",
+   "in_en": true,
+   "counts": {},
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "45857d897413dbdc",
+   "archive": "35903344bb9ccf51",
+   "class": "35903344bb9ccf51",
+   "in_en": true,
+   "counts": {},
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "4b993fe92ae7c7a0",
+   "archive": "35903344bb9ccf51",
+   "class": "35903344bb9ccf51",
+   "in_en": true,
+   "counts": {},
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "4d0ea48978075868",
+   "archive": "35903344bb9ccf51",
+   "class": "35903344bb9ccf51",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 13,
+     "conf>=0.9": 13,
+     "en_units": 13,
+     "jp_units": 13,
+     "jp_units_1:1": 13
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "b70643c98a5833e6",
+   "archive": "35903344bb9ccf51",
+   "class": "35903344bb9ccf51",
+   "in_en": true,
+   "counts": {},
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "d32769e7d25f55ad",
+   "archive": "35903344bb9ccf51",
+   "class": "35903344bb9ccf51",
+   "in_en": true,
+   "counts": {},
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "2a562e84638d21fe",
+   "archive": "35903344bb9ccf51",
+   "class": "35903344bb9ccf51",
+   "in_en": true,
+   "counts": {},
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "b50e5bd4855a37f0",
+   "archive": "35903344bb9ccf51",
+   "class": "35903344bb9ccf51",
+   "in_en": false,
+   "counts": {},
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "fd29ee12a979cb69",
+   "archive": "30fb39571da3bf9b",
+   "class": "30fb39571da3bf9b",
+   "in_en": false,
+   "counts": {
+    "choice": {
+     "en_units": 0,
+     "jp_only": 2,
+     "jp_units": 2
+    },
+    "msg": {
+     "en_units": 0,
+     "jp_only": 1684,
+     "jp_units": 1684
+    },
+    "ruby": {
+     "en_units": 0,
+     "jp_only": 18,
+     "jp_units": 18
+    },
+    "save_comment": {
+     "en_units": 0,
+     "jp_only": 1,
+     "jp_units": 1
+    },
+    "scene_name": {
+     "en_units": 0,
+     "jp_only": 1,
+     "jp_units": 1
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "1f5962a2ce9803c8",
+   "archive": "35903344bb9ccf51",
+   "class": "35903344bb9ccf51",
+   "in_en": true,
+   "counts": {},
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "fa7005f6fc495b78",
+   "archive": "35903344bb9ccf51",
+   "class": "35903344bb9ccf51",
+   "in_en": true,
+   "counts": {},
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "803a0b6401936de5",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {},
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "66b7594e6fdace7a",
+   "archive": "0236c1376bc1e4a3",
+   "class": "0236c1376bc1e4a3",
+   "in_en": true,
+   "counts": {},
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "b62de46d653624ab",
+   "archive": "35903344bb9ccf51",
+   "class": "35903344bb9ccf51",
+   "in_en": true,
+   "counts": {
+    "choice": {
+     "1:1": 4,
+     "conf>=0.9": 4,
+     "en_units": 4,
+     "jp_units": 4,
+     "jp_units_1:1": 4
+    },
+    "msg": {
+     "1:1": 13,
+     "conf>=0.9": 13,
+     "en_units": 13,
+     "jp_units": 13,
+     "jp_units_1:1": 13
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "f9e6e6ef197c2b25",
+   "archive": "35903344bb9ccf51",
+   "class": "debug",
+   "in_en": true,
+   "counts": {
+    "msg": {
+     "1:1": 6,
+     "conf<0.5": 6,
+     "conf>=0.5": 2,
+     "en_units": 8,
+     "en_units_n:m": 2,
+     "jp_only": 69,
+     "jp_units": 81,
+     "jp_units_1:1": 6,
+     "jp_units_n:m": 6,
+     "merges": 2,
+     "n:m": 2
+    }
+   },
+   "dynamic_text_sites": 0
+  },
+  {
+   "file": "2e9216696d8447f0",
+   "archive": "4a1f2d1f5450d3d0",
+   "class": "debug",
+   "in_en": true,
+   "counts": {},
+   "dynamic_text_sites": 1
+  }
+ ],
+ "kohd": {
+  "file": "fd29ee12a979cb69",
+  "counts": {
+   "choice": {
+    "1:1": 2,
+    "conf>=0.9": 2,
+    "en_units": 2,
+    "jp_units": 2,
+    "jp_units_1:1": 2
+   },
+   "msg": {
+    "1:1": 1684,
+    "conf>=0.9": 1684,
+    "en_units": 1684,
+    "jp_units": 1684,
+    "jp_units_1:1": 1684
+   },
+   "ruby": {
+    "1:1": 18,
+    "conf>=0.9": 18,
+    "en_units": 18,
+    "jp_units": 18,
+    "jp_units_1:1": 18
+   },
+   "save_comment": {
+    "1:1": 1,
+    "conf>=0.9": 1,
+    "en_units": 1,
+    "jp_units": 1,
+    "jp_units_1:1": 1
+   },
+   "scene_name": {
+    "1:1": 1,
+    "conf>=0.9": 1,
+    "en_units": 1,
+    "jp_units": 1,
+    "jp_units_1:1": 1
+   }
+  },
+  "accuracy_check": {
+   "hidden_voiced_lines": 632,
+   "paired_as_by_voice": 630
+  },
+  "readme_options": 2,
+  "readme_options_equal_script_labels": true,
+  "readme_option_hashes": [
+   "836067f8a3145c38",
+   "58190c12ac6e2f97"
+  ],
+  "ruby_units_not_ascii": 18,
+  "b5c9493c052f25d7": {
+   "counts": {
+    "msg": {
+     "1:1": 712,
+     "conf>=0.9": 712,
+     "en_units": 712,
+     "jp_units": 712,
+     "jp_units_1:1": 712
+    }
+   },
+   "paired_by_voice": 516,
+   "paired_by_hash": 196,
+   "paired_by_voice_line_differs": 0,
+   "not_in_extra": 0,
+   "in_extra_without_english": 0
+  }
+ }
+}

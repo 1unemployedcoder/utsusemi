@@ -1,0 +1,366 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "align.json",
+ "title": "utsusemi align --json",
+ "description": "EN <-> JP alignment: content-free tables into the game profile, texts outside the repository. Exit 1 on a problem or a profile string found in a game text.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "command",
+  "ok",
+  "exit"
+ ],
+ "allOf": [
+  {
+   "$ref": "common.json#/$defs/outcome"
+  }
+ ],
+ "properties": {
+  "command": {
+   "const": "align"
+  },
+  "ok": {
+   "type": "boolean",
+   "description": "true exactly when exit is 0"
+  },
+  "exit": {
+   "$ref": "common.json#/$defs/exit"
+  },
+  "error": {
+   "$ref": "common.json#/$defs/error"
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "accuracy_check",
+    "check",
+    "copy_check",
+    "decode_digests",
+    "files_aligned",
+    "hints",
+    "messages",
+    "out",
+    "pictures",
+    "pictures_for_review",
+    "problems",
+    "profile",
+    "profile_key_check",
+    "profile_strings_in_game_text"
+   ],
+   "properties": {
+    "files_aligned": {
+     "$ref": "common.json#/$defs/count",
+     "description": "scenario files in both copies"
+    },
+    "messages": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "1:1",
+      "en_only",
+      "jp_only",
+      "jp_units",
+      "jp_units_n:m"
+     ],
+     "properties": {
+      "jp_units": {
+       "$ref": "common.json#/$defs/count",
+       "description": "JP message units of the aligned files"
+      },
+      "1:1": {
+       "$ref": "common.json#/$defs/count",
+       "description": "paired one to one"
+      },
+      "jp_units_n:m": {
+       "$ref": "common.json#/$defs/count",
+       "description": "in n:m groups"
+      },
+      "jp_only": {
+       "$ref": "common.json#/$defs/count",
+       "description": "without English"
+      },
+      "en_only": {
+       "$ref": "common.json#/$defs/count",
+       "description": "English units without JP"
+      }
+     },
+     "description": "the message units of the files in both copies"
+    },
+    "accuracy_check": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "hidden",
+      "paired_as_by_voice"
+     ],
+     "properties": {
+      "paired_as_by_voice": {
+       "$ref": "common.json#/$defs/count",
+       "description": "hidden voiced lines paired as their voices pair them"
+      },
+      "hidden": {
+       "$ref": "common.json#/$defs/count",
+       "description": "voiced lines hidden from the aligner"
+      }
+     },
+     "description": "voiced lines hidden from the aligner and re-paired"
+    },
+    "problems": {
+     "type": "array",
+     "description": "tables that are not content-free, (--check) the wrong copy or a drifted table, a key secret or a quoted game text found in the profile",
+     "items": {
+      "type": "string",
+      "description": "one problem"
+     }
+    },
+    "profile_strings_in_game_text": {
+     "$ref": "common.json#/$defs/count",
+     "description": "profile strings found in a game text (the strings stay in the run's text outputs)"
+    },
+    "check": {
+     "type": "boolean",
+     "description": "true with --check (nothing written into the profile)"
+    },
+    "profile": {
+     "$ref": "common.json#/$defs/path",
+     "description": "the profile folder"
+    },
+    "out": {
+     "$ref": "common.json#/$defs/path",
+     "description": "the folder of the text outputs"
+    },
+    "copy_check": {
+     "enum": [
+      "same_copy",
+      "wrong_copy",
+      null
+     ],
+     "description": "with --check: same_copy (the profile's key check value is this JP copy's; a table that differs drifted) or wrong_copy (another copy's profile: nothing compared); null when the tables are written"
+    },
+    "profile_key_check": {
+     "type": "string",
+     "description": "this JP copy's profile key check value (docs/design/profile.md section 3)"
+    },
+    "pictures": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "identical",
+      "mosaic",
+      "other",
+      "text",
+      "unclassified"
+     ],
+     "properties": {
+      "identical": {
+       "$ref": "common.json#/$defs/count",
+       "description": "differing only by re-encoding: the JP picture"
+      },
+      "text": {
+       "$ref": "common.json#/$defs/count",
+       "description": "differing by text: the EN picture (in an event or special CG listed for review)"
+      },
+      "mosaic": {
+       "$ref": "common.json#/$defs/count",
+       "description": "a JP mosaic the EN picture lacks, the EN side without a mosaic signal: the EN picture"
+      },
+      "other": {
+       "$ref": "common.json#/$defs/count",
+       "description": "another difference: listed for review"
+      },
+      "unclassified": {
+       "$ref": "common.json#/$defs/count",
+       "description": "measures undecided or unstable, sizes that cannot be compared, a mosaic on both sides: listed for review"
+      }
+     },
+     "description": "the pictures both copies hold under one name with other decoded pixels, by class (pictures.json, ADR-0088)"
+    },
+    "pictures_for_review": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "cg_text",
+      "en_mosaic",
+      "mosaic_en_signal",
+      "other",
+      "placement",
+      "placement_recheck",
+      "size_cg",
+      "size_disagrees",
+      "undecided",
+      "unstable"
+     ],
+     "properties": {
+      "cg_text": {
+       "$ref": "common.json#/$defs/count",
+       "description": "a text-class difference in an event or special CG (line art is not told from text)"
+      },
+      "mosaic_en_signal": {
+       "$ref": "common.json#/$defs/count",
+       "description": "a JP mosaic where the EN picture shows a mosaic signal too"
+      },
+      "en_mosaic": {
+       "$ref": "common.json#/$defs/count",
+       "description": "the EN picture shows a mosaic (a strong or a weak signal)"
+      },
+      "unstable": {
+       "$ref": "common.json#/$defs/count",
+       "description": "the class changes when a threshold moves within its range"
+      },
+      "size_cg": {
+       "$ref": "common.json#/$defs/count",
+       "description": "an event or special CG whose sizes differ"
+      },
+      "size_disagrees": {
+       "$ref": "common.json#/$defs/count",
+       "description": "sizes differ and the two alignments of the overlap give different classes"
+      },
+      "undecided": {
+       "$ref": "common.json#/$defs/count",
+       "description": "the measures fall between the thresholds"
+      },
+      "other": {
+       "$ref": "common.json#/$defs/count",
+       "description": "a difference that is neither text nor mosaic"
+      },
+      "placement": {
+       "$ref": "common.json#/$defs/count",
+       "description": "the EN picture, of other dimensions, does not fit a placement the timeline shows (utsusemi lower's placement check, recorded with --placements)"
+      },
+      "placement_recheck": {
+       "$ref": "common.json#/$defs/count",
+       "description": "the EN picture, of other dimensions, is laid out by the port's own interface: the placement check re-runs on it once that layout exists (Stage 3); an automatic re-check, not one for the owner's eye"
+      }
+     },
+     "description": "the pictures listed for review (the JP picture until the owner decides), by reason (pictures.json, ADR-0088)"
+    },
+    "decode_digests": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "en",
+      "jp"
+     ],
+     "properties": {
+      "jp": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "counts",
+        "sha256"
+       ],
+       "properties": {
+        "counts": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "bf_movie_frames",
+          "cbg1",
+          "cbg2"
+         ],
+         "properties": {
+          "cbg2": {
+           "$ref": "common.json#/$defs/count",
+           "description": "CompressedBG version 2 pictures"
+          },
+          "cbg1": {
+           "$ref": "common.json#/$defs/count",
+           "description": "CompressedBG version 1 pictures"
+          },
+          "bf_movie_frames": {
+           "$ref": "common.json#/$defs/count",
+           "description": "BF_Movie frames"
+          }
+         },
+         "description": "the digest's items of each kind"
+        },
+        "sha256": {
+         "type": "string",
+         "description": "the digest, lowercase hex"
+        }
+       },
+       "description": "the JP copy's, from its inventory"
+      },
+      "en": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "counts",
+        "sha256"
+       ],
+       "properties": {
+        "counts": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "bf_movie_frames",
+          "cbg1",
+          "cbg2"
+         ],
+         "properties": {
+          "cbg2": {
+           "$ref": "common.json#/$defs/count",
+           "description": "CompressedBG version 2 pictures"
+          },
+          "cbg1": {
+           "$ref": "common.json#/$defs/count",
+           "description": "CompressedBG version 1 pictures"
+          },
+          "bf_movie_frames": {
+           "$ref": "common.json#/$defs/count",
+           "description": "BF_Movie frames"
+          }
+         },
+         "description": "the digest's items of each kind"
+        },
+        "sha256": {
+         "type": "string",
+         "description": "the digest, lowercase hex"
+        }
+       },
+       "description": "the EN copy's, from its inventory"
+      }
+     },
+     "description": "the decode digest of each copy (utsusemi.bgi.decode_digest, INV-CONV-5) taken from its inventory: written to decode.json, or with --check compared with it"
+    },
+    "hints": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "description": "with --shown: per picture category, the shown pictures' framing hints in hints.json (utsusemi.bgi.hints, decisions D2 and D3 of wave 4); null without --shown (hints.json kept as recorded)",
+     "additionalProperties": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "faces",
+       "no_face",
+       "pictures",
+       "text_pictures"
+      ],
+      "properties": {
+       "pictures": {
+        "$ref": "common.json#/$defs/count",
+        "description": "shown pictures of the category"
+       },
+       "no_face": {
+        "$ref": "common.json#/$defs/count",
+        "description": "those where the detector found no face"
+       },
+       "faces": {
+        "$ref": "common.json#/$defs/count",
+        "description": "face boxes found"
+       },
+       "text_pictures": {
+        "$ref": "common.json#/$defs/count",
+        "description": "those with text regions (the EN picture chosen for its text)"
+       }
+      }
+     }
+    }
+   },
+   "description": "the alignment and the profile check"
+  }
+ }
+}

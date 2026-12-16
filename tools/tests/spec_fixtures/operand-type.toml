@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation: an operand type that resolves to nothing
+spec = "spec/bytecode.toml"
+check = "operand-type"
+[[replace]]
+old = 'operands = [{ name = "target", type = "label" }]'
+new = 'operands = [{ name = "target", type = "enum:nowhere" }]'

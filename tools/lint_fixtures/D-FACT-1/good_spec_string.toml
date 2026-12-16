@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# lint-path: spec/fixture.toml
+# lint-what: the fact as its own field, a citation inside a string, and the non-facts of a spec string
+[meta]
+format = "utsusemi-fixture/1"
+
+[[command]]
+token = "0x1aa"
+fade_ms = 500
+how = "fade `fade_ms`, no wait; ch 4..7; arg 2 picks the mode; at most 256 [s:bytecode:limits.keyframes=256] keyframes"
+doc = "0 ADV, 1 NVL, 2 backlog-only, 3 choice option; 0 = none; a u8[8] revision; bits 27..31"

@@ -1,0 +1,129 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# Own work.
+#
+# The pinned version of every tool the repository does not lock through uv. This file and
+# converter/uv.lock (the Python-distributed tools: ruff, mypy, clang-format, clang-tidy,
+# shellcheck, reuse, pytest, numpy, freetype-py, fonttools) are the only places a tool version is written (with the
+# pinned data files the converter fetches: the fonts and the face cascade, each by URL and SHA-256); build scripts
+# read this file through tools/versions.py, tools/setup.sh checks the machine against it, and
+# docs/generated/tools.md is generated from both. Rule for a new pin: the newest release at least
+# two weeks old on the day it is chosen (docs/design/style.md section 1).
+
+[meta]
+format = "utsusemi-versions/1"
+
+# The PSP toolchain (psp-gcc, binutils, newlib, PSPSDK with libcglue), installed at ~/pspdev.
+# sha256 is the release asset's digest as GitHub publishes it, confirmed by hashing a download
+# of the asset; the installed toolchain's files equal the asset's. marker_sha256 is the digest of the
+# release's own marker, `build.txt` (the commit of every component it was built from), as the asset
+# holds it (pspdev/build.txt, hashed from a download on 2026-11-29): tools/setup.sh compares the
+# installed <prefix>/build.txt with it, so a different release with the same gcc is not taken for this one.
+[pspdev]
+release = "v20261101"
+gcc = "15.2.0"
+url = "https://github.com/pspdev/pspdev/releases/download/v20261101/pspdev-macos-latest-arm64.tar.gz"
+sha256 = "066a20cf743bcf9ff948cc8c2f1204ad705ad018e9f80ccd444e488f44bc22c8"
+marker_sha256 = "d0cdfe2346a4a15bc6a1d83e0138f0bb69a52a84c54fc94f34411bf6547bdba9"
+prefix = "~/pspdev"
+
+# PPSSPPHeadless, built from source by tools/build-ppsspp-headless.sh (the same release as the
+# PPSSPP GUI application used for manual runs).
+[ppsspp]
+tag = "v1.20.4"
+repo = "https://github.com/hrydgard/ppsspp.git"
+
+# PSPLink, the PSP side (psplinkusb, BSD-3-Clause, the repository's LICENSE and every file's header: no GPL file in
+# its tree), built by tools/build-psplink.sh with the pinned PSPDEV into .tools/psplinkusb/ and staged as a card
+# folder outside the repository: the shell the Mac drives the PSP through over USB (tools/psp.sh run, logs, reset,
+# exception). The commit is the one the pinned PSPDEV release built its host tools from (its build.txt line
+# `psplinkusb bae0ac40...`: ~/pspdev/bin/pspsh and usbhostfs_pc), so both ends of the link come from one tree;
+# tools/setup.sh checks that build.txt names this commit. It postdates 2026-10-10, the PLAN.md risk 8 condition
+# (the USB robustness fixes); it is the PSPDEV pin's own component, so the two-week rule is the release's.
+[psplinkusb]
+commit = "bae0ac40b2b52eb5762ecb52df4e7bb8e6c7ad5f"
+repo = "https://github.com/pspdev/psplinkusb.git"
+
+# OpenBGI: the reference tools and player (GPL-2.0, run as external programs only), built by
+# tools/build-openbgi.sh and tools/build-openbgi-player.sh.
+[openbgi]
+commit = "e6e9e24790d72ed3c4162092062f7425e82223ab"
+repo = "https://github.com/Cytlan/openbgi.git"
+
+# The local patches the reference player is built with, applied in file-name order by
+# tools/build-openbgi-player.sh: file name = SHA-256. The converter refuses a player whose build stamp
+# lists another set (common/runner.py; ruling LR-60); the tools' tests check that this list is the patch folder.
+[openbgi_patches]
+"0001-engine-profile-1.647.patch" = "bb9180e0384ec5868b5ffe15dcf4caf16f7dbc579f54cf5df7a65ea24fd33a60"
+"0002-cbg2-grey-pictures.patch" = "afdb4363462c0df412bf81a019fb7226252801b1fcab681bf8edf0dd9da3dd29"
+"0003-scenario-trace-jsonl.patch" = "7a61e4d1becd6740da21bcef08c071a30d2d390cecbff1814d3f4cd63fbbe696"
+"0004-headless-choices.patch" = "0f4a013bd1f2f300ce1b4b0d5a8944893a31428ed472d81c6dca8872bd51589e"
+"0005-reference-frames-at-points.patch" = "c308a2e4c999f7cb7f6c2b55ba3f98023eafe7c541bf3920510c681d2e00881a"
+"0006-trace-clock-lines.patch" = "e349b75709c4a3473b7c4a2ba9ae13774e0ab58b30b683141a128651e359ee03"
+
+# FreeType for the OpenBGI build (static, built once from this tarball).
+[freetype]
+version = "2.13.3"
+sha256 = "0550350666d427c74daeb85d5ac7bb353acba5f76956395995311a9c6f063289"
+
+# The faces the converter lays out and (wave 5) rasterises the text with, SIL OFL 1.1 (ADR-0048): provisional,
+# the design's recommendation (README.ru.md item 1; decision D2 of wave 3, a sequencing, not the owner's choice).
+# The owner chooses the faces at the Stage 3 slice; the choice replaces these pins and re-runs the conversion.
+# tools/setup.sh --install fetches each file into .tools/fonts/ and checks its SHA-256; the converter refuses a
+# font whose SHA-256 differs (utsusemi.psp.target). Each URL names a commit, so it serves fixed bytes: Noto Sans
+# from the font repository's tree published with its release, Noto Sans JP (the CJK subset OTF) at its release
+# tag's commit. sha256 confirmed by hashing a download on 2026-11-30. The bold weights (0x14c's weight, ruling
+# W3-R7) are the same releases' Bold files at the same commits, on the same provisional terms.
+[font_latin]
+release = "NotoSans-v2.015"
+file = "NotoSans-Regular.ttf"
+url = "https://raw.githubusercontent.com/notofonts/notofonts.github.io/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/unhinted/ttf/NotoSans-Regular.ttf"
+sha256 = "f3961a9cde016d41a4879aecda1474d3a36d6bf54fa0e4643de029cc2248b0e8"
+
+[font_cjk]
+release = "Sans2.004"
+file = "NotoSansJP-Regular.otf"
+url = "https://raw.githubusercontent.com/notofonts/noto-cjk/523d033d6cb47f4a80c58a35753646f5c3608a78/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf"
+sha256 = "dff723ba59d57d136764a04b9b2d03205544f7cd785a711442d6d2d085ac5073"
+
+[font_latin_bold]
+release = "NotoSans-v2.015"
+file = "NotoSans-Bold.ttf"
+url = "https://raw.githubusercontent.com/notofonts/notofonts.github.io/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/unhinted/ttf/NotoSans-Bold.ttf"
+sha256 = "87cb2d84472a7d66da659ee47b6cdb9552326e8c128245231f191b6ac72529d9"
+
+[font_cjk_bold]
+release = "Sans2.004"
+file = "NotoSansJP-Bold.otf"
+url = "https://raw.githubusercontent.com/notofonts/noto-cjk/523d033d6cb47f4a80c58a35753646f5c3608a78/Sans/SubsetOTF/JP/NotoSansJP-Bold.otf"
+sha256 = "1b0edfb500b73a4fa8a4fcaae1bbbd403994e08e73e3e0da37e70d3853f42c5f"
+
+# The anime-face cascade the converter's face hints are detected with (decision D2 of wave 4, ruling W4-R4):
+# nagadomi's lbpcascade_animeface, MIT (the licence text is in the file's own header; the repository has no
+# separate licence file), read by the converter's own evaluator (utsusemi.bgi.cascade), never by OpenCV. The URL
+# names the repository's last commit (2018-07-25), so it serves fixed bytes; tools/setup.sh --install fetches it
+# into .tools/faces/ and keeps it only when its SHA-256 equals this pin, and the converter refuses a file whose
+# SHA-256 differs (utsusemi.bgi.faces). sha256 confirmed by hashing a download on 2026-12-03. Fetched, never
+# vendored.
+[face_cascade]
+release = "4433ab1ae1166ea75acfe99eb0f18709dac329a0"
+file = "lbpcascade_animeface.xml"
+url = "https://raw.githubusercontent.com/nagadomi/lbpcascade_animeface/4433ab1ae1166ea75acfe99eb0f18709dac329a0/lbpcascade_animeface.xml"
+sha256 = "9376d30ac38db6bda2a68b88b3b76bbd7e6aa33af47f7f5c76bc88ca75f1ce30"
+
+# Homebrew encoders the bench media and the converter run, and GNU make, installed as `gmake`, that every build runs
+# (`brew list --versions <name>`): Apple's make 3.81 keeps whole-second mtimes, so a source edited within the second of
+# its object's build is not rebuilt (ruling LR-79); the Makefiles refuse 3.x, the top Makefile hands its goals to gmake.
+# libusb is what the PSPDEV release's usbhostfs_pc links (/opt/homebrew/opt/libusb, `otool -L`): PSPLink's USB end.
+[brew]
+lame = "4.0"
+x264 = "r3222"
+ffmpeg = "9.0.1_1"
+make = "4.4.1"
+libusb = "1.0.30"
+
+# Recorded, not pinnable: Apple clang comes with the Command Line Tools (`clang --version`); uv, which
+# runs every Python tool and the lock, is Homebrew's (`uv --version`).
+[host]
+apple_clang = "21.0.0"
+uv = "0.12.15"

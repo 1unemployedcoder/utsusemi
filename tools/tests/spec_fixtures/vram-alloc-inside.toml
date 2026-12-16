@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation (INV-MEM-2): an allocation that leaves its region
+spec = "spec/vram.toml"
+check = "vram-alloc-inside"
+[[replace]]
+old = '''
+region = "R3"
+at = 73728'''
+new = '''
+region = "R3"
+at = 98304'''

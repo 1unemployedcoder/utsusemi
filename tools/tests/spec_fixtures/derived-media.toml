@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation (fix round F5): the shared media arena stated apart from its users' needs
+spec = "spec/modules.toml"
+check = "derived"
+[[replace]]
+old = 'bytes = 2414592, why'
+new = 'bytes = 2621440, why'

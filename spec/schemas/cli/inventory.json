@@ -1,0 +1,165 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "inventory.json",
+ "title": "utsusemi inventory --json",
+ "description": "Every entry of a copy decoded. Exit 1 when an entry failed.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "command",
+  "ok",
+  "exit"
+ ],
+ "allOf": [
+  {
+   "$ref": "common.json#/$defs/outcome"
+  }
+ ],
+ "properties": {
+  "command": {
+   "const": "inventory"
+  },
+  "ok": {
+   "type": "boolean",
+   "description": "true exactly when exit is 0"
+  },
+  "exit": {
+   "$ref": "common.json#/$defs/exit"
+  },
+  "error": {
+   "$ref": "common.json#/$defs/error"
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "decode",
+    "failures",
+    "out",
+    "skipped_files",
+    "totals"
+   ],
+   "properties": {
+    "totals": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "archives",
+      "decoded",
+      "entries",
+      "failures",
+      "not_consumed",
+      "profile_key_check",
+      "shadowed_entries"
+     ],
+     "properties": {
+      "archives": {
+       "$ref": "common.json#/$defs/count",
+       "description": "archives read"
+      },
+      "entries": {
+       "$ref": "common.json#/$defs/count",
+       "description": "entries examined"
+      },
+      "decoded": {
+       "$ref": "common.json#/$defs/count",
+       "description": "entries decoded"
+      },
+      "failures": {
+       "$ref": "common.json#/$defs/count",
+       "description": "entries that did not decode"
+      },
+      "not_consumed": {
+       "$ref": "common.json#/$defs/count",
+       "description": "entries identified but not decoded (--skip-audio)"
+      },
+      "shadowed_entries": {
+       "$ref": "common.json#/$defs/count",
+       "description": "entries no load reaches first (an earlier copy of the name in every lookup group that searches their archive)"
+      },
+      "profile_key_check": {
+       "type": "string",
+       "description": "the check value of the profile key the entry-name hashes were made with (docs/design/profile.md section 3)"
+      }
+     },
+     "description": "the totals"
+    },
+    "skipped_files": {
+     "$ref": "common.json#/$defs/count",
+     "description": "archive files that are not archives (zero-filled dummies)"
+    },
+    "decode": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "counts",
+      "sha256"
+     ],
+     "properties": {
+      "counts": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "bf_movie_frames",
+        "cbg1",
+        "cbg2"
+       ],
+       "properties": {
+        "cbg2": {
+         "$ref": "common.json#/$defs/count",
+         "description": "CompressedBG version 2 pictures"
+        },
+        "cbg1": {
+         "$ref": "common.json#/$defs/count",
+         "description": "CompressedBG version 1 pictures"
+        },
+        "bf_movie_frames": {
+         "$ref": "common.json#/$defs/count",
+         "description": "BF_Movie frames"
+        }
+       },
+       "description": "the digest's items of each kind"
+      },
+      "sha256": {
+       "type": "string",
+       "description": "the digest, lowercase hex"
+      }
+     },
+     "description": "the copy's decode digest (utsusemi.bgi.decode_digest, INV-CONV-5): SHA-256 over the SHA-256 of every decoded CompressedBG picture and BF_Movie frame, in archive order"
+    },
+    "failures": {
+     "type": "array",
+     "description": "every entry that did not decode, with its reason",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "archive",
+       "error",
+       "name"
+      ],
+      "properties": {
+       "archive": {
+        "type": "string",
+        "description": "archive file name"
+       },
+       "name": {
+        "type": "string",
+        "description": "entry name"
+       },
+       "error": {
+        "type": "string",
+        "description": "the decoder's reason"
+       }
+      }
+     }
+    },
+    "out": {
+     "$ref": "common.json#/$defs/path",
+     "description": "the output folder"
+    }
+   },
+   "description": "the copy's inventory"
+  }
+ }
+}

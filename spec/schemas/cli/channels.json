@@ -1,0 +1,57 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "channels.json",
+ "title": "utsusemi channels --json",
+ "description": "The channel measurements of the copy's sounds: whether each has equal channels (pass 7's input).",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "command",
+  "ok",
+  "exit"
+ ],
+ "allOf": [
+  {
+   "$ref": "common.json#/$defs/outcome"
+  }
+ ],
+ "properties": {
+  "command": {
+   "const": "channels"
+  },
+  "ok": {
+   "type": "boolean",
+   "description": "true exactly when exit is 0"
+  },
+  "exit": {
+   "$ref": "common.json#/$defs/exit"
+  },
+  "error": {
+   "$ref": "common.json#/$defs/error"
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "equal",
+    "out",
+    "sounds"
+   ],
+   "properties": {
+    "sounds": {
+     "$ref": "common.json#/$defs/count",
+     "description": "sounds measured"
+    },
+    "equal": {
+     "$ref": "common.json#/$defs/count",
+     "description": "of them, those with equal channels"
+    },
+    "out": {
+     "$ref": "common.json#/$defs/path",
+     "description": "the measurement file"
+    }
+   },
+   "description": "the measurement's counts"
+  }
+ }
+}

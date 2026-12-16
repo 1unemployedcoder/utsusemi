@@ -1,0 +1,536 @@
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (c) 2026 The Utsusemi Authors (the changes; the context lines are OpenBGI's)
+
+Local patch to OpenBGI (https://github.com/Cytlan/openbgi, GPL-2.0-only), made against the
+upstream commit pinned in tools/versions.toml; applied in file-name order by tools/build-openbgi-player.sh.
+
+0005 - the reference's frames at requested points (BGI_TRACE_POINTS), for the pixel oracle
+
+Why: the port's pixel oracle (T-PIX, docs/design/testing.md section 4) compares the port's frames
+with the reference's at the same points: a scenario command's site and a time after its start. Only
+the trace (0003) knows when a site's command starts; only the host has the picture a window shows.
+
+What: src/vm/tracejl.c reads BGI_TRACE_POINTS, lines "HASH 0xOFF DT [LABEL]" (the FNV-1a 64 of the
+scenario file's lower-case name, the command's offset as the trace's "off", DT ms on the engine's
+clock), and at each start of a command at a point's site asks for a picture at that start + DT. The
+headless host, after each move of its clock and before the next frame, takes every picture due by
+then (OpenBGI_TraceShot, OpenBGI_TraceShotTaken in openbgi.h): what its window shows, the composited
+frame as --shots takes it, written as BGI_TRACE_POINTS_DIR/<line>-<visit>.png; so a picture shows what
+the frames before its time presented. The trace writes BGI_TRACE_POINTS_DIR/manifest.jsonl: each
+picture with its point, the command's seq and start as its "cmd" line has them, its time and the
+frames presented before it; the pictures the run ended before, and the counts. A malformed points
+file gives no pictures at all (stderr and the manifest say which line). Without the variables
+nothing changes.
+
+Evidence (JP copy, 2026-12-04): on the first unit of the port's T-PIX cut (a standard trace from the
+title's START in auto mode, 353 commands), 165 points (163 from tools/tpix_ref.py, one at DT 0, one past
+the run's end) gave 164 pictures, all 1280 x 960, and the last reported as not taken; each of the trace's
+352 finished commands came back with the same token, site, times and frames (the pictures do not move
+the run); each picture's time is its command's start + DT, and the present after each picture's came
+after its time. A points file with a malformed line gave no picture and named the line.
+---
+diff --git a/include/openbgi.h b/include/openbgi.h
+index f15ea64..61441a6 100644
+--- a/include/openbgi.h
++++ b/include/openbgi.h
+@@ -1724,4 +1724,15 @@ OPENBGI_API int OpenBGI_Stop(OpenBGI_t* o);
+ OPENBGI_API int OpenBGI_TraceChoice(OpenBGI_t* o, uint32_t* panel, uint32_t* seq);
+ OPENBGI_API int OpenBGI_TraceChoose(OpenBGI_t* o, uint32_t seq, int n, const int* buttons);
+ 
++/* Local addition of the Subarashiki Hibi PSP port, as above: the pictures
++ * of its pixel oracle (src/vm/tracejl.c, BGI_TRACE_POINTS).  After the
++ * clock moved and before the next frame, a host that drives a run asks
++ * OpenBGI_TraceShot whether a picture is due by now on the engine's
++ * clock: 1 with the file it goes to, the earliest first, 0 none.  It
++ * writes what its window shows there as a PNG and says so with
++ * OpenBGI_TraceShotTaken (its width and height, 0 when it took none),
++ * which writes the picture's manifest line and moves to the next. */
++OPENBGI_API int OpenBGI_TraceShot(OpenBGI_t* o, char* path, int size);
++OPENBGI_API void OpenBGI_TraceShotTaken(OpenBGI_t* o, int width, int height);
++
+ #endif // OPENBGI_H_
+diff --git a/src/host/headless/main.c b/src/host/headless/main.c
+index c7279d8..84178f4 100644
+--- a/src/host/headless/main.c
++++ b/src/host/headless/main.c
+@@ -1109,6 +1109,31 @@ static void Run_Shot(Run_t* r, uint32_t ms)
+ 	free(s.bgr);
+ }
+ 
++/* A picture the scenario trace's points ask for (BGI_TRACE_POINTS, a
++ * local addition of the Subarashiki Hibi PSP port, tools/patches/openbgi/
++ * there): what the window shows, as a PNG at `path`; its width (*h its
++ * height), 0 when nothing is shown yet or the file cannot be written. */
++static int Run_PointShot(Run_t* r, const char* path, int* h)
++{
++	Shot_t s;
++	size_t n = 0;
++	uint8_t* png;
++	int ok;
++	*h = 0;
++	if(!Shot_Grab(&r->win, &s))
++		return 0;
++	png = Png_Encode(s.bgr, (uint32_t)s.w, (uint32_t)s.h, 3, (size_t)s.w * 3, 6, &n);
++	ok = png && WriteFile(path, png, n);
++	if(!ok)
++		fprintf(stderr, "headless: cannot write %s\n", path);
++	free(png);
++	free(s.bgr);
++	if(!ok)
++		return 0;
++	*h = s.h;
++	return s.w;
++}
++
+ /* The script's input up to the clock's `now`, handed to the engine as a
+  * window would have it: a button where the pointer is, a key pressed
+  * while it is down as the keyboard's auto-repeat. */
+@@ -1486,6 +1511,15 @@ int main(int argc, char** argv)
+ 				if(nextEvery == t)
+ 					nextEvery += opt.everyMs;
+ 			}
++			for(;;)
++			{ // the pictures the scenario trace's points ask for, due by now (BGI_TRACE_POINTS)
++				char path[0x400];
++				int w, h;
++				if(!OpenBGI_TraceShot(run.o, path, (int)sizeof path))
++					break;
++				w = Run_PointShot(&run, path, &h);
++				OpenBGI_TraceShotTaken(run.o, w, h);
++			}
+ 		}
+ 		if(rc == OPENBGI_RUNNING)
+ 		{ // the sound up to the end of the run
+diff --git a/src/vm/tracejl.c b/src/vm/tracejl.c
+index 942cb69..435a31d 100644
+--- a/src/vm/tracejl.c
++++ b/src/vm/tracejl.c
+@@ -71,6 +71,26 @@
+  *                            command of each scenario file is dispatched,
+  *                            before its handler runs (the state a scene is
+  *                            entered with; the file name lower case)
++ *   BGI_TRACE_POINTS=file    the pictures of the port's pixel oracle: each
++ *                            line "HASH 0xOFF DT [LABEL]" asks for a picture
++ *                            of the composited frame DT ms (the engine's
++ *                            clock) after each start of the command at
++ *                            offset OFF (as "off") of the scenario file whose
++ *                            lower-case name has the FNV-1a 64 HASH (16 hex
++ *                            digits); LABEL (letters, digits, "_.:-", up to
++ *                            31) is copied to the manifest; "#" begins a
++ *                            comment line.  A line of another form: no
++ *                            pictures at all (said on stderr and in the
++ *                            manifest).  The host takes each picture when
++ *                            the clock has reached its time, before the
++ *                            frame of that time runs, so it shows what the
++ *                            frames before it presented (OpenBGI_TraceShot,
++ *                            openbgi.h; with DT 0, after the frame of the
++ *                            start)
++ *   BGI_TRACE_POINTS_DIR=dir where the pictures go, as <line>-<visit>.png
++ *                            (the point's line in the file, six digits; the
++ *                            command's start, 1 the first), with
++ *                            manifest.jsonl, a line per picture (below)
+  *
+  * The game's scenario interpreter is a program of its own (33435ef1e4354c2b
+  * fetches a token, loads its handler from the dispatch table in global
+@@ -151,6 +171,23 @@
+  * "t" is GetTicks ("80 04", the engine's milliseconds), "f" the frames
+  * presented so far.  Everything else is the same on every run of the
+  * deterministic test host (src/host/headless).
++ *
++ * The manifest of BGI_TRACE_POINTS_DIR (one JSON object a line):
++ *   {"ev":"points", "points", "source"}      the points read; "error" instead
++ *                                            of "points" when there are none
++ *   {"ev":"shot", "line", "file", "off", "dt", ["label",] "visit", "seq",
++ *    "t0", "f0", "t", "f", "png", "w", "h"}  a picture: the point's line, its
++ *                                            file hash, offset and DT, the
++ *                                            command's start ("seq", "t0",
++ *                                            "f0" as its "cmd" line has
++ *                                            them), "t" = t0 + DT, "f" the
++ *                                            frames presented before it (the
++ *                                            picture is the f-th); "png"
++ *                                            null and "why" when none was
++ *                                            taken
++ *   {"ev":"end", "points", "reached", "shots", "taken"}
++ *                                            the points whose command ran,
++ *                                            the pictures asked for and taken
+  */
+ #include <ctype.h>
+ #include <stdarg.h>
+@@ -181,6 +218,7 @@
+ #define JL_LAST     (-2)
+ #define JL_NEW      (-3)
+ #define JL_RNEW     (-4)
++#define JL_LABEL    32   // a point's label (BGI_TRACE_POINTS)
+ 
+ typedef struct JlBuf
+ {
+@@ -289,6 +327,22 @@ typedef struct JlRule
+ 	int nv;
+ } JlRule_t;
+ 
++typedef struct JlPoint // a point of BGI_TRACE_POINTS
++{
++	uint64_t file;          // FNV-1a 64 of the scenario file's lower-case name
++	uint32_t off, dt, line; // the command's offset, the ms after its start, the point's line in the file
++	uint32_t visits;        // the starts of the command so far
++	char label[JL_LABEL];
++} JlPoint_t;
++
++typedef struct JlShot // a picture asked for (BGI_TRACE_POINTS)
++{
++	uint32_t due;    // the engine's clock it is of: the start + DT
++	uint32_t point;  // its point (JlTrace_t.points)
++	uint32_t visit;  // which start of the command
++	uint32_t seq, t0, f0;
++} JlShot_t;
++
+ typedef struct JlChoiceSite // a choice command, as BGI_TRACE_CHOOSE answered it
+ {
+ 	char file[64];
+@@ -324,6 +378,14 @@ typedef struct JlTrace
+ 	int nregions, stateLoaded, stateSaved, nentered;
+ 	char stateIn[0x400], stateOut[0x400], stateAt[64], stateDir[0x400];
+ 	char entered[JL_ENTERED][64]; // (BGI_TRACE_STATE_DIR)
++	// BGI_TRACE_POINTS
++	JlPoint_t* points; // by file hash, offset and line
++	int npoints;
++	JlShot_t* shots;   // asked for, the earliest due first (one time: in the order they were asked for)
++	int nshots, capShots;
++	uint32_t shotsAsked, shotsTaken;
++	FILE* manifest;    // BGI_TRACE_POINTS_DIR/manifest.jsonl, NULL: no pictures
++	char pointsDir[0x400];
+ 	// the primitive in execution, completed after it ran
+ 	int opPending;
+ 	JlBuf_t opHead, opArgs, opTail;
+@@ -1098,6 +1160,8 @@ static void JlStop(OpenBGI_t* o, JlTrace_t* jl, const char* reason)
+ 	o->vm.sched.running = 0;
+ }
+ 
++static void JlPointsStart(JlTrace_t* jl, const JlCmd_t* c); // (BGI_TRACE_POINTS, below)
++
+ static void JlDispatch(OpenBGI_t* o, JlTrace_t* jl, Thread_t* t, JlThread_t* th, uint32_t token)
+ {
+ 	JlCmd_t* c;
+@@ -1143,6 +1207,8 @@ static void JlDispatch(OpenBGI_t* o, JlTrace_t* jl, Thread_t* t, JlThread_t* th,
+ 		JlStateLoad(o, jl); // before its handler runs
+ 	if(c->file && jl->stateDir[0])
+ 		JlStateEntry(o, jl, c->fileName);
++	if(c->file && jl->npoints)
++		JlPointsStart(jl, c); // (BGI_TRACE_POINTS)
+ 	if(jl->scene[0] && c->file)
+ 	{
+ 		int in = JlSameName(c->fileName, jl->scene);
+@@ -1382,6 +1448,295 @@ int OpenBGI_TraceChoose(OpenBGI_t* o, uint32_t seq, int n, const int* buttons)
+ 	return chosen;
+ }
+ 
++// ---- the pictures of the pixel oracle (BGI_TRACE_POINTS) -------------------------------------
++
++// FNV-1a 64 of a scenario file's name, lower case (the port names its files so)
++static uint64_t JlNameHash(const char* name)
++{
++	uint64_t h = 0xcbf29ce484222325ull;
++	for(; *name; name++)
++		h = (h ^ (uint8_t)tolower((unsigned char)*name)) * 0x100000001b3ull;
++	return h;
++}
++
++static int JlPointCmp(const void* a, const void* b)
++{
++	const JlPoint_t* p = (const JlPoint_t*)a;
++	const JlPoint_t* q = (const JlPoint_t*)b;
++	if(p->file != q->file)
++		return p->file < q->file ? -1 : 1;
++	if(p->off != q->off)
++		return p->off < q->off ? -1 : 1;
++	return p->line < q->line ? -1 : p->line > q->line;
++}
++
++static const char* JlSkip(const char* s)
++{
++	while(*s == ' ' || *s == '\t')
++		s++;
++	return s;
++}
++
++/* One line of the points file into p: 1 a point, 0 a comment or an empty
++ * line, -1 another form. */
++static int JlPointParse(const char* s, JlPoint_t* p)
++{
++	const char* e;
++	char* end;
++	size_t k;
++	s = JlSkip(s);
++	if(!*s || *s == '\n' || *s == '\r' || *s == '#')
++		return 0;
++	for(k = 0; k < 16; k++)
++		if(!isxdigit((unsigned char)s[k]))
++			return -1;
++	if(s[16] != ' ' && s[16] != '\t')
++		return -1;
++	p->file = strtoull(s, NULL, 16);
++	s = JlSkip(s + 16);
++	if(s[0] != '0' || (s[1] != 'x' && s[1] != 'X') || !isxdigit((unsigned char)s[2]))
++		return -1;
++	p->off = (uint32_t)strtoul(s + 2, &end, 16);
++	if(*end != ' ' && *end != '\t')
++		return -1;
++	s = JlSkip(end);
++	if(!isdigit((unsigned char)*s))
++		return -1;
++	p->dt = (uint32_t)strtoul(s, &end, 10);
++	e = JlSkip(end);
++	if(e == end && *e && *e != '\n' && *e != '\r')
++		return -1; // (no blank after DT)
++	for(k = 0; e[k] && e[k] != '\n' && e[k] != '\r' && e[k] != ' ' && e[k] != '\t'; k++)
++		if(k + 1 >= sizeof p->label || !(isalnum((unsigned char)e[k]) || strchr("_.:-", e[k])))
++			return -1;
++	memcpy(p->label, e, k);
++	p->label[k] = 0;
++	e = JlSkip(e + k);
++	return *e && *e != '\n' && *e != '\r' ? -1 : 1;
++}
++
++/* Read the points file into jl->points (sorted): 1 when every line is a
++ * point, a comment or empty; else 0 with what is wrong in `err`. */
++static int JlPointsRead(JlTrace_t* jl, const char* path, char* err, size_t n)
++{
++	FILE* fp = fopen(path, "r");
++	char line[512];
++	uint32_t no = 0;
++	int cap = 0, r;
++	if(!fp)
++	{
++		snprintf(err, n, "cannot read the points file");
++		return 0;
++	}
++	while(fgets(line, sizeof line, fp))
++	{
++		JlPoint_t p;
++		no++;
++		memset(&p, 0, sizeof p);
++		p.line = no;
++		if(!strchr(line, '\n') && !feof(fp))
++			r = -1; // longer than any point's line
++		else
++			r = JlPointParse(line, &p);
++		if(r < 0)
++		{
++			snprintf(err, n, "line %u is not \"HASH 0xOFF DT [LABEL]\"", (unsigned)no);
++			fclose(fp);
++			return 0;
++		}
++		if(r == 0)
++			continue;
++		if(jl->npoints == cap)
++		{
++			JlPoint_t* more;
++			cap = cap ? cap * 2 : 256;
++			more = (JlPoint_t*)realloc(jl->points, sizeof *more * (size_t)cap);
++			if(!more)
++			{
++				snprintf(err, n, "out of memory");
++				fclose(fp);
++				return 0;
++			}
++			jl->points = more;
++		}
++		jl->points[jl->npoints++] = p;
++	}
++	fclose(fp);
++	if(jl->npoints)
++		qsort(jl->points, (size_t)jl->npoints, sizeof *jl->points, JlPointCmp);
++	return 1;
++}
++
++// BGI_TRACE_POINTS and BGI_TRACE_POINTS_DIR: the points and the manifest
++static void JlPointsOpen(JlTrace_t* jl, const char* path, const char* dir)
++{
++	char err[160], file[0x480];
++	JlBuf_t b = {0, 0, 0};
++	int ok;
++	if(!dir || !*dir)
++	{
++		fprintf(stderr, "BGI_TRACE_POINTS: BGI_TRACE_POINTS_DIR (where the pictures go) is needed; no pictures\n");
++		return;
++	}
++	snprintf(jl->pointsDir, sizeof jl->pointsDir, "%s", dir);
++	snprintf(file, sizeof file, "%s/manifest.jsonl", dir);
++	jl->manifest = fopen(file, "wb");
++	if(!jl->manifest)
++	{
++		fprintf(stderr, "BGI_TRACE_POINTS: cannot write %s; no pictures\n", file);
++		return;
++	}
++	ok = JlPointsRead(jl, path, err, sizeof err);
++	JbStr(&b, "{\"ev\":\"points\",");
++	if(ok)
++		JbFmt(&b, "\"points\":%d", jl->npoints);
++	else
++	{
++		fprintf(stderr, "BGI_TRACE_POINTS: %s; no pictures\n", err);
++		JbStr(&b, "\"error\":");
++		JbJson(&b, err);
++		free(jl->points);
++		jl->points = NULL;
++		jl->npoints = 0;
++	}
++	JbStr(&b, ",\"source\":");
++	JbJson(&b, path);
++	JbStr(&b, "}\n");
++	fwrite(b.p, 1, b.len, jl->manifest);
++	free(b.p);
++	fflush(jl->manifest);
++}
++
++// command c started: a picture for each of its site's points, at its start + DT
++static void JlPointsStart(JlTrace_t* jl, const JlCmd_t* c)
++{
++	uint64_t h = JlNameHash(c->fileName);
++	uint32_t off = c->foff - c->fileBase;
++	int lo = 0, hi = jl->npoints;
++	while(lo < hi)
++	{ // the first point at (h, off)
++		int mid = lo + (hi - lo) / 2;
++		const JlPoint_t* p = &jl->points[mid];
++		if(p->file < h || (p->file == h && p->off < off))
++			lo = mid + 1;
++		else
++			hi = mid;
++	}
++	for(; lo < jl->npoints && jl->points[lo].file == h && jl->points[lo].off == off; lo++)
++	{
++		JlPoint_t* p = &jl->points[lo];
++		JlShot_t s;
++		int k;
++		if(jl->nshots == jl->capShots)
++		{
++			int cap = jl->capShots ? jl->capShots * 2 : 64;
++			JlShot_t* more = (JlShot_t*)realloc(jl->shots, sizeof *more * (size_t)cap);
++			if(!more)
++				return;
++			jl->shots = more;
++			jl->capShots = cap;
++		}
++		p->visits++;
++		s.due = c->t0 + p->dt;
++		s.point = (uint32_t)lo;
++		s.visit = p->visits;
++		s.seq = c->seq;
++		s.t0 = c->t0;
++		s.f0 = c->f0;
++		for(k = jl->nshots; k > 0 && jl->shots[k - 1].due > s.due; k--)
++			; // after those due no later
++		memmove(jl->shots + k + 1, jl->shots + k, sizeof *jl->shots * (size_t)(jl->nshots - k));
++		jl->shots[k] = s;
++		jl->nshots++;
++		jl->shotsAsked++;
++	}
++}
++
++// the picture file of shot s, without the folder
++static void JlShotName(const JlTrace_t* jl, const JlShot_t* s, char* out, size_t n)
++{
++	snprintf(out, n, "%06u-%u.png", (unsigned)jl->points[s->point].line, (unsigned)s->visit);
++}
++
++// shots[0]'s manifest line: taken as `png` (w x h), or not (`why`); then the next one
++static void JlShotDone(OpenBGI_t* o, JlTrace_t* jl, const char* png, int w, int h, const char* why)
++{
++	const JlShot_t* s = &jl->shots[0];
++	const JlPoint_t* p = &jl->points[s->point];
++	JlBuf_t b = {0, 0, 0};
++	JbFmt(&b, "{\"ev\":\"shot\",\"line\":%u,\"file\":\"%016llx\",\"off\":\"0x%x\",\"dt\":%u", (unsigned)p->line, (unsigned long long)p->file,
++		(unsigned)p->off, (unsigned)p->dt);
++	if(p->label[0])
++	{
++		JbStr(&b, ",\"label\":");
++		JbJson(&b, p->label);
++	}
++	JbFmt(&b, ",\"visit\":%u,\"seq\":%u,\"t0\":%u,\"f0\":%u,\"t\":%u,\"f\":%u", (unsigned)s->visit, (unsigned)s->seq, (unsigned)s->t0,
++		(unsigned)s->f0, (unsigned)s->due, (unsigned)JlFrames(o));
++	if(png)
++	{
++		JbStr(&b, ",\"png\":");
++		JbJson(&b, png);
++		JbFmt(&b, ",\"w\":%d,\"h\":%d}\n", w, h);
++		jl->shotsTaken++;
++	}
++	else
++	{
++		JbStr(&b, ",\"png\":null,\"why\":");
++		JbJson(&b, why);
++		JbStr(&b, "}\n");
++	}
++	fwrite(b.p, 1, b.len, jl->manifest);
++	free(b.p);
++	jl->nshots--;
++	memmove(jl->shots, jl->shots + 1, sizeof *jl->shots * (size_t)jl->nshots);
++}
++
++int OpenBGI_TraceShot(OpenBGI_t* o, char* path, int size)
++{
++	JlTrace_t* jl = o ? o->trace.jl : NULL;
++	char name[48];
++	if(!jl || !jl->manifest || !jl->nshots || !path || size <= 0 || jl->shots[0].due > GetTicks(o))
++		return 0;
++	JlShotName(jl, &jl->shots[0], name, sizeof name);
++	snprintf(path, (size_t)size, "%s/%s", jl->pointsDir, name);
++	return 1;
++}
++
++void OpenBGI_TraceShotTaken(OpenBGI_t* o, int width, int height)
++{
++	JlTrace_t* jl = o ? o->trace.jl : NULL;
++	char name[48];
++	if(!jl || !jl->manifest || !jl->nshots)
++		return;
++	JlShotName(jl, &jl->shots[0], name, sizeof name);
++	if(width > 0 && height > 0)
++		JlShotDone(o, jl, name, width, height, NULL);
++	else
++		JlShotDone(o, jl, NULL, 0, 0, "nothing shown yet, or the file could not be written");
++}
++
++// the trace ends: the pictures not taken, the counts
++static void JlPointsEnd(OpenBGI_t* o, JlTrace_t* jl)
++{
++	JlBuf_t b = {0, 0, 0};
++	int i, reached = 0;
++	if(!jl->manifest)
++		return;
++	while(jl->nshots)
++		JlShotDone(o, jl, NULL, 0, 0, "the run ended first");
++	for(i = 0; i < jl->npoints; i++)
++		reached += jl->points[i].visits > 0;
++	JbFmt(&b, "{\"ev\":\"end\",\"points\":%d,\"reached\":%d,\"shots\":%u,\"taken\":%u}\n", jl->npoints, reached, (unsigned)jl->shotsAsked,
++		(unsigned)jl->shotsTaken);
++	fwrite(b.p, 1, b.len, jl->manifest);
++	free(b.p);
++	fclose(jl->manifest);
++	jl->manifest = NULL;
++	free(jl->points);
++	free(jl->shots);
++}
++
+ // ---- the primitives ---------------------------------------------------------------------------
+ 
+ static int JlFamily(uint8_t b)
+@@ -1670,6 +2025,9 @@ void Vm_TraceJlInit(OpenBGI_t* o)
+ 	snprintf(jl->stateDir, sizeof jl->stateDir, "%s", v ? v : "");
+ 	v = getenv("BGI_TRACE_STATE_AT");
+ 	snprintf(jl->stateAt, sizeof jl->stateAt, "%s", v && *v ? v : "main");
++	v = getenv("BGI_TRACE_POINTS");
++	if(v && *v)
++		JlPointsOpen(jl, v, getenv("BGI_TRACE_POINTS_DIR"));
+ 	JbFmt(&b, "{\"ev\":\"start\",\"version\":2,\"engine\":\"%s\",\"dispatch\":\"0x%x\",\"helpers\":\"0x%x\"", o->engine.profile->name,
+ 		(unsigned)jl->cmds.dispatch, (unsigned)jl->cmds.helpers);
+ 	JbFmt(&b, ",\"commands\":%d,\"bg\":%d,\"idle\":%d,\"fold\":%d,\"scene\":", jl->cmds.count, jl->bg, jl->idle, jl->fold);
+@@ -1799,6 +2157,7 @@ void Vm_TraceJlShutdown(OpenBGI_t* o)
+ 	JlLine(jl, &b);
+ 	free(b.p);
+ 	fclose(jl->out);
++	JlPointsEnd(o, jl);
+ 	free(jl->opHead.p);
+ 	free(jl->opArgs.p);
+ 	free(jl->opTail.p);

@@ -1,0 +1,134 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# Static VRAM map (ADR-0042, ADR-0084; render.md §4).
+# One fixed allocation: every region has one purpose and every effect fits at the same time, so
+# no frame ever needs a "configuration" and nothing depends on timing (C-01, C-24). Only SNAP
+# holds content across frames (during a transition); every other region is recomputed in the
+# frame that uses it (INV-GPU-8), so a system dialog or a sleep can only cost a transition's
+# snapshot, never state.
+# Generated: engine/src/gen/us_vram.h, converter/.../gen/vram.py, docs/generated/vram.md.
+# Checks (T-SPEC): regions disjoint and inside total_bytes; every allocation inside its region;
+# allocations of one region disjoint.
+
+[meta]
+format = "utsusemi-vram/1"
+total_bytes = 2097152          # 2 MiB eDRAM, the size PPSSPP models and Stage 0 measured (ADR-0084)
+stride_px = 512
+pixel_bytes = 4  # an 8888 pixel
+screen = [480, 272]
+edram_max_bytes = 4194304  # the eDRAM size Check 3 item 9 tries
+frame_buffers_bytes = 1114112  # derived: the two frame buffers ([[derive]])
+coverage_band_rows = 136  # derived: the rows R2 holds at the stride, the coverage band of the GE composites: moving
+                          # masked sprites and class-C cross-fades, band by band (render.md sections 5, 9; ruling W4-R23)
+magnify_stride_px = 160  # the magnify copy's row length: a design parameter that holds the widest 0x350 rectangle at
+                         # canvas scale (150 px, render.md section 8's effects table) and the pixel a fractional offset
+                         # straddles (ruling LR-85)
+magnify_rows = 114  # the magnify copy's rows: the tallest rectangle (112.5 canvas rows, record 332) straddles 114 at a
+                    # fractional offset (a quake, a pan, a camera y in sixteenths; ruling LR-85); the converter checks
+                    # every MAGNIFY: ceil(w) + 1 <= magnify_stride_px, ceil(h) + 1 <= magnify_rows (canvas px)
+
+[region]
+FB0 = { offset = 0x000000, bytes = 557056, holds = "frame buffer", lives = "always" }
+FB1 = { offset = 0x088000, bytes = 557056, holds = "frame buffer", lives = "always" }
+R1  = { offset = 0x110000, bytes = 557056 }
+R2  = { offset = 0x198000, bytes = 278528 }
+R3  = { offset = 0x1DC000, bytes = 147456 }
+
+# What each region holds (sizes in bytes). Bands are horizontal strips of the screen: the blur is
+# horizontal and the colour filter is per pixel, so both can run band by band (render.md §7, §8).
+[[alloc]]
+name = "snap"
+label = "SNAP (8888)"
+region = "R1"
+at = 0
+bytes = 557056                 # derived: the transition snapshot (8888), a screen at the stride ([[derive]])
+lives = "from the commit frame to the end of the transition"
+
+[[alloc]]
+name = "blur_band_a"
+label = "blur band A, or the coverage band's first half, or the lights' colour sum"
+region = "R2"
+at = 0
+bytes = 139264                 # derived: one band at full width (f = 1 path) or, at f >= 2, one reduced band ([[derive]])
+lives = "within one pass: pass 4's coverage composites and the lights' glow, or pass 8's blur, which time-share R2"
+
+[[alloc]]
+name = "blur_band_b"
+label = "blur band B, or the coverage band's second half, or the lights' alpha sum"
+region = "R2"
+at = 139264
+bytes = 139264
+lives = "within one pass"
+
+[[alloc]]
+name = "magnify"
+label = "magnify sub-rect"
+region = "R3"
+at = 0
+bytes = 72960                  # derived: meta.magnify_rows at meta.magnify_stride_px ([[derive]]); the converter's
+                               # check enforces that every magnify rectangle fits it
+lives = "within one frame"
+
+[[alloc]]
+name = "filter_band"
+label = "branch-B filter band"
+region = "R3"
+at = 73728
+bytes = 69632                  # derived: branch B of the colour filter (copy a band, filter it back) ([[derive]])
+lives = "within one frame"
+
+# Derived values (ruling C1; tools/speckit/derive.py)
+[[derive]]
+path = "meta.frame_buffers_bytes"
+expr = "fb0 + fb1"
+inputs = { fb0 = "s:vram:region.FB0.bytes", fb1 = "s:vram:region.FB1.bytes" }
+
+[[derive]]
+path = "region.FB0.bytes"
+expr = "stride * h * px"
+inputs = { stride = "s:vram:meta.stride_px", h = "s:vram:meta.screen[1]", px = "s:vram:meta.pixel_bytes" }
+
+[[derive]]
+path = "region.FB1.bytes"
+expr = "stride * h * px"
+inputs = { stride = "s:vram:meta.stride_px", h = "s:vram:meta.screen[1]", px = "s:vram:meta.pixel_bytes" }
+
+[[derive]]
+path = "region.R1.bytes"
+expr = "snap"
+inputs = { snap = "s:vram:alloc[0].bytes" }
+
+[[derive]]
+path = "alloc[0].bytes"
+expr = "stride * h * px"
+inputs = { stride = "s:vram:meta.stride_px", h = "s:vram:meta.screen[1]", px = "s:vram:meta.pixel_bytes" }
+
+[[derive]]
+path = "alloc[1].bytes"
+expr = "stride * rows * px"
+inputs = { stride = "s:vram:meta.stride_px", rows = "s:modules:runtime.render.params.blur_band_rows", px = "s:vram:meta.pixel_bytes" }
+
+[[derive]]
+path = "alloc[2].bytes"
+expr = "band_a"
+inputs = { band_a = "s:vram:alloc[1].bytes" }
+
+[[derive]]
+path = "meta.coverage_band_rows"
+expr = "bytes // (stride * px)"
+inputs = { bytes = "s:vram:region.R2.bytes", stride = "s:vram:meta.stride_px", px = "s:vram:meta.pixel_bytes" }
+
+[[derive]]
+path = "region.R2.bytes"
+expr = "a + b"
+inputs = { a = "s:vram:alloc[1].bytes", b = "s:vram:alloc[2].bytes" }
+
+[[derive]]
+path = "alloc[3].bytes"
+expr = "stride * rows * px"
+inputs = { stride = "s:vram:meta.magnify_stride_px", rows = "s:vram:meta.magnify_rows", px = "s:vram:meta.pixel_bytes" }
+
+[[derive]]
+path = "alloc[4].bytes"
+expr = "stride * rows * px"
+inputs = { stride = "s:vram:meta.stride_px", rows = "s:modules:runtime.render.params.filter_band_rows", px = "s:vram:meta.pixel_bytes" }

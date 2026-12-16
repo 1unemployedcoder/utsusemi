@@ -1,0 +1,1 @@
+bounded frames, no recursion, stacks that fit, and a firmware import stub called without a budget (0 bytes by rule)

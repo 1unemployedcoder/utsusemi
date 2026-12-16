@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# The repository tools use the converter's ruff configuration (docs/design/style.md section 5);
+# only the first-party root differs: the tools import each other from this folder.
+extend = "../converter/pyproject.toml"
+src = ["."]
+# the seeded-violation fixtures of lint.py break rules on purpose (style.md G-FIX-1)
+extend-exclude = ["lint_fixtures"]

@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation: "pool" is no ram_bytes form (the cache pool is what the arenas leave, not an
+# arena of its own; ruling LR-14)
+spec = "spec/modules.toml"
+check = "budget"
+[[replace]]
+old = "ram_bytes = 65536\n"
+new = "ram_bytes = \"pool\"\n"

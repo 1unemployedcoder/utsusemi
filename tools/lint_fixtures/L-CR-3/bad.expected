@@ -1,0 +1,2 @@
+lint-path: tools/pspautotests/video.expected
+lint-what: a pspautotests file name

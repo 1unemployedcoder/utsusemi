@@ -1,0 +1,6 @@
+# The fixture's own measured budgets: none, so the name it calls, an import stub and code alike, has no budget. The
+# repository's tools/stack_budgets.toml measures what the gate's builds call (sceGuStart among them since the runtime
+# EBOOT calls it), so the fixture does not read it.
+unbounded = []
+
+[frames]

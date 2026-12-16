@@ -1,0 +1,108 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "playthrough.json",
+ "title": "utsusemi playthrough --json",
+ "description": "Runs through the real Main in skip mode. Exit 1 when a run did not finish or had mismatches.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "command",
+  "ok",
+  "exit"
+ ],
+ "allOf": [
+  {
+   "$ref": "common.json#/$defs/outcome"
+  }
+ ],
+ "properties": {
+  "command": {
+   "const": "playthrough"
+  },
+  "ok": {
+   "type": "boolean",
+   "description": "true exactly when exit is 0"
+  },
+  "exit": {
+   "$ref": "common.json#/$defs/exit"
+  },
+  "error": {
+   "$ref": "common.json#/$defs/error"
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "out",
+    "runs"
+   ],
+   "properties": {
+    "runs": {
+     "type": "array",
+     "description": "the runs in order",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "choices",
+       "commands",
+       "files_entered",
+       "finished",
+       "problems",
+       "run",
+       "sites_executed",
+       "static_command_sites",
+       "stop"
+      ],
+      "properties": {
+       "run": {
+        "type": "string",
+        "description": "the run's folder name"
+       },
+       "finished": {
+        "type": "boolean",
+        "description": "the run reached its end"
+       },
+       "commands": {
+        "$ref": "common.json#/$defs/count",
+        "description": "commands traced"
+       },
+       "files_entered": {
+        "$ref": "common.json#/$defs/count",
+        "description": "scenario files entered"
+       },
+       "sites_executed": {
+        "$ref": "common.json#/$defs/count",
+        "description": "their command sites executed"
+       },
+       "static_command_sites": {
+        "$ref": "common.json#/$defs/count",
+        "description": "their static command sites"
+       },
+       "problems": {
+        "$ref": "common.json#/$defs/count",
+        "description": "token and argument-count mismatches"
+       },
+       "choices": {
+        "$ref": "common.json#/$defs/count",
+        "description": "choices answered"
+       },
+       "stop": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "why the run stopped early, if it did"
+       }
+      }
+     }
+    },
+    "out": {
+     "$ref": "common.json#/$defs/path",
+     "description": "the output folder"
+    }
+   },
+   "description": "every run"
+  }
+ }
+}

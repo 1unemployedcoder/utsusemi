@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# Own work.
+"""The copy's own interface art (ui.md section 2): the pictures the game profile names (`profiles/subahibi/interface`)
+found in the EN copy by the hashes of their names and decoded, each cut to the rectangle the original shows, with the
+band of rows that stretches when the port relays it (`utsusemi.psp.uiart`). Only this front end knows the copy: the
+back end gets straight RGBA and rows."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import numpy.typing as npt
+
+from ..common import ConverterError, name_hash
+from . import picture
+from .arc import Archive, sniff
+from .layers import unwrap
+from .profiles.subahibi.interface import PIECES, SYSTEM_ARCHIVE
+from .profiles.subahibi.interface import Piece as ProfilePiece
+
+Bytes = npt.NDArray[np.uint8]
+
+
+class InterfaceError(ConverterError):
+    """A piece the profile names that the copy does not hold as the profile describes it."""
+
+
+@dataclass(frozen=True)
+class Piece:
+    """One interface picture as the original shows it: straight RGBA (rows, columns, 4), the band of rows [start, end)
+    that stretches, and the colours of the text the original draws over it (colour, shadow; straight 0xAABBGGRR)."""
+
+    rgba: Bytes
+    stretch: tuple[int, int]
+    text: tuple[int, int]
+
+
+def cut(rgba: Bytes, p: ProfilePiece) -> Piece:
+    """The profile's rectangle of a decoded picture, checked against its size and its band."""
+    x, y, w, h = p.rect
+    rows, cols = rgba.shape[:2]
+    if x < 0 or y < 0 or x + w > cols or y + h > rows:
+        raise InterfaceError(f"piece {p.name}: rectangle {p.rect} outside its {cols}x{rows} picture")
+    s0, s1 = p.stretch
+    if not 0 <= s0 < s1 <= h:
+        raise InterfaceError(f"piece {p.name}: stretch band {p.stretch} outside its {h} rows")
+    return Piece(np.ascontiguousarray(rgba[y : y + h, x : x + w]), p.stretch, p.text)
+
+
+def pieces(game: Path, profile: Mapping[str, ProfilePiece] = PIECES, archive: str = SYSTEM_ARCHIVE) -> dict[str, Piece]:
+    """Every piece of `profile` from the EN copy's folder `game`, by role: the entries of the archive whose name hashes
+    to `archive`."""
+    archives = [p for p in sorted(Path(game).iterdir()) if name_hash(p.name) == archive]
+    if len(archives) != 1 or sniff(archives[0]) not in ("ARC20", "PackFile"):
+        raise InterfaceError(f"the copy holds {len(archives)} archives of the system pictures' name hash")
+    want = {p.name: role for role, p in profile.items()}
+    found: dict[str, Piece] = {}
+    with Archive(archives[0]) as a:
+        for e in a.entries:
+            role = want.get(name_hash(e.name))
+            if role is None or role in found:  # the first entry of a name wins (archives.py)
+                continue
+            data, _, _ = unwrap(a.read(e))
+            found[role] = cut(picture.decode(data).rgba, profile[role])
+    missing = sorted(profile[r].name for r in profile if r not in found)
+    if missing:
+        raise InterfaceError(f"the system archive lacks the pieces {', '.join(missing)}")
+    return found
+
+
+def menu_names() -> list[str]:
+    """Every picture of the menus' art the profile names (`profiles/subahibi/interface`), by its name's hash."""
+    from .profiles.subahibi import interface as pi
+
+    names = {pi.TITLE_BACKGROUND, pi.CONFIG_BACKGROUND, pi.CONFIG_SQUARE, *pi.TITLE_SIBLINGS, *pi.MENU_STRIPS}
+    names |= {s.name for s in pi.TITLE_BUTTONS.values()} | set(pi.CONFIG_SPEAKERS)
+    names |= {b[0] for _, _, *buttons in pi.CONFIG_CHOICES.values() for b in buttons}
+    names |= {*pi.SAVE_BACKGROUNDS, *pi.SAVE_TABS, pi.SAVE_ROW, pi.SAVE_PANEL}
+    return sorted(names)
+
+
+def menu_pictures(game: Path, archive: str = SYSTEM_ARCHIVE) -> dict[str, Bytes]:
+    """The menus' pictures (`menu_names`) from the EN copy's system archive, straight RGBA by name hash; a picture the
+    archive lacks fails."""
+    archives = [p for p in sorted(Path(game).iterdir()) if name_hash(p.name) == archive]
+    if len(archives) != 1 or sniff(archives[0]) not in ("ARC20", "PackFile"):
+        raise InterfaceError(f"the copy holds {len(archives)} archives of the system pictures' name hash")
+    want = set(menu_names())
+    found: dict[str, Bytes] = {}
+    with Archive(archives[0]) as a:
+        for e in a.entries:
+            h = name_hash(e.name)
+            if h in want and h not in found:  # the first entry of a name wins (archives.py)
+                data, _, _ = unwrap(a.read(e))
+                found[h] = picture.decode(data).rgba
+    missing = sorted(want - set(found))
+    if missing:
+        raise InterfaceError(f"the system archive lacks the menu pictures {', '.join(missing)}")
+    return found

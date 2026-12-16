@@ -1,0 +1,1 @@
+the audio thread calls a main-only function from engine/src/audio/tick.c, whose base name engine/src/app/tick.c shares: reported at the audio file

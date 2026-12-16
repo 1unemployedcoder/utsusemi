@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation (ruling C1): a derived value that its inputs no longer give
+spec = "spec/cost-model.toml"
+check = "derived"
+[[replace]]
+old = 'full_ms = 2.036 '
+new = 'full_ms = 2.037 '

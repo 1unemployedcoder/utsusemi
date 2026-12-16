@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# build outputs
+build/
+*.o
+*.elf
+*.prx
+EBOOT.PBP
+PARAM.SFO
+
+# locally built tools (PPSSPPHeadless etc.)
+.tools/
+
+# game data and anything derived from it never enters the repo
+/data/
+/out/
+*.arc
+
+.DS_Store
+__pycache__/
+.venv/
+# tool caches: each tool writes a .gitignore into its cache, but only once its folder is made; until then a file of
+# it would be one git publishes, read by the repository's searches (test_profile's secrets scan, lint, gamenames)
+# while the tool may remove it
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/

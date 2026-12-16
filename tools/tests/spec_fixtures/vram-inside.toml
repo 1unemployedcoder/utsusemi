@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation (INV-MEM-2): a region beyond the eDRAM's total
+spec = "spec/vram.toml"
+check = "vram-inside"
+[[replace]]
+old = 'R3  = { offset = 0x1DC000, bytes = 147456 }'
+new = 'R3  = { offset = 0x1DC000, bytes = 147460 }'

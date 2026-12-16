@@ -1,0 +1,72 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "commands.json",
+ "title": "utsusemi commands --json",
+ "description": "The command table from the census, coverage, evidence and the profile's judgements. Exit 1 when a command is not judged or (--check) a rendering is not current.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "command",
+  "ok",
+  "exit"
+ ],
+ "allOf": [
+  {
+   "$ref": "common.json#/$defs/outcome"
+  }
+ ],
+ "properties": {
+  "command": {
+   "const": "commands"
+  },
+  "ok": {
+   "type": "boolean",
+   "description": "true exactly when exit is 0"
+  },
+  "exit": {
+   "$ref": "common.json#/$defs/exit"
+  },
+  "error": {
+   "$ref": "common.json#/$defs/error"
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "census_dir",
+    "check"
+   ],
+   "properties": {
+    "check": {
+     "type": "boolean",
+     "description": "true with --check"
+    },
+    "census_dir": {
+     "$ref": "common.json#/$defs/path",
+     "description": "the census folder"
+    },
+    "problems": {
+     "type": "array",
+     "description": "with --check: what is not current or not judged",
+     "items": {
+      "type": "string",
+      "description": "one problem"
+     }
+    },
+    "commands": {
+     "$ref": "common.json#/$defs/count",
+     "description": "without --check: commands of the table"
+    },
+    "judged": {
+     "$ref": "common.json#/$defs/count",
+     "description": "of them judged by the profile"
+    },
+    "observed": {
+     "$ref": "common.json#/$defs/count",
+     "description": "of them observed in traces"
+    }
+   },
+   "description": "the command table, or its check"
+  }
+ }
+}

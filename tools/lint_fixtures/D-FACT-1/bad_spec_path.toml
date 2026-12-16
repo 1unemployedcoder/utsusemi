@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# lint-path: spec/fixture.toml
+# lint-what: a fact in the prose of a key once read as an identifier (path)
+[meta]
+format = "utsusemi-fixture/1"
+
+[[blur_path]]
+path = "per band: downsample 480 columns in 2 draws"

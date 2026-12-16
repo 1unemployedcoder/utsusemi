@@ -1,0 +1,1 @@
+a module README without the generated block

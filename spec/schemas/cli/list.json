@@ -1,0 +1,92 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "list.json",
+ "title": "utsusemi list --json",
+ "description": "The entries of one archive. Exit 1 when the archive is malformed (error.kind failed).",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "command",
+  "ok",
+  "exit"
+ ],
+ "allOf": [
+  {
+   "$ref": "common.json#/$defs/outcome"
+  }
+ ],
+ "properties": {
+  "command": {
+   "const": "list"
+  },
+  "ok": {
+   "type": "boolean",
+   "description": "true exactly when exit is 0"
+  },
+  "exit": {
+   "$ref": "common.json#/$defs/exit"
+  },
+  "error": {
+   "$ref": "common.json#/$defs/error"
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "archive",
+    "entries",
+    "kind"
+   ],
+   "properties": {
+    "archive": {
+     "type": "string",
+     "description": "the archive's file name"
+    },
+    "kind": {
+     "enum": [
+      "ARC20",
+      "PackFile"
+     ],
+     "description": "the archive format"
+    },
+    "entries": {
+     "type": "array",
+     "description": "every entry in index order",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "index",
+       "layer",
+       "name",
+       "size"
+      ],
+      "properties": {
+       "index": {
+        "$ref": "common.json#/$defs/count",
+        "description": "position in the archive's index"
+       },
+       "size": {
+        "$ref": "common.json#/$defs/count",
+        "description": "stored bytes"
+       },
+       "layer": {
+        "enum": [
+         "DSC",
+         "BSE",
+         null
+        ],
+        "description": "the outer layer of the stored bytes, if any"
+       },
+       "name": {
+        "type": "string",
+        "description": "the entry's name as the archive stores it"
+       }
+      }
+     }
+    }
+   },
+   "description": "the archive and its entries"
+  }
+ }
+}

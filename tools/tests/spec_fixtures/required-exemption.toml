@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation (fix round F3): public headers of its own without the exemption that justifies them
+spec = "spec/modules.toml"
+check = "required"
+[[replace]]
+old = 'exemption = "base/psp/vfpu.c may hold'
+new = 'not_exemption = "base/psp/vfpu.c may hold'

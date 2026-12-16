@@ -1,0 +1,102 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "lower.json",
+ "title": "utsusemi lower --json",
+ "description": "Pass 1: the copy's scenario files lowered into IR units (settled by the timeline's whole-game replay); with --align, passes 2 and 3 (texts, pages), with --traces passes 4-10 (the timeline, framing, stored scale, routing, masks, cross-fades, diffusion, the working set and preload plan, the cost) too (outside the repository).",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "command",
+  "ok",
+  "exit"
+ ],
+ "allOf": [
+  {
+   "$ref": "common.json#/$defs/outcome"
+  }
+ ],
+ "properties": {
+  "command": {
+   "const": "lower"
+  },
+  "ok": {
+   "type": "boolean",
+   "description": "true exactly when exit is 0"
+  },
+  "exit": {
+   "$ref": "common.json#/$defs/exit"
+  },
+  "error": {
+   "$ref": "common.json#/$defs/error"
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "units",
+    "ops_total",
+    "use_min_below",
+    "tracks",
+    "longest_track",
+    "pending",
+    "awaiting_timeline",
+    "out"
+   ],
+   "properties": {
+    "units": {
+     "$ref": "common.json#/$defs/count",
+     "description": "IR units written (one per lowered scenario file)"
+    },
+    "ops_total": {
+     "$ref": "common.json#/$defs/count",
+     "description": "ops over every unit"
+    },
+    "use_min_below": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "ops the lowering produces that the game uses less often than their use_min"
+    },
+    "tracks": {
+     "$ref": "common.json#/$defs/count",
+     "description": "sampled track assets"
+    },
+    "longest_track": {
+     "$ref": "common.json#/$defs/count",
+     "description": "keyframes of the longest track"
+    },
+    "pending": {
+     "type": "object",
+     "description": "sites per pending operand fact (lower.PENDING)",
+     "additionalProperties": {
+      "$ref": "common.json#/$defs/count"
+     }
+    },
+    "awaiting_timeline": {
+     "type": "object",
+     "description": "sites per reason left after the timeline's whole-game replay settled the lowering (lower.AWAITING; any fails the conversion)",
+     "additionalProperties": {
+      "$ref": "common.json#/$defs/count"
+     }
+    },
+    "out": {
+     "$ref": "common.json#/$defs/path",
+     "description": "the output folder"
+    },
+    "text": {
+     "type": "object",
+     "description": "with --align, pass 2: text units per kind and origin, messages per file class, the cross-check with the alignment summary (pass and alignment counts per item), the units pending a decoding fact"
+    },
+    "layout": {
+     "type": "object",
+     "description": "with --align, pass 3: messages per window style, messages over more than one page and the pages they continue, messages continuing an open row, positioned messages (wrapped, refused, a translation in the flow), the text-flood's instances, pages per style, PAGE ops, the largest unit's glyph count, the sites pending a fact (a style by path) and their total"
+    },
+    "timeline": {
+     "type": "object",
+     "description": "with --align and --traces, pass 4: the whole-game replay (roots, system-save states, unit walks, units entered, unreached source and converter-made ops, the sites settled and any still waiting, units and messages met in two window styles), the placement check (the pictures whose chosen source has other dimensions than the JP picture: their count by category, those some op names, the placements the planning runs show, the misfits by reason and by their JP key's hash, those pictures.json records; --en-inventory), the clock (planning pacing, the delay per byte the auto traces show and the messages it rests on, units run, steps, the longest unit, the most assets in use at once per class, waits only a click ends, sounds without a length) and the skip traces' pacing (skip_frames_per_page) with the timeline's skip-mode run against those traces (messages per frame on both clocks, the intervals compared in frames, their differences by class, the intervals not compared by reason, the commands run in normal play, the findings by T-TRACE's criterion, which fail the run); with pass 5 run on the replay's paths before the clock, `framing`: the shots (with a batch, the session starts: with a camera, and showing pictures, with faces, fitting, in the band above the bottom window, by the reason the owner looks at them, the text-bearing ones and those whose text cannot fit one window, those named by an ordinal after a source command, the pans emitted, whether framing.json exists, reviewed and unreviewed) and the review's groups by category with the shots in them; pass 8's masks before pass 6, `masks`: the masked sprite set-ups the replay meets, still (baked) and moving (composed: OBJ_MASK, by what moves them), the baked assets, the OBJ_MASK ops, the set-ups whose picture has no alpha and those met during a moving transition or a scene transform, which fail the run; pass 6, `scale`: the pictures and the rule and object masks drawn, how they are stored (below, at, above canvas scale, at native), the variant chains, the crop chains (pictures, cropped levels), the largest scale drawn (overall, over native, by kind of draw) and the smallest, the pictures and sites drawn beyond native, the partner groups applied and the pictures their lattice moves up, the draws INV-GPU-6 checked and its violations, which fail the run; pass 7, `route`: the sounds played by path and by use, mono and stereo, the SAS loops and their largest pitch error, and per run of the mixer (normal play, skip mode) its sessions, peaks (streams decoding with fade tails, streams playing, SAS voices, clip allocator and loop pool bytes), the degrade rule's stops (of fade tails, their sites), the SAS clips' fade-ins on the ADSR attack, steep rises from silence of a playing clip, instant volume changes and steep ramps (each with its sites) and its failures, which fail the run; pass 8, `xfade`: the cross-fading pairs foreseen by class (G, C, X), the sites and those whose old picture differs by path, the pairs of a picture with itself, the units with a pair table and its entries, the partner groups (count, the largest, their pictures), the class-C boxes that are the whole frame and the largest in blocks; a pair met at two alignments, an origin off the source grid, a picture without pixels, pictures not stored on one scale lattice, a pair whose pictures select variants of different scales where both are drawn, a box the pair table cannot hold and an entry its pixels contradict fail the run; pass 9, `preload`: the RAM budget's pool in blocks, the working set on every path (the largest in blocks, its assets and site, the pool's margin, the sites above the pool, the pictures sized at canvas scale for want of a draw), the cropped pictures, the feedback round to pass 6 (rounds, pictures given a crop chain, those left without one where INV-MEM-3 still fails, which fail the run), the preload plan on every unit's minimum-reading clock (picture and clip uses, `PRELOAD`s inserted, releases, kept assets, start loads with a session's largest in blocks and bytes, clip loads left out for want of room, short uses, reads, loads a session never used, pins released unused, the most blocks pinned and preloading, INV-MEM-3 and INV-IO-1 violations with the uses that found no load, which fail the run with the sites above the pool, the clip loads without room and the short uses) and the zoom-through revisit (the pictures stored at native only for a turn, their card blocks with and without it, the largest working set without it), and `coverage`, what the plan's sessions (choosers that together take every option of every choice) leave uncovered: the choice options none takes, the replay's uses at items no session runs and at items a session runs whose asset none uses there, and the remainder's sessions (the units holding such uses, the sessions run from the replay's entry states and those kept, their seconds); pass 10, `cost`: the GE budget, the distinct frames priced and their sites, the most expensive frame and the 20 most expensive, Check 3 item 3's five with their sites, the sites with a frame over a budget and no remedy left and those whose lights or rain exceed the runtime's caps (which fail the run), the frames priced after opaque-cell culling, the pairs the remedies moved to class X by reason, the BLUR ops given a factor, the lights' and the rain's sites with their largest bounds and their CPU peak, the pictures the pass could not size; then `batch`, the staged batch on every path of the whole-game replay over the units as the runtime runs them (the most ops one holds, the runtime's limit, the ops that would join a full batch, which fail the run); and `plan`, the package plan's counts handed to the back end (cli.plan.facts: per class its assets per kind, the units, curve tables, characters, the pictures stored at canvas scale for want of a stored scale, the movies whose fit or crop is provisional, whether the unit-block preload plan is given), an asset a unit names that the plan holds no recipe for failing the run"
+    }
+   }
+  }
+ }
+}

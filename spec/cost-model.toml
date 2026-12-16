@@ -1,0 +1,774 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# GE cost model and derived budgets (render.md section 6, ADR-0007). Every derived value carries a
+# [[derive]] entry with its inputs (ruling C1: T-SPEC recomputes it); a design parameter (an estimate
+# without a measurement yet) carries none. The design cites them as [s:cost-model:<path>=<value>];
+# codegen emits utsusemi/gen/cost.py and docs/generated/cost-model.md from here.
+
+[meta]
+format = "utsusemi-cost-model/1"
+
+[budget]
+ge_frame_p99_ms = 14.0  # the GE budget per frame, p99
+
+# The GE's rates as Check 3 item 12 measured them on the PSP beside the real load (its first good run, 2026-12-10, every
+# frame timed by the GE's own interrupts; rulings LR-162, LR-178, LR-191): the median of a pair's differences within a
+# round, or a case's median less the empty frame's, per what the two differ in (tools/rates.py). Medians: the load's
+# spread up to the p99 is the [load] term, once a frame.
+[rates]
+frame_us = 12           # derived: the empty list's own time (the frame's fixed time)
+clear_ns_px = 3.103     # derived: a colour clear's pixel
+big_ns_px = 11.172      # derived: a pixel of one 512 x 512 8888 texture, swizzled, from RAM, 1:1, 32-px strips (Stage 0's
+                        # B1 configuration: its 11.622 ns held within 5 %)
+tile_ns_px = 15.597     # derived: a pixel drawn as the runtime draws a picture: from its 128-texel tiles (126 drawn, a
+                        # bind each), swizzled 8888 from RAM, 1:1, 32-px strips; its tile's bind included at a full
+                        # screen's tiling. Two fifths above big_ns_px: the game's draws cost more than B1's
+tile_ns_px_lo = 15.566  # derived: its 95% interval's low end
+tile_ns_px_hi = 15.811  # derived: and high end
+bind_us = 1.324         # derived: a texture bind (each flushes the texture cache): the median, its interval wider than a
+                        # tenth of it (the bench's design target, not the model's gate: ruling LR-198)
+bind_us_lo = 0.926      # derived
+bind_us_hi = 1.583      # derived
+minify_ns = 10.652      # derived: a texel a picture drawn at half its level's scale reads beyond the pixels it fills
+                        # (the same pixels from twice the texels each way, bilinear), its binds more apart
+minify_ns_lo = 10.601   # derived (at the bind's median)
+minify_ns_hi = 10.74    # derived
+sprite_ns = 158.365     # derived: a sprite more over the same pixels (a strip cut into sprites of two rows)
+sprite_ns_lo = 149.906  # derived
+sprite_ns_hi = 173.246  # derived
+clut_us = 1.558         # derived: a 256-entry 8888 palette load
+copy_ns_px = 10.886     # derived: a pixel of a frame-buffer copy (pass 5)
+vram_ns_px = 8.137      # derived: a pixel drawn 1:1 from an 8888 picture in VRAM (SNAP: pass 6's source, the magnifier's)
+t8_ns_px = 7.007        # derived: a pixel drawn from T8 tiles (256-texel blocks, 254 drawn), its binds and palette apart
+
+[remedy]
+# the owner's decision of 2026-12-11 (ruling LR-207), verbatim: «Упрощать только где отличие мало, остальные — оригинал с
+# 30 кадрами» and «Принять краткие 30 кадров, уточнить замерами»: the GE remedy moves a class-C pair to class X only
+# where its approximation's error area is at most this share of the pair's frame; a pair above it keeps its exact mix
+# and its frames over the budget are accepted, as are the frames no remedy brings within it, each listed in cost.json
+x_error_share_max = 0.05
+
+[measured]
+# a PSP run's verdict on a site (ruling LR-193; lane COSTLOOP, record 470): over the budget where its GE p99 is, or where
+# more of its misses than this were the GE's own: the frame missed its vblank with the GE the longer side and its time
+# over the budget (one within it missed because its list was handed over late: another thread's time, no GE remedy's).
+# A site's p99 runs over every frame drawn there, its few costliest (a cross-fade's) among its many reading frames, so
+# it hides them; the misses do not. None: PLAN.md's Stage 3 criterion, «60 fps без просадок на всём отрезке», allows no
+# drop, and a GE miss under the owner's decisions 2.1 and 3.1 of 2026-12-11 either takes a remedy where the difference
+# is small or is accepted as listed (`accepted_by_owner`) and measured again
+ge_misses_max = 0
+
+[load]
+ge_p99_ms = 0.864       # derived: what the load beside the GE adds to a frame's GE time from its median to its p99: the
+                        # median over item 12's cases of a frame drawn once a round, the rebind case's (a tiles case: the
+                        # game's draws): the reader's and the mixer's memory traffic against the GE's texel reads.
+                        # `ir.cost` adds it once to every frame but one whose blur is priced (the blur's price is a p99
+                        # beside the load)
+
+[layer]
+full_px = 130560        # derived: a full-screen layer
+full_ms = 2.036         # derived: a full-screen picture at the tile rate
+vram_full_ms = 1.062    # derived: a full-screen 8888 layer from VRAM
+bust_shot_px = 59392    # the whole bust-shot sprite the estimates assume (232 KB as 8888)
+bust_shot_ms = 0.926    # derived
+sprite_px = 20000       # a sprite of the synthetic worst frame
+object_ns_px = 15.597   # derived: a covered pixel of a layer or object: the tile rate, the rate `ir.cost` prices every
+                        # drawn pixel at (ruling W4-R16; Check 3 item 12 replaced Stage 0's B1 rate, ruling LR-191)
+minify_ns_texel = 10.735     # derived: a texel read beyond a drawn pixel's (minification) with its tiles' binds: what
+                             # `ir.cost` prices a picture drawn below its level at (ruling LR-198)
+
+[pass]
+rule_alpha_ms = 0.812   # derived: pass 1, the rule mask through the ramp CLUT plus the CLUT load
+copy_ms = 1.421         # derived: a full-screen copy (pass 5, and the banded copies of branch B)
+clear_ms = 0.405        # derived: pass 2, the colour-only clear of a frame with no opaque background
+composite_ms = 1.267    # derived: pass 6
+quad_ms = 0.464         # derived: a blended full-screen quad (colour filter kinds blend/add)
+filter_a_ms = 1.852     # derived: the luminance filter in place (branch A)
+filter_b_ms = 5.2       # derived: the luminance filter through R3 (branch B): band copies + the CLUT passes
+negative_ms = 0.461     # derived: the negative by logic op
+magnify_copy_ms_max = 0.2  # estimate: copying the magnify sub-rect to R3
+magnify_ms = 1.3        # derived: pass 9
+
+[blur]
+wide_from_w = 9
+narrow_to_w = 7
+# The blur's cost (render.md section 7, ruling LR-179): Check 3 item 1's fifth PSP run, the passes drawn in strips (lane
+# FXBLUR), beside the real load; per width of spec/tests.toml check3.item1.widths, in its order, the blur's own GE time
+# p99 (each blurred frame less the median frame that draws no blur), without a transition in the frame (t0) and with a
+# rule transition (t1). Every narrow width is measured; a wide width takes the fit below (`ir.cost` prices every frame
+# at its own width and factor, Check 3 item 1 checks each measured width against that price).
+cost_t0_us = [4670, 6155, 7773, 5892, 8565, 4081, 3581, 3495]  # derived: measured, without a transition ([[derive]])
+cost_t1_us = [4691, 6235, 7720, 5901, 8581, 3908, 3492, 3392]  # derived: measured, with a rule transition ([[derive]])
+# derived: per width the pixels fx_blur.c's passes draw over the screen at its own factor ([[derive]]): narrow, the band
+# copy, the margin and the taps; wide, the halvings, the margins, the reduced box's taps and the interpolation back
+cost_px = [392224, 523328, 654432, 526592, 790976, 330752, 298112, 291584]
+wide_t0_ns_px = 10.022     # derived: the wide path's cost per pixel its passes draw: the least-squares line through its
+                           # measured widths' t0 costs over cost_px (the GE's fill bound: one rate for every pass)
+wide_t0_fixed_ms = 0.637   # derived: the line's part no pixel count carries
+wide_t0_margin_ms = 0.13   # derived: the most a measured width lies above the line, to the next microsecond: a wide
+                           # width's price is the line plus this, at or above every measured width
+wide_t1_ns_px = 10.324     # derived: likewise with a rule transition in the frame
+wide_t1_fixed_ms = 0.434   # derived
+wide_t1_margin_ms = 0.06   # derived
+tap_error_lsb_max = 0.5   # per bilinear tap
+weight_error_lsb_max = 1  # weight quantisation
+narrow_taps = 4           # derived: taps of the widest narrow box, ⌈W/2⌉
+narrow_error_lsb_max = 3  # derived
+wide_factor_den = 4       # the reduction factor f is at most W / wide_factor_den
+wide_error_lsb_max = 32   # derived: full scale · f/(2W) at the largest f
+f_min = 2                 # derived: f at the narrowest wide box
+f_max = 32                # derived: f at the widest box
+wide_rounding_lsb_max = 7  # measured: the GE's rounding on the wide path on smooth content, the worst of the fx
+                           # smoke's widths on PPSSPP's software renderer; Check 3 item 1 measures on the PSP
+wide_dark_crush_max = 7    # measured likewise: a value at most this, on dark smooth content, comes out black
+
+[diffusion]
+warp_estimate_ms = 2  # estimate without a measurement
+
+[particles]
+cpu_ms_max = 0.3  # estimate: the rain's CPU update
+estimate_streaks = 512    # the rain streaks it was made for
+drawn_pct = 18            # the share of the live lights a frame draws: 25 % are behind the camera, 57 % off the canvas
+                          # (analysis note A-18 section 3.6, measured on the reference player at the three light sites)
+steady_drawn = 2686       # the lights a frame draws at the 1 ms site's steady state of about 15 000 live (A-18 section 3.3)
+steady_cover_px = 573000  # the source pixels their copies cover there on the reference's 1280 x 960 frame (A-18 section
+                          # 3.3): mostly 8 to 12 source px wide, a few near ones up to 45 (section 3.6)
+drawn_light_px = 30.0     # derived: a drawn light's mean cover on the screen, at canvas scale
+ge_ns_drawn = 493.0       # derived, estimate: the GE's time per drawn light, its cover twice: into the colour sum at the
+                          # object rate and into the alpha sum at the indexed rate (render.md section 8's glow), until
+                          # Check 3 item 3's particle stack measures it
+glow_bands_ms = 3.508     # derived, estimate: the glow's band passes over the screen when a light is drawn: the two sums
+                          # cleared, the frame times the alpha sum through the colour sum, the colour sum added (two
+                          # clears and two composites; ruling LR-40)
+cpu_alive = 14949         # measured: the lights alive at the 1 ms site's steady state in the fx smoke (engine/tests/psp/fx,
+                          # `particles.densest.alive`; PPSSPP's emulated 333 MHz clock: instruction time, no cache misses;
+                          # ruling LR-40), until Check 3 item 3's particle stack measures on the PSP
+cpu_update_us = 4455      # measured there: the update's worst frame of 120 (`particles.densest.update_us_max`)
+cpu_drawn = 2900          # measured there: the lights a frame draws (`particles.densest.drawn_mean`)
+cpu_draw_us = 1895        # measured there: building their draw (`particles.densest.draw_cpu_us`)
+cpu_ns_particle = 298.0   # derived: the CPU update's time per live light (ruling LR-51)
+cpu_ns_drawn = 653.4      # derived: the CPU's time to build a drawn light's draw
+rain_alive = 455.0        # the rain's drops alive per image, mean (analysis note A-18 section 3.9)
+rain_on_canvas = 166.5    # its streaks on the canvas per image, mean (A-18 section 3.9; at most 209)
+rain_px = 5567            # the pixels they write per image, mean, on the reference's 1280 x 960 frame (A-18 section 3.9)
+streaks_drawn_pct = 37    # derived: the share of the live streaks an image draws
+streak_drawn_px = 12.5    # derived: a drawn streak's screen pixels: one screen pixel wide (its source pixel's share of it
+                          # its weight, render.md section 8) by its source length at canvas scale
+ge_ns_streak = 145.3      # derived, estimate: the GE's time per drawn streak, its pixels at the object rate (ruling LR-51)
+cpu_ns_streak = 585.9     # derived, estimate: the CPU update's time per live rain streak
+
+[coverage]  # the GE coverage composites through the coverage band in R2 (render.md sections 5 and 9; ruling W4-R23)
+masked_ns_px = 71.375   # derived, measured: what a moving masked sprite's six passes add per covered screen pixel to the
+                        # plain sprite on the PSP, beside the real load (Check 3 item 2: the composite's p99 over the plain
+                        # sprite's median, per pixel of its footprint; 2B, ruling LR-148)
+class_c_ns_px = 49.492  # derived, measured: what a class-C cross-fade adds per screen pixel of its difference box to the
+                        # same pair drawn as class G (Check 3 item 2, likewise; class G then drew three passes, whose
+                        # first left the box out: `ir.cost` adds a draw's per box pixel to it, lane HITCHGE)
+# the same two at their medians (each composite frame's median over its base's): what `ir.cost` prices them at, the
+# load's spread being the frame's [load] term (the two above are what Check 3 item 2 checks its p99s against)
+masked_p50_ns_px = 53.994   # derived, measured
+class_c_p50_ns_px = 34.421  # derived, measured
+
+[sas_contention]
+min_pct = 2.1  # derived: b5.333 sas over nosas
+max_pct = 6.0  # derived: b1.333 sas over nosas, 8888 from RAM, swizzled, w64 x2 bl1
+
+[window_pass]
+adv_glyph_px = 30000  # estimate: glyph pixels of a full ADV page
+nvl_glyph_px = 83000  # estimate: glyph pixels of a full NVL page
+adv_ms = 0.53  # derived: the ADV panel at the 8888-from-RAM rate + its glyphs at the T4 rate
+nvl_ms = 1.81  # derived: the NVL panel at the 8888-from-RAM rate + its glyphs at the T4 rate
+
+# docs/design/subsystems/render.md table «Frame | Passes | Estimate…», generated from here (gen:frame-estimates).
+[[frame_estimate]]
+frame = "ADV reading (bg + 3 [s:cost-model:frame_estimate[0].bust_shots=3] bust-shots + window)"
+passes = [3, 4, 10]
+bust_shots = 3
+estimate_ms = 5.3  # derived
+
+[[frame_estimate]]
+frame = "NVL reading (bg + full page)"
+passes = [3, 10]
+estimate_ms = 3.8  # derived
+
+[[frame_estimate]]
+frame = "full rule transition (bg + 3 [s:cost-model:frame_estimate[2].sprites=3] sprites + window + mask + snapshot)"
+passes = [1, 3, 4, 6, 10]
+sprites = 3
+measured_ms = 8.763  # derived: the Stage 0 transition frame
+
+[[frame_estimate]]
+frame = "commit frame (reading + snapshot copy)"
+passes = [3, 4, 5, 10]
+estimate_ms = 6.7  # derived
+
+[[frame_estimate]]
+frame = "synthetic worst (6 [s:cost-model:frame_estimate[4].bust_shots=6] bust-shots + 8 [s:cost-model:frame_estimate[4].sprites=8] sprites + rule + blur + filter A + ADV window)"
+passes = [1, 3, 4, 6, 7, 8, 10]
+bust_shots = 6
+sprites = 8
+estimate_ms = 18.0  # derived: rule + background + bust-shots + sprites + composite + filter A + the blur at
+                    # Check 3 item 3's width (W 75) with a rule transition, as measured + ADV window
+anchor = "Check 3 item 3"
+
+# docs/design/subsystems/render.md table «W | f | Path…», generated from here (gen:blur-paths).
+[[blur_path]]
+w = "odd, 3 to 7 [s:cost-model:blur.narrow_to_w=7]"
+f = "f = 1 (no reduction)"
+path = "per band: copy the band of S into R2-A, draw ⌊W/2⌋ bilinear taps (each averages two pixels) and one nearest tap (one pixel, half weight's place at odd W) back into the band, the first replacing it (`src·FIX(w)`, `dst·FIX(0)`), the rest added"
+error = "exact up to blend rounding: ≤ 3 LSB [s:cost-model:blur.narrow_error_lsb_max=3]"
+cost_estimate = "measured at each width (Check 3 item 1, its fifth run), from the narrowest: 4.67 ms [s:cost-model:blur.cost_t0_us[0]=4670], 6.155 ms [s:cost-model:blur.cost_t0_us[1]=6155], 7.773 ms [s:cost-model:blur.cost_t0_us[2]=7773]; with a rule transition 4.691 ms [s:cost-model:blur.cost_t1_us[0]=4691], 6.235 ms [s:cost-model:blur.cost_t1_us[1]=6235], 7.72 ms [s:cost-model:blur.cost_t1_us[2]=7720]"
+
+[[blur_path]]
+w = "9 [s:cost-model:blur.wide_from_w=9]..193 [s:modules:converter.bgi.params.blur_width_max=193]"
+f = "largest power of two ≤ W/4 [s:cost-model:blur.wide_factor_den=4] (2 [s:cost-model:blur.f_min=2]..32 [s:cost-model:blur.f_max=32])"
+path = "per band, the row's edge pixels drawn as margins: halve the band log2(f) times, each halving one bilinear sample of every two pixels, alternating R2-A and R2-B (never reading and writing one buffer), the last into R2-A; the reduced box of n = W/f direct taps (the end ones fractional) into R2-B; R2-B interpolated back horizontally into the band. Few products on purpose: the GE rounds each down, and a chain of small-weight sums darkens dark areas"
+error = "from the W mod f pixels that the reduced box represents by fractional end-tap weights, and from linear interpolation at upsampling: bounded on a full-contrast edge by full scale·f/(2W) ≤ 32 LSB [s:cost-model:blur.wide_error_lsb_max=32]; plus the GE's rounding down of every product and sample: up to 7 LSB [s:cost-model:blur.wide_rounding_lsb_max=7] on smooth content, near-black values of 7 [s:cost-model:blur.wide_dark_crush_max=7] or less crushed to black (the fx smoke on PPSSPP); measured on the PSP in Check 3 item 1"
+cost_estimate = "the pixels its passes draw at W and f (fx_blur.c) at 10.022 ns [s:cost-model:blur.wide_t0_ns_px=10.022] each plus 0.637 ms [s:cost-model:blur.wide_t0_fixed_ms=0.637] and 0.13 ms [s:cost-model:blur.wide_t0_margin_ms=0.13], the least-squares line through the measured wide widths and the most one lies above it; with a rule transition 10.324 ns [s:cost-model:blur.wide_t1_ns_px=10.324], 0.434 ms [s:cost-model:blur.wide_t1_fixed_ms=0.434] and 0.06 ms [s:cost-model:blur.wide_t1_margin_ms=0.06] (a factor shift draws fewer pixels)"
+
+# docs/design/subsystems/render.md table «Effect (BGI) | Technique…», generated from here (gen:effects).
+[[effect]]
+effect_bgi = "fade to colour 0x390/0x391, add 0x392 (kind `blend` / `add`)"
+technique = "one untextured quad, alpha or additive blend"
+cost = "0.464 ms [s:cost-model:pass.quad_ms=0.464]"
+adr = "0029"
+
+[[effect]]
+effect_bgi = "luminance tint 0x380 k2, 0x393"
+technique = "CLUT passes = any colour matrix (RGB to RGB); strength fades rebuild the CLUTs (exact to 1 LSB [r:bench:b9.333.grey.tiled_inplace.worst_lsb_vs_exact=1]). Branch A: in place in 32×64 [s:modules:runtime.fx.params.filter_tile_w=32] [s:modules:runtime.fx.params.filter_tile_h=64] tiles (exact on the PSP alone [r:bench:b9.333.grey.tiled_inplace.bitexact=yes], not in PPSSPP). Branch B: copy a 34-row [s:modules:runtime.render.params.filter_band_rows=34] band of the back buffer into R3, run the CLUT passes from it back into the band (no in-place cache dependency)"
+cost = "A 1.852 ms [s:cost-model:pass.filter_a_ms=1.852], B ≈ 5.2 ms [s:cost-model:pass.filter_b_ms=5.2]"
+adr = "0029"
+
+[[effect]]
+effect_bgi = "negative 0x394, 0x380 k3"
+technique = "s = 1: logic XOR with white, the colour bytes inverted (B9 measured the inverse exact through the logic op INVERTED [r:bench:b9.333.negative_logicop.exact=130560], not XOR: T-HW-REG checks XOR on the PSP); 0 < s ≤ ½: `ADD` with `FIX(1−2s)`; s > ½: `SUBTRACT`"
+cost = "0.461 ms [s:cost-model:pass.negative_ms=0.461]"
+adr = "0029"
+
+[[effect]]
+effect_bgi = "magnify 0x350 (observed rectangle 400×300 [s1:jp/census/commands.json#0x350.args_observed[2].max=400,#0x350.args_observed[3].max=300] source px at (280, 300) [s1:jp/census/commands.json#0x350.args_observed[0].max=280,#0x350.args_observed[1].max=300], 16 executions [s1:jp/census/commands.json#0x350.executions=16])"
+technique = "copy the camera-space sub-rect (the rectangle at canvas scale, VRAM allocation `magnify` of 72 960 B [s:vram:alloc[3].bytes=72960]) to R3, draw scaled to the camera with level"
+cost = "≈ 1.3 ms [s:cost-model:pass.magnify_ms=1.3]"
+adr = "0081"
+
+[[effect]]
+effect_bgi = "diffusion 0x351 (its sites: `ir.prerender`, R-30; with magnify, deleted by every full-screen transition with its batch)"
+technique = "§8.1"
+cost = "variants as pictures"
+adr = "0013"
+
+[[effect]]
+effect_bgi = "shakes 0x230 0x232 0x236 0x238 (stops 0x233 0x237), quakes 0x3f0 0x3f1"
+technique = "`SHAKE`: the game's segment waveform per tick, an offset after the target's scale, or before an object's projection for a depth shake (the runtime projects it, ADR-0019's exception); `QUAKE`: the whole screen displaced by a triangle wave or a random corner path (presets expanded by the converter); per-op seeded generator"
+cost = "CPU only (a depth shake: one division per object and frame)"
+adr = "0079"
+
+[[effect]]
+effect_bgi = "sways 0x23c 0x23d"
+technique = "`SWAY`: a travelling sine skew of the picture's rows, drawn as row strips (a distortion, not an offset)"
+cost = "one strip per row band of the picture (wave 4's `ir.cost`)"
+adr = "0079"
+
+[[effect]]
+effect_bgi = "background pan 0x248, zoom 0x24c"
+technique = "`XFORM` tween of the background (or scene) transform + `TINT`"
+cost = "CPU only"
+adr = "0078"
+
+[[effect]]
+effect_bgi = "moving transitions 0x284: observed modes `slide_h`, `zoom_through`, `page_flip` (enums.move)"
+technique = "SNAP and the new scene drawn transformed (`page_flip`: strip mesh); unobserved modes are conversion errors"
+cost = "≈ composite + a layer"
+adr = "0080"
+
+[[effect]]
+effect_bgi = "particles 0x3c0/0x3c7, rain 0x3d0–0x3d8"
+technique = "CPU update (≤ 16384 [s:modules:runtime.fx.params.particles_max=16384] particles, the game's own group maximum, ruling W4-R17; ≤ 512 [s:modules:runtime.fx.params.rain_streaks_max=512] streaks); the lights' glow on the GE through R2's two bands (ruling LR-40): their colour sum into blur band A and their alpha sum (the picture's alpha read through a grey palette) into band B, band by band, then the frame times band B through band A as the destination factor and band A added, which squares the alpha and the fade and brightens where lights overlap (no destination alpha, W4-R23's principle; analysis note A-18 §3.5); thin quads for the rain, its mask culled on the CPU; removed by every full-screen transition after its snapshot (census interactions of 0x280–0x289)"
+cost = "GE per drawn light ≈ 493.0 ns [s:cost-model:particles.ge_ns_drawn=493.0] (its mean cover of 30.0 px [s:cost-model:particles.drawn_light_px=30.0] in both sums; 18 % [s:cost-model:particles.drawn_pct=18] of the live lights drawn, analysis note A-18) plus the glow's band passes ≈ 3.508 ms [s:cost-model:particles.glow_bands_ms=3.508]; GE per drawn rain streak ≈ 145.3 ns [s:cost-model:particles.ge_ns_streak=145.3] (its 12.5 px [s:cost-model:particles.streak_drawn_px=12.5]; 37 % [s:cost-model:particles.streaks_drawn_pct=37] of the live streaks drawn, analysis note A-18 §3.9); CPU per live light ≈ 298.0 ns [s:cost-model:particles.cpu_ns_particle=298.0] and per drawn light's draw ≈ 653.4 ns [s:cost-model:particles.cpu_ns_drawn=653.4] (the fx smoke on PPSSPP's clock), per live streak ≈ 585.9 ns [s:cost-model:particles.cpu_ns_streak=585.9] (estimates: `ir.cost` prices each site at its live bound, Check 3 item 3 measures)"
+adr = "0065"
+
+[[effect]]
+effect_bgi = "panorama scroll 0x30c (up to 4 412 canvas px [s1:facts.json#jp.widest_picture_canvas_px=4412])"
+technique = "tiles, only visible tiles drawn"
+cost = "as a layer"
+adr = "0066"
+
+[[effect]]
+effect_bgi = "animated background 0x242 (BF_Movie sequences)"
+technique = "frames as tiled 8888 assets resident during use, flipped at the sequence rate"
+cost = "2.036 ms [s:cost-model:layer.full_ms=2.036]"
+adr = "0067"
+
+[[effect]]
+effect_bgi = "flipbook sprite 0x302"
+technique = "patterns cut by the converter into frames of one asset"
+cost = "as an object"
+adr = "0043"
+
+# ------------------------------------------------------------------------------------------
+# Derived values (ruling C1; tools/speckit/derive.py). The GE's rates, the load's term and the passes they price
+# come from Check 3 item 12's redesigned run (bench/results/2026-12-10/check3_20261210_213938.txt; its first good run
+# beside it, check3_20261210_131843.txt, the same rates within their intervals), the other passes from the Stage 0 result keys
+# of bench/results/2026-11-28/bench_*.txt (the `sas` variants at 333 MHz), the coverage composites' rates from Check
+# 3's fourth run (bench/results/2026-12-07/), the blur's from its fifth (bench/results/2026-12-09/), each result file
+# named in full (on the PSP beside the real load).
+# ------------------------------------------------------------------------------------------
+[[derive]]
+path = "layer.full_px"
+expr = "w * h"
+inputs = { w = "s:vram:meta.screen[0]", h = "s:vram:meta.screen[1]" }
+
+[[derive]]
+path = "rates.frame_us"
+expr = "us"
+inputs = { us = "r:check3_20261210_213938:c3.item12.load.empty.ge_us.p50" }
+
+[[derive]]
+path = "rates.clear_ns_px"
+expr = "round(1000 * d / px, 3)"
+inputs = { d = "r:check3_20261210_213938:c3.item12.d.load.clear.median", px = "r:check3_20261210_213938:c3.item12.clear.px" }
+
+[[derive]]
+path = "rates.big_ns_px"
+expr = "round(1000 * d / (a - b), 3)"
+inputs = { d = "r:check3_20261210_213938:c3.item12.d.load.px.median", a = "r:check3_20261210_213938:c3.item12.big.px", b = "r:check3_20261210_213938:c3.item12.big_half.px" }
+
+[[derive]]
+path = "rates.tile_ns_px"
+expr = "round(1000 * d / px, 3)"
+inputs = { d = "r:check3_20261210_213938:c3.item12.d.load.tile.median", px = "r:check3_20261210_213938:c3.item12.tiles.px" }
+
+[[derive]]
+path = "rates.tile_ns_px_lo"
+expr = "round(1000 * d / px, 3)"
+inputs = { d = "r:check3_20261210_213938:c3.item12.d.load.tile.lo", px = "r:check3_20261210_213938:c3.item12.tiles.px" }
+
+[[derive]]
+path = "rates.tile_ns_px_hi"
+expr = "round(1000 * d / px, 3)"
+inputs = { d = "r:check3_20261210_213938:c3.item12.d.load.tile.hi", px = "r:check3_20261210_213938:c3.item12.tiles.px" }
+
+[[derive]]
+path = "rates.bind_us"
+expr = "round(d / (a - b), 3)"
+inputs = { d = "r:check3_20261210_213938:c3.item12.d.load.bind.median", a = "r:check3_20261210_213938:c3.item12.rebind.binds", b = "r:check3_20261210_213938:c3.item12.tiles.binds" }
+
+[[derive]]
+path = "rates.bind_us_lo"
+expr = "round(d / (a - b), 3)"
+inputs = { d = "r:check3_20261210_213938:c3.item12.d.load.bind.lo", a = "r:check3_20261210_213938:c3.item12.rebind.binds", b = "r:check3_20261210_213938:c3.item12.tiles.binds" }
+
+[[derive]]
+path = "rates.bind_us_hi"
+expr = "round(d / (a - b), 3)"
+inputs = { d = "r:check3_20261210_213938:c3.item12.d.load.bind.hi", a = "r:check3_20261210_213938:c3.item12.rebind.binds", b = "r:check3_20261210_213938:c3.item12.tiles.binds" }
+
+[[derive]]
+path = "rates.minify_ns"
+expr = "round(1000 * (d - (b_a - b_b) * bind) / (t_a - t_b), 3)"
+inputs = { d = "r:check3_20261210_213938:c3.item12.d.load.minify.median", b_a = "r:check3_20261210_213938:c3.item12.tiles_min.binds", b_b = "r:check3_20261210_213938:c3.item12.tiles.binds", bind = "s:cost-model:rates.bind_us", t_a = "r:check3_20261210_213938:c3.item12.tiles_min.texels", t_b = "r:check3_20261210_213938:c3.item12.tiles.texels" }
+
+[[derive]]
+path = "rates.minify_ns_lo"
+expr = "round(1000 * (d - (b_a - b_b) * bind) / (t_a - t_b), 3)"
+inputs = { d = "r:check3_20261210_213938:c3.item12.d.load.minify.lo", b_a = "r:check3_20261210_213938:c3.item12.tiles_min.binds", b_b = "r:check3_20261210_213938:c3.item12.tiles.binds", bind = "s:cost-model:rates.bind_us", t_a = "r:check3_20261210_213938:c3.item12.tiles_min.texels", t_b = "r:check3_20261210_213938:c3.item12.tiles.texels" }
+
+[[derive]]
+path = "rates.minify_ns_hi"
+expr = "round(1000 * (d - (b_a - b_b) * bind) / (t_a - t_b), 3)"
+inputs = { d = "r:check3_20261210_213938:c3.item12.d.load.minify.hi", b_a = "r:check3_20261210_213938:c3.item12.tiles_min.binds", b_b = "r:check3_20261210_213938:c3.item12.tiles.binds", bind = "s:cost-model:rates.bind_us", t_a = "r:check3_20261210_213938:c3.item12.tiles_min.texels", t_b = "r:check3_20261210_213938:c3.item12.tiles.texels" }
+
+[[derive]]
+path = "rates.sprite_ns"
+expr = "round(1000 * d / (a - b), 3)"
+inputs = { d = "r:check3_20261210_213938:c3.item12.d.load.sprite.median", a = "r:check3_20261210_213938:c3.item12.thin.sprites", b = "r:check3_20261210_213938:c3.item12.tiles.sprites" }
+
+[[derive]]
+path = "rates.sprite_ns_lo"
+expr = "round(1000 * d / (a - b), 3)"
+inputs = { d = "r:check3_20261210_213938:c3.item12.d.load.sprite.lo", a = "r:check3_20261210_213938:c3.item12.thin.sprites", b = "r:check3_20261210_213938:c3.item12.tiles.sprites" }
+
+[[derive]]
+path = "rates.sprite_ns_hi"
+expr = "round(1000 * d / (a - b), 3)"
+inputs = { d = "r:check3_20261210_213938:c3.item12.d.load.sprite.hi", a = "r:check3_20261210_213938:c3.item12.thin.sprites", b = "r:check3_20261210_213938:c3.item12.tiles.sprites" }
+
+[[derive]]
+path = "rates.clut_us"
+expr = "round(d / n, 3)"
+inputs = { d = "r:check3_20261210_213938:c3.item12.d.load.clut.median", n = "r:check3_20261210_213938:c3.item12.cluts.loads" }
+
+[[derive]]
+path = "rates.copy_ns_px"
+expr = "round(1000 * d / px, 3)"
+inputs = { d = "r:check3_20261210_213938:c3.item12.d.load.copy.median", px = "r:check3_20261210_213938:c3.item12.copy.px" }
+
+[[derive]]
+path = "rates.vram_ns_px"
+expr = "round(1000 * (us - empty) / px, 3)"
+inputs = { us = "r:check3_20261210_213938:c3.item12.load.vram.ge_us.p50", empty = "r:check3_20261210_213938:c3.item12.load.empty.ge_us.p50", px = "r:check3_20261210_213938:c3.item12.vram.px" }
+
+[[derive]]
+path = "rates.t8_ns_px"
+expr = "round(1000 * (d - n_b * bind - n_p * clut) / px, 3)"
+inputs = { d = "r:check3_20261210_213938:c3.item12.d.load.t8.median", n_b = "r:check3_20261210_213938:c3.item12.t8.binds", bind = "s:cost-model:rates.bind_us", n_p = "r:check3_20261210_213938:c3.item12.t8.palettes", clut = "s:cost-model:rates.clut_us", px = "r:check3_20261210_213938:c3.item12.t8.px" }
+
+[[derive]]
+path = "load.ge_p99_ms"
+expr = "round((p99 - p50) / 1000, 3)"
+inputs = { p99 = "r:check3_20261210_213938:c3.item12.load.rebind.ge_us.p99", p50 = "r:check3_20261210_213938:c3.item12.load.rebind.ge_us.p50" }
+
+[[derive]]
+path = "layer.minify_ns_texel"
+expr = "round(minify + 1000 * bind / (payload * payload), 3)"
+inputs = { minify = "s:cost-model:rates.minify_ns", bind = "s:cost-model:rates.bind_us", payload = "s:formats:meta.tile_8888.payload_px" }
+
+[[derive]]
+path = "layer.full_ms"
+expr = "round(px * ns / 1000000, 3)"
+inputs = { px = "s:cost-model:layer.full_px", ns = "s:cost-model:rates.tile_ns_px" }
+
+[[derive]]
+path = "layer.vram_full_ms"
+expr = "round(px * ns / 1000000, 3)"
+inputs = { px = "s:cost-model:layer.full_px", ns = "s:cost-model:rates.vram_ns_px" }
+
+[[derive]]
+path = "layer.object_ns_px"
+expr = "ns"
+inputs = { ns = "s:cost-model:rates.tile_ns_px" }
+
+[[derive]]
+path = "layer.bust_shot_ms"
+expr = "round(px * ns / 1000000, 3)"
+inputs = { px = "s:cost-model:layer.bust_shot_px", ns = "s:cost-model:rates.tile_ns_px" }
+
+[[derive]]
+path = "pass.rule_alpha_ms"
+expr = "round((strip + clut) / 1000, 3)"
+inputs = { strip = "r:bench:b3.333.d.strip64.us.p50", clut = "s:cost-model:rates.clut_us" }
+
+[[derive]]
+path = "pass.copy_ms"
+expr = "round(px * ns / 1000000, 3)"
+inputs = { px = "s:cost-model:layer.full_px", ns = "s:cost-model:rates.copy_ns_px" }
+
+[[derive]]
+path = "pass.clear_ms"
+expr = "round(px * ns / 1000000, 3)"
+inputs = { px = "s:cost-model:layer.full_px", ns = "s:cost-model:rates.clear_ns_px" }
+
+[[derive]]
+path = "pass.composite_ms"
+expr = "round(us / 1000, 3)"
+inputs = { us = "r:bench:b4.333.composite.us.p99" }
+
+[[derive]]
+path = "pass.quad_ms"
+expr = "round(us / 1000, 3)"
+inputs = { us = "r:bench:b11.333.sprite_blend.us.p99" }
+
+[[derive]]
+path = "pass.filter_a_ms"
+expr = "round(us / 1000, 3)"
+inputs = { us = "r:bench:b9.333.grey.tiled_inplace.us.p99" }
+
+[[derive]]
+path = "pass.filter_b_ms"
+expr = "round((copy + clut) / 1000, 1)"
+inputs = { copy = "r:bench:b7.333.copy.us.p99", clut = "r:bench:b9.333.grey.depal3.us.p99" }
+
+[[derive]]
+path = "pass.negative_ms"
+expr = "round(us / 1000, 3)"
+inputs = { us = "r:bench:b9.333.negative_logicop.us.p99" }
+
+[[derive]]
+path = "pass.magnify_ms"
+expr = "round(copy + layer, 1)"
+inputs = { copy = "s:cost-model:pass.magnify_copy_ms_max", layer = "s:cost-model:layer.vram_full_ms" }
+
+[[derive]]
+path = "blur.cost_t0_us[0]"
+expr = "us"
+inputs = { us = "r:check3_20261209_222153:c3.item1.w3.t0.cost_us.p99" }
+
+[[derive]]
+path = "blur.cost_t0_us[1]"
+expr = "us"
+inputs = { us = "r:check3_20261209_222153:c3.item1.w5.t0.cost_us.p99" }
+
+[[derive]]
+path = "blur.cost_t0_us[2]"
+expr = "us"
+inputs = { us = "r:check3_20261209_222153:c3.item1.w7.t0.cost_us.p99" }
+
+[[derive]]
+path = "blur.cost_t0_us[3]"
+expr = "us"
+inputs = { us = "r:check3_20261209_222153:c3.item1.w9.t0.cost_us.p99" }
+
+[[derive]]
+path = "blur.cost_t0_us[4]"
+expr = "us"
+inputs = { us = "r:check3_20261209_222153:c3.item1.w15.t0.cost_us.p99" }
+
+[[derive]]
+path = "blur.cost_t0_us[5]"
+expr = "us"
+inputs = { us = "r:check3_20261209_222153:c3.item1.w37.t0.cost_us.p99" }
+
+[[derive]]
+path = "blur.cost_t0_us[6]"
+expr = "us"
+inputs = { us = "r:check3_20261209_222153:c3.item1.w75.t0.cost_us.p99" }
+
+[[derive]]
+path = "blur.cost_t0_us[7]"
+expr = "us"
+inputs = { us = "r:check3_20261209_222153:c3.item1.w193.t0.cost_us.p99" }
+
+[[derive]]
+path = "blur.cost_t1_us[0]"
+expr = "us"
+inputs = { us = "r:check3_20261209_222153:c3.item1.w3.t1.cost_us.p99" }
+
+[[derive]]
+path = "blur.cost_t1_us[1]"
+expr = "us"
+inputs = { us = "r:check3_20261209_222153:c3.item1.w5.t1.cost_us.p99" }
+
+[[derive]]
+path = "blur.cost_t1_us[2]"
+expr = "us"
+inputs = { us = "r:check3_20261209_222153:c3.item1.w7.t1.cost_us.p99" }
+
+[[derive]]
+path = "blur.cost_t1_us[3]"
+expr = "us"
+inputs = { us = "r:check3_20261209_222153:c3.item1.w9.t1.cost_us.p99" }
+
+[[derive]]
+path = "blur.cost_t1_us[4]"
+expr = "us"
+inputs = { us = "r:check3_20261209_222153:c3.item1.w15.t1.cost_us.p99" }
+
+[[derive]]
+path = "blur.cost_t1_us[5]"
+expr = "us"
+inputs = { us = "r:check3_20261209_222153:c3.item1.w37.t1.cost_us.p99" }
+
+[[derive]]
+path = "blur.cost_t1_us[6]"
+expr = "us"
+inputs = { us = "r:check3_20261209_222153:c3.item1.w75.t1.cost_us.p99" }
+
+[[derive]]
+path = "blur.cost_t1_us[7]"
+expr = "us"
+inputs = { us = "r:check3_20261209_222153:c3.item1.w193.t1.cost_us.p99" }
+
+[[derive]]
+path = "blur.cost_px[0]"
+expr = "rows * (2 * sw + w // 2 + (w // 2) * (sw + 1))"
+inputs = { w = "s:tests:check3.item1.widths[0]", sw = "s:vram:meta.screen[0]", rows = "s:vram:meta.screen[1]" }
+
+[[derive]]
+path = "blur.cost_px[1]"
+expr = "rows * (2 * sw + w // 2 + (w // 2) * (sw + 1))"
+inputs = { w = "s:tests:check3.item1.widths[1]", sw = "s:vram:meta.screen[0]", rows = "s:vram:meta.screen[1]" }
+
+[[derive]]
+path = "blur.cost_px[2]"
+expr = "rows * (2 * sw + w // 2 + (w // 2) * (sw + 1))"
+inputs = { w = "s:tests:check3.item1.widths[2]", sw = "s:vram:meta.screen[0]", rows = "s:vram:meta.screen[1]" }
+
+[[derive]]
+path = "blur.cost_px[3]"
+expr = "rows * (2 * sw - sw // pow2floor(w / den) + 2 * (((w + pow2floor(w / den) - 1) // (2 * pow2floor(w / den))) + 1) + (2 * ((w + pow2floor(w / den) - 1) // (2 * pow2floor(w / den))) + 1) * (sw // pow2floor(w / den) + 2))"
+inputs = { w = "s:tests:check3.item1.widths[3]", den = "s:cost-model:blur.wide_factor_den", sw = "s:vram:meta.screen[0]", rows = "s:vram:meta.screen[1]" }
+
+[[derive]]
+path = "blur.cost_px[4]"
+expr = "rows * (2 * sw - sw // pow2floor(w / den) + 2 * (((w + pow2floor(w / den) - 1) // (2 * pow2floor(w / den))) + 1) + (2 * ((w + pow2floor(w / den) - 1) // (2 * pow2floor(w / den))) + 1) * (sw // pow2floor(w / den) + 2))"
+inputs = { w = "s:tests:check3.item1.widths[4]", den = "s:cost-model:blur.wide_factor_den", sw = "s:vram:meta.screen[0]", rows = "s:vram:meta.screen[1]" }
+
+[[derive]]
+path = "blur.cost_px[5]"
+expr = "rows * (2 * sw - sw // pow2floor(w / den) + 2 * (((w + pow2floor(w / den) - 1) // (2 * pow2floor(w / den))) + 1) + (2 * ((w + pow2floor(w / den) - 1) // (2 * pow2floor(w / den))) + 1) * (sw // pow2floor(w / den) + 2))"
+inputs = { w = "s:tests:check3.item1.widths[5]", den = "s:cost-model:blur.wide_factor_den", sw = "s:vram:meta.screen[0]", rows = "s:vram:meta.screen[1]" }
+
+[[derive]]
+path = "blur.cost_px[6]"
+expr = "rows * (2 * sw - sw // pow2floor(w / den) + 2 * (((w + pow2floor(w / den) - 1) // (2 * pow2floor(w / den))) + 1) + (2 * ((w + pow2floor(w / den) - 1) // (2 * pow2floor(w / den))) + 1) * (sw // pow2floor(w / den) + 2))"
+inputs = { w = "s:tests:check3.item1.widths[6]", den = "s:cost-model:blur.wide_factor_den", sw = "s:vram:meta.screen[0]", rows = "s:vram:meta.screen[1]" }
+
+[[derive]]
+path = "blur.cost_px[7]"
+expr = "rows * (2 * sw - sw // pow2floor(w / den) + 2 * (((w + pow2floor(w / den) - 1) // (2 * pow2floor(w / den))) + 1) + (2 * ((w + pow2floor(w / den) - 1) // (2 * pow2floor(w / den))) + 1) * (sw // pow2floor(w / den) + 2))"
+inputs = { w = "s:tests:check3.item1.widths[7]", den = "s:cost-model:blur.wide_factor_den", sw = "s:vram:meta.screen[0]", rows = "s:vram:meta.screen[1]" }
+
+[[derive]]
+path = "blur.wide_t0_ns_px"
+expr = "round(1000 * (5 * (x0 * y0 + x1 * y1 + x2 * y2 + x3 * y3 + x4 * y4) - (x0 + x1 + x2 + x3 + x4) * (y0 + y1 + y2 + y3 + y4)) / (5 * (x0 * x0 + x1 * x1 + x2 * x2 + x3 * x3 + x4 * x4) - (x0 + x1 + x2 + x3 + x4) ** 2), 3)"
+inputs = { x0 = "s:cost-model:blur.cost_px[3]", x1 = "s:cost-model:blur.cost_px[4]", x2 = "s:cost-model:blur.cost_px[5]", x3 = "s:cost-model:blur.cost_px[6]", x4 = "s:cost-model:blur.cost_px[7]", y0 = "s:cost-model:blur.cost_t0_us[3]", y1 = "s:cost-model:blur.cost_t0_us[4]", y2 = "s:cost-model:blur.cost_t0_us[5]", y3 = "s:cost-model:blur.cost_t0_us[6]", y4 = "s:cost-model:blur.cost_t0_us[7]" }
+
+[[derive]]
+path = "blur.wide_t0_fixed_ms"
+expr = "round((y0 + y1 + y2 + y3 + y4 - ns * (x0 + x1 + x2 + x3 + x4) / 1000) / 5000, 3)"
+inputs = { x0 = "s:cost-model:blur.cost_px[3]", x1 = "s:cost-model:blur.cost_px[4]", x2 = "s:cost-model:blur.cost_px[5]", x3 = "s:cost-model:blur.cost_px[6]", x4 = "s:cost-model:blur.cost_px[7]", y0 = "s:cost-model:blur.cost_t0_us[3]", y1 = "s:cost-model:blur.cost_t0_us[4]", y2 = "s:cost-model:blur.cost_t0_us[5]", y3 = "s:cost-model:blur.cost_t0_us[6]", y4 = "s:cost-model:blur.cost_t0_us[7]", ns = "s:cost-model:blur.wide_t0_ns_px" }
+
+[[derive]]
+path = "blur.wide_t0_margin_ms"
+expr = "ceil(max(0, y0 - 1000 * fixed - ns * x0 / 1000, y1 - 1000 * fixed - ns * x1 / 1000, y2 - 1000 * fixed - ns * x2 / 1000, y3 - 1000 * fixed - ns * x3 / 1000, y4 - 1000 * fixed - ns * x4 / 1000)) / 1000"
+inputs = { x0 = "s:cost-model:blur.cost_px[3]", x1 = "s:cost-model:blur.cost_px[4]", x2 = "s:cost-model:blur.cost_px[5]", x3 = "s:cost-model:blur.cost_px[6]", x4 = "s:cost-model:blur.cost_px[7]", y0 = "s:cost-model:blur.cost_t0_us[3]", y1 = "s:cost-model:blur.cost_t0_us[4]", y2 = "s:cost-model:blur.cost_t0_us[5]", y3 = "s:cost-model:blur.cost_t0_us[6]", y4 = "s:cost-model:blur.cost_t0_us[7]", ns = "s:cost-model:blur.wide_t0_ns_px", fixed = "s:cost-model:blur.wide_t0_fixed_ms" }
+
+[[derive]]
+path = "blur.wide_t1_ns_px"
+expr = "round(1000 * (5 * (x0 * y0 + x1 * y1 + x2 * y2 + x3 * y3 + x4 * y4) - (x0 + x1 + x2 + x3 + x4) * (y0 + y1 + y2 + y3 + y4)) / (5 * (x0 * x0 + x1 * x1 + x2 * x2 + x3 * x3 + x4 * x4) - (x0 + x1 + x2 + x3 + x4) ** 2), 3)"
+inputs = { x0 = "s:cost-model:blur.cost_px[3]", x1 = "s:cost-model:blur.cost_px[4]", x2 = "s:cost-model:blur.cost_px[5]", x3 = "s:cost-model:blur.cost_px[6]", x4 = "s:cost-model:blur.cost_px[7]", y0 = "s:cost-model:blur.cost_t1_us[3]", y1 = "s:cost-model:blur.cost_t1_us[4]", y2 = "s:cost-model:blur.cost_t1_us[5]", y3 = "s:cost-model:blur.cost_t1_us[6]", y4 = "s:cost-model:blur.cost_t1_us[7]" }
+
+[[derive]]
+path = "blur.wide_t1_fixed_ms"
+expr = "round((y0 + y1 + y2 + y3 + y4 - ns * (x0 + x1 + x2 + x3 + x4) / 1000) / 5000, 3)"
+inputs = { x0 = "s:cost-model:blur.cost_px[3]", x1 = "s:cost-model:blur.cost_px[4]", x2 = "s:cost-model:blur.cost_px[5]", x3 = "s:cost-model:blur.cost_px[6]", x4 = "s:cost-model:blur.cost_px[7]", y0 = "s:cost-model:blur.cost_t1_us[3]", y1 = "s:cost-model:blur.cost_t1_us[4]", y2 = "s:cost-model:blur.cost_t1_us[5]", y3 = "s:cost-model:blur.cost_t1_us[6]", y4 = "s:cost-model:blur.cost_t1_us[7]", ns = "s:cost-model:blur.wide_t1_ns_px" }
+
+[[derive]]
+path = "blur.wide_t1_margin_ms"
+expr = "ceil(max(0, y0 - 1000 * fixed - ns * x0 / 1000, y1 - 1000 * fixed - ns * x1 / 1000, y2 - 1000 * fixed - ns * x2 / 1000, y3 - 1000 * fixed - ns * x3 / 1000, y4 - 1000 * fixed - ns * x4 / 1000)) / 1000"
+inputs = { x0 = "s:cost-model:blur.cost_px[3]", x1 = "s:cost-model:blur.cost_px[4]", x2 = "s:cost-model:blur.cost_px[5]", x3 = "s:cost-model:blur.cost_px[6]", x4 = "s:cost-model:blur.cost_px[7]", y0 = "s:cost-model:blur.cost_t1_us[3]", y1 = "s:cost-model:blur.cost_t1_us[4]", y2 = "s:cost-model:blur.cost_t1_us[5]", y3 = "s:cost-model:blur.cost_t1_us[6]", y4 = "s:cost-model:blur.cost_t1_us[7]", ns = "s:cost-model:blur.wide_t1_ns_px", fixed = "s:cost-model:blur.wide_t1_fixed_ms" }
+
+[[derive]]
+path = "blur.narrow_taps"
+expr = "ceil(w / 2)"
+inputs = { w = "s:cost-model:blur.narrow_to_w" }
+
+[[derive]]
+path = "blur.narrow_error_lsb_max"
+expr = "round(tap * taps + weight)"
+inputs = { tap = "s:cost-model:blur.tap_error_lsb_max", taps = "s:cost-model:blur.narrow_taps", weight = "s:cost-model:blur.weight_error_lsb_max" }
+
+[[derive]]
+path = "blur.wide_error_lsb_max"
+expr = "ceil(255 / (2 * den))"
+inputs = { den = "s:cost-model:blur.wide_factor_den" }
+
+[[derive]]
+path = "blur.f_min"
+expr = "pow2floor(w / den)"
+inputs = { w = "s:cost-model:blur.wide_from_w", den = "s:cost-model:blur.wide_factor_den" }
+
+[[derive]]
+path = "blur.f_max"
+expr = "pow2floor(w / den)"
+inputs = { w = "s:modules:converter.bgi.params.blur_width_max", den = "s:cost-model:blur.wide_factor_den" }
+
+[[derive]]
+path = "particles.drawn_light_px"
+expr = "round(cover * num * num / (den * den * drawn), 1)"
+inputs = { cover = "s:cost-model:particles.steady_cover_px", drawn = "s:cost-model:particles.steady_drawn", num = "s:bytecode:canvas.scale_num", den = "s:bytecode:canvas.scale_den" }
+
+[[derive]]
+path = "particles.ge_ns_drawn"
+expr = "round(px * (ns + t8), 1)"
+inputs = { px = "s:cost-model:particles.drawn_light_px", ns = "r:bench:b1.333.sas.8888.ram.swz.w32.x1.bl1.ns_px", t8 = "r:bench:b1.333.sas.t8.ram.swz.w32.x1.bl1.ns_px" }
+
+[[derive]]
+path = "particles.glow_bands_ms"
+expr = "round(2 * (clear + composite) / 1000, 3)"
+inputs = { clear = "r:bench:b11.333.clear_color.us.p99", composite = "r:bench:b4.333.composite.us.p99" }
+
+[[derive]]
+path = "particles.cpu_ns_particle"
+expr = "round(us * 1000 / n, 1)"
+inputs = { us = "s:cost-model:particles.cpu_update_us", n = "s:cost-model:particles.cpu_alive" }
+
+[[derive]]
+path = "particles.cpu_ns_drawn"
+expr = "round(us * 1000 / n, 1)"
+inputs = { us = "s:cost-model:particles.cpu_draw_us", n = "s:cost-model:particles.cpu_drawn" }
+
+[[derive]]
+path = "particles.streaks_drawn_pct"
+expr = "round(100 * canvas / alive)"
+inputs = { canvas = "s:cost-model:particles.rain_on_canvas", alive = "s:cost-model:particles.rain_alive" }
+
+[[derive]]
+path = "particles.streak_drawn_px"
+expr = "round(px * num / (den * canvas), 1)"
+inputs = { px = "s:cost-model:particles.rain_px", canvas = "s:cost-model:particles.rain_on_canvas", num = "s:bytecode:canvas.scale_num", den = "s:bytecode:canvas.scale_den" }
+
+[[derive]]
+path = "particles.ge_ns_streak"
+expr = "round(px * ns, 1)"
+inputs = { px = "s:cost-model:particles.streak_drawn_px", ns = "r:bench:b1.333.sas.8888.ram.swz.w32.x1.bl1.ns_px" }
+
+[[derive]]
+path = "particles.cpu_ns_streak"
+expr = "round(ms * 1000000 / n, 1)"
+inputs = { ms = "s:cost-model:particles.cpu_ms_max", n = "s:cost-model:particles.estimate_streaks" }
+
+[[derive]]
+path = "coverage.masked_ns_px"
+expr = "round(milli / 1000, 3)"
+inputs = { milli = "r:check3_20261207_212453:c3.item2.masked.ns_px_milli" }
+
+[[derive]]
+path = "coverage.class_c_ns_px"
+expr = "round(milli / 1000, 3)"
+inputs = { milli = "r:check3_20261207_212453:c3.item2.c.ns_px_milli" }
+
+[[derive]]
+path = "coverage.masked_p50_ns_px"
+expr = "round(1000 * (frame - base) / px, 3)"
+inputs = { frame = "r:check3_20261207_212453:c3.item2.masked.frame_us.p50", base = "r:check3_20261207_212453:c3.item2.masked.base_us.p50", px = "r:check3_20261207_212453:c3.item2.masked.px" }
+
+[[derive]]
+path = "coverage.class_c_p50_ns_px"
+expr = "round(1000 * (frame - base) / px, 3)"
+inputs = { frame = "r:check3_20261207_212453:c3.item2.c.frame_us.p50", base = "r:check3_20261207_212453:c3.item2.c.base_us.p50", px = "r:check3_20261207_212453:c3.item2.c.px" }
+
+[[derive]]
+path = "sas_contention.min_pct"
+expr = "round((sas / nosas - 1) * 100, 1)"
+inputs = { sas = "r:bench:b5.333.sas.ge_us.p99", nosas = "r:bench:b5.333.nosas.ge_us.p99" }
+
+[[derive]]
+path = "sas_contention.max_pct"
+expr = "round((sas / nosas - 1) * 100, 1)"
+inputs = { sas = "r:bench:b1.333.sas.8888.ram.swz.w64.x2.bl1.ns_px", nosas = "r:bench:b1.333.nosas.8888.ram.swz.w64.x2.bl1.ns_px" }
+
+[[derive]]
+path = "window_pass.adv_ms"
+expr = "round((panel_w * panel_h * ns_8888 + glyphs * ns_t4) / 1000000, 2)"
+inputs = { panel_w = "s:modules:runtime.text.params.window.adv.panel_w", panel_h = "s:modules:runtime.text.params.window.adv.panel_h", ns_8888 = "r:bench:b1.333.sas.8888.ram.swz.w32.x1.bl1.ns_px", glyphs = "s:cost-model:window_pass.adv_glyph_px", ns_t4 = "r:bench:b1.333.sas.t4.ram.swz.w32.x1.bl1.ns_px" }
+
+[[derive]]
+path = "window_pass.nvl_ms"
+expr = "round((panel_w * panel_h * ns_8888 + glyphs * ns_t4) / 1000000, 2)"
+inputs = { panel_w = "s:modules:runtime.text.params.window.nvl.panel_w", panel_h = "s:modules:runtime.text.params.window.nvl.panel_h", ns_8888 = "r:bench:b1.333.sas.8888.ram.swz.w32.x1.bl1.ns_px", glyphs = "s:cost-model:window_pass.nvl_glyph_px", ns_t4 = "r:bench:b1.333.sas.t4.ram.swz.w32.x1.bl1.ns_px" }
+
+[[derive]]
+path = "frame_estimate[0].estimate_ms"
+expr = "round(full + n * bust + window, 1)"
+inputs = { full = "s:cost-model:layer.full_ms", n = "s:cost-model:frame_estimate[0].bust_shots", bust = "s:cost-model:layer.bust_shot_ms", window = "s:cost-model:window_pass.adv_ms" }
+
+[[derive]]
+path = "frame_estimate[1].estimate_ms"
+expr = "round(full + window, 1)"
+inputs = { full = "s:cost-model:layer.full_ms", window = "s:cost-model:window_pass.nvl_ms" }
+
+[[derive]]
+path = "frame_estimate[2].measured_ms"
+expr = "round(us / 1000, 3)"
+inputs = { us = "r:bench:b5.333.sas.ge_us.p99" }
+
+[[derive]]
+path = "frame_estimate[3].estimate_ms"
+expr = "round(reading + copy, 1)"
+inputs = { reading = "s:cost-model:frame_estimate[0].estimate_ms", copy = "s:cost-model:pass.copy_ms" }
+
+[[derive]]
+path = "frame_estimate[4].estimate_ms"
+expr = "round(rule + full + n_bust * bust + n_sprite * sprite_px * ns / 1000000 + composite + filter + blur / 1000 + window, 1)"
+inputs = { rule = "s:cost-model:pass.rule_alpha_ms", full = "s:cost-model:layer.full_ms", n_bust = "s:cost-model:frame_estimate[4].bust_shots", bust = "s:cost-model:layer.bust_shot_ms", n_sprite = "s:cost-model:frame_estimate[4].sprites", sprite_px = "s:cost-model:layer.sprite_px", ns = "s:cost-model:layer.object_ns_px", composite = "s:cost-model:pass.composite_ms", filter = "s:cost-model:pass.filter_a_ms", blur = "s:cost-model:blur.cost_t1_us[6]", window = "s:cost-model:window_pass.adv_ms" }

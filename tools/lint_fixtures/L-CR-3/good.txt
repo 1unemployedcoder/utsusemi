@@ -1,0 +1,2 @@
+lint-path: tools/notes/video.txt
+lint-what: an ordinary text file

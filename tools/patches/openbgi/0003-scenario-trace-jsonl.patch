@@ -1,0 +1,2058 @@
+SPDX-License-Identifier: GPL-2.0-only
+Copyright (c) 2026 The Utsusemi Authors (the changes; the context lines are OpenBGI's)
+
+Local patch to OpenBGI (https://github.com/Cytlan/openbgi, GPL-2.0-only), made against the
+upstream commit pinned in tools/versions.toml; applied in file-name order by tools/build-openbgi-player.sh.
+
+0003 - scenario command trace (BGI_TRACE_JSONL), an instrumentation of the port's own
+
+Why: the scenario commands (tokens >= 0x100) are handlers in the game's system programs; their
+meaning is what they make the engine do. The reference player writes, for every command the
+scenario executes, the engine primitives its handler invokes (Stage 1, "Трасса эталона"), and
+can be driven through the whole game: choices answered by a policy, the game's lasting state
+carried from one run to the next.
+
+What:
+- src/vm/tracejl.c (new; the description is in its header): with BGI_TRACE_JSONL=file and
+  BGI_TRACE_SYSPRG=<the game's d2b5a43f860bfaff> the VM's existing trace hooks (trace.c, called by the
+  scheduler around every instruction) follow the game's scenario interpreter from the outside:
+  a load from the dispatch table followed by a call of the value loaded is a dispatch; the dword
+  load just before it, relative to the "80 30" load_file that filled that block, gives the file
+  and token offset (kept only when the word read is the token); the helper-vector pops the
+  handler calls give the arguments and its push the result; every family instruction its thread
+  runs until the call returns is nested under the command (name from asm/opnames.c, arguments
+  per asm/opstack.c, result, GetTicks and frames presented); the other threads' primitives are
+  counted per command, or written as lines of their own (BGI_TRACE_JSONL_BG). Both lists are
+  folded: runs of one primitive (same arguments, or a constant step) and cycles of up to 8
+  entries (polling loops of several primitives), nothing but the repeats' clock dropped
+  (BGI_TRACE_JSONL_FOLD=0 writes everything; converter/src/utsusemi/bgi/fold.py of the port is the
+  reference the folding is tested and checked against). Optional stops (scene left, a token in
+  the scene or in any file, N frames, a stalled command) end the run the way the "quit" token
+  does. Choices (BGI_TRACE_CHOOSE): a scenario command whose thread started a sprite panel waits
+  on its buttons; OpenBGI_TraceChoice / OpenBGI_TraceChoose (openbgi.h) let a host answer it by
+  a policy (first, last, new, rnew, an index; per run or per choice site) and write the answer
+  into the trace. State (BGI_TRACE_STATE_*): areas of the global memory written from a file when
+  a given scenario file starts, saved when the run stops and when each scenario file is entered.
+  A file loaded over earlier ones replaces every one it overlaps, and a command keeps the name and
+  base of its file from its dispatch (a long run reuses the scenario buffer: an overlapped entry
+  left behind gave later commands the wrong file).
+- include/openbgi.h: the two choice functions.
+- scn.h / scncmds.c: the command table also returns the address of 0e9dec63fbc73d2b's helper vectors.
+- sys.h / dynmem.c: PeekPtr, ResolvePtr without the script error, for an observer that must not
+  disturb the run.
+- trace.c / vm.h / core.h: the hooks call the new file; nothing changes without the variables.
+
+Evidence (JP copy, 2026-11-28): the first scene of chapter 1 traced has 283 commands at 283
+distinct offsets, each offset holding the token traced, equal to the 283 command sites of the
+file, with every argument count equal to the census's stack simulation; a choice scene in skip
+mode traced folded and unfolded gives the same lists by fold.py (2906 commands, 116353 other-
+thread lines folded to 24180); the game played through the real Main in runs, every choice
+answered.
+---
+diff --git a/include/openbgi.h b/include/openbgi.h
+index 23e34bb..f15ea64 100644
+--- a/include/openbgi.h
++++ b/include/openbgi.h
+@@ -1710,4 +1710,18 @@ OPENBGI_API void OpenBGI_SetAudioLead(OpenBGI_t* o, int ms);
+  * run, a tool's result otherwise. */
+ OPENBGI_API int OpenBGI_Stop(OpenBGI_t* o);
+ 
++/* Local addition of the Subarashiki Hibi PSP port (tools/patches/openbgi/
++ * there; not part of the original engine): the choices of the scenario
++ * command trace (src/vm/tracejl.c, BGI_TRACE_CHOOSE).  Between frames, a
++ * host that drives a run asks OpenBGI_TraceChoice whether a scenario
++ * command waits on the buttons of a sprite panel: 1 with the panel's id
++ * (the `owner` of its buttons in OpenBGI_Targets) and the command's
++ * sequence number, 0 when none waits (or the trace does not answer
++ * choices, or the button chosen was clicked less than 3 s ago).  It hands
++ * OpenBGI_TraceChoose the indices of the panel's buttons a click reaches
++ * now, ascending, and clicks the one returned (the trace's policy; the
++ * choice is written into the trace); -1 when the command is gone. */
++OPENBGI_API int OpenBGI_TraceChoice(OpenBGI_t* o, uint32_t* panel, uint32_t* seq);
++OPENBGI_API int OpenBGI_TraceChoose(OpenBGI_t* o, uint32_t seq, int n, const int* buttons);
++
+ #endif // OPENBGI_H_
+diff --git a/src/core/dynmem.c b/src/core/dynmem.c
+index 6098c0f..d1d1809 100644
+--- a/src/core/dynmem.c
++++ b/src/core/dynmem.c
+@@ -240,6 +240,54 @@ void* ResolvePtr(OpenBGI_t* o, uint32_t ptr, Thread_t* t)
+ 	return base + off;
+ }
+ 
++const void* PeekPtr(OpenBGI_t* o, uint32_t ptr, Thread_t* t, uint32_t* avail)
++{
++	uint32_t tag = ptr >> VM_TAG_SHIFT(o), off = ptr & VM_OFFSET_MASK(o), slot;
++	*avail = 0;
++	if(ptr == 0)
++		return NULL;
++	if(tag == 0)
++	{
++		if(!o->mem.globalMem || off >= o->mem.globalMemSize)
++			return NULL;
++		*avail = o->mem.globalMemSize - off;
++		return o->mem.globalMem + off;
++	}
++	if(t && tag == o->engine.profile->tagCode)
++	{
++		if(off >= t->codeSize)
++			return NULL;
++		*avail = t->codeSize - off;
++		return t->code + off;
++	}
++	if(t && tag == o->engine.profile->tagData)
++	{
++		if(off >= t->dataSize)
++			return NULL;
++		*avail = t->dataSize - off;
++		return t->data + off;
++	}
++	if(tag < o->engine.profile->dynFirst)
++		return NULL;
++	if(DYN_POOLED(o))
++	{
++		DynPool_t* p = DynPool_Of(o, tag, off, &slot);
++		uint32_t within;
++		if(!p || !p->blocks || !p->sizes || !p->blocks[slot])
++			return NULL;
++		within = off & ((1u << p->bits) - 1u);
++		if(within >= p->sizes[slot])
++			return NULL;
++		*avail = p->sizes[slot] - within;
++		return p->blocks[slot] + within;
++	}
++	slot = tag - o->engine.profile->dynFirst;
++	if(slot >= o->engine.profile->dynCount || !o->mem.dynBlocks[slot] || off >= o->mem.dynSizes[slot])
++		return NULL;
++	*avail = o->mem.dynSizes[slot] - off;
++	return o->mem.dynBlocks[slot] + off;
++}
++
+ // pop a tagged pointer from the thread's stack and resolve it
+ void* PopPtr(OpenBGI_t* o, Thread_t* t)
+ {
+diff --git a/src/include/bgi/core.h b/src/include/bgi/core.h
+index 7a3ade6..6e142a9 100644
+--- a/src/include/bgi/core.h
++++ b/src/include/bgi/core.h
+@@ -347,6 +347,7 @@ struct OpenBGI
+ 		const char* vmStatFile;                         // the output file, NULL without BGI_OPSTAT
+ 		uint32_t vmStat[8][256];
+ 		uint32_t traceT0; // the tick of the first traced instruction (BGI_TRACE_FROM counts from it)
++		struct JlTrace* jl; // BGI_TRACE_JSONL (tracejl.c), NULL without it
+ 	} trace;
+ 
+ 	// the wait objects (src/wait/)
+diff --git a/src/include/bgi/scn.h b/src/include/bgi/scn.h
+index 36ee32a..a6bb325 100644
+--- a/src/include/bgi/scn.h
++++ b/src/include/bgi/scn.h
+@@ -144,6 +144,7 @@ typedef struct ScnCmdTable
+ 	ScnCmd_t* cmds;
+ 	int count;
+ 	uint32_t dispatch; // the address of the dispatch table in the engine's global memory
++	uint32_t helpers;  // the address of 0e9dec63fbc73d2b's helper vectors (pop, push, pop-and-resolve, ...), 0 when not found
+ 	int scenes16;      // 1: a 1.64 game, whose scenes are 16-bit opcodes with a built-in table (src/scn/scn16.c); no commands
+ } ScnCmdTable_t;
+ 
+diff --git a/src/include/bgi/sys.h b/src/include/bgi/sys.h
+index cd88ba9..f588a96 100644
+--- a/src/include/bgi/sys.h
++++ b/src/include/bgi/sys.h
+@@ -57,6 +57,10 @@ struct Thread;
+ void* ResolvePtr(OpenBGI_t* o, uint32_t ptr, struct Thread* t);
+ // pop a tagged pointer from the thread stack and resolve it
+ void* PopPtr(OpenBGI_t* o, struct Thread* t);
++/* ResolvePtr for an observer (the trace, tracejl.c): NULL instead of a
++ * script error, and *avail the bytes from there to the end of the area
++ * (the thread's local heap is not looked at) */
++const void* PeekPtr(OpenBGI_t* o, uint32_t ptr, struct Thread* t, uint32_t* avail);
+ /* resolve n consecutive tagged pointers of an array (the
+  * NUL-terminated string lists of "80 38", "80 F2", "80 F4", "80 F5") */
+ void ResolvePtrArray(OpenBGI_t* o, void** out, struct Thread* t, const uint32_t* in, int n);
+diff --git a/src/include/bgi/vm.h b/src/include/bgi/vm.h
+index bc05695..3bbbaad 100644
+--- a/src/include/bgi/vm.h
++++ b/src/include/bgi/vm.h
+@@ -374,6 +374,11 @@ void Vm_TraceBefore(OpenBGI_t* o, Thread_t* t, uint8_t op); // before thread t e
+ void Vm_TraceAfter(OpenBGI_t* o, Thread_t* t);              // after it ran
+ void Vm_TraceDump(OpenBGI_t* o);                            // BGI_TRACE_LAST: print the ring of the last instructions; MsgBox calls it before any message box
+ void Vm_TraceShutdown(OpenBGI_t* o);                        // BGI_OPSTAT: write the counts, when the machine stops
++// the scenario command trace of src/vm/tracejl.c (BGI_TRACE_JSONL), called by the functions above
++void Vm_TraceJlInit(OpenBGI_t* o);
++void Vm_TraceJlBefore(OpenBGI_t* o, Thread_t* t, uint8_t op);
++void Vm_TraceJlAfter(OpenBGI_t* o, Thread_t* t);
++void Vm_TraceJlShutdown(OpenBGI_t* o);
+ 
+ /* Handlers that older builds had in another family (the window operations
+  * of 1.58 / 1.64 lived in 90 8x and 91 8x before the 92 family took them
+diff --git a/src/scn/scncmds.c b/src/scn/scncmds.c
+index 7a4bdca..062bdd4 100644
+--- a/src/scn/scncmds.c
++++ b/src/scn/scncmds.c
+@@ -492,3 +492,4 @@ int Scn_ScanCommandsArc(OpenBGI_t* o, ArcRead_t* a, const char* sysprgPath, ScnC
+ 		if(i != ctrl)
+ 			FindRegistrations(&progs[i], table, out, &cap);
+ 	out->dispatch = table;
++	out->helpers = vecBase;
+diff --git a/src/vm/trace.c b/src/vm/trace.c
+index 6c075ab..38366eb 100644
+--- a/src/vm/trace.c
++++ b/src/vm/trace.c
+@@ -19,6 +19,8 @@
+  *                          dump them when an error message box comes up
+  *   BGI_OPSTAT=file        count the executed opcodes per family and write
+  *                          "family opcode count" lines to the file at exit
++ *   BGI_TRACE_JSONL=file   the scenario command trace (tracejl.c; a local
++ *                          addition of the Subarashiki Hibi PSP port)
+  *
+  * The scheduler (sched.c) calls Vm_TraceInit once, then Vm_TraceBefore and
+  * Vm_TraceAfter around every instruction while o->trace.vmTraceOn is set,
+@@ -169,7 +171,8 @@ void Vm_TraceInit(OpenBGI_t* o)
+ 	}
+ 	if(ops && *ops)
+ 		TraceParseOps(o, ops);
+-	o->trace.vmTraceOn = o->trace.vmTrace || o->trace.vmStatFile != NULL;
++	Vm_TraceJlInit(o); // BGI_TRACE_JSONL (tracejl.c)
++	o->trace.vmTraceOn = o->trace.vmTrace || o->trace.vmStatFile != NULL || o->trace.jl != NULL;
+ }
+ 
+ /* Print or record the instruction `op` thread `t` is about to execute:
+@@ -251,11 +254,15 @@ void Vm_TraceBefore(OpenBGI_t* o, Thread_t* t, uint8_t op)
+ 		TraceInsn(o, t, op);
+ 	if(o->trace.vmStatFile)
+ 		StatInsn(o, t, op);
++	if(o->trace.jl)
++		Vm_TraceJlBefore(o, t, op);
+ }
+ 
+ // Called after the instruction ran: completes the line of BGI_TRACE_OPS with the stack top.
+ void Vm_TraceAfter(OpenBGI_t* o, Thread_t* t)
+ {
++	if(o->trace.jl)
++		Vm_TraceJlAfter(o, t);
+ 	if(o->trace.vmTraceOpsPending)
+ 	{
+ 		uint32_t n = t->stackEntries;
+@@ -292,6 +299,7 @@ void Vm_TraceShutdown(OpenBGI_t* o)
+ 	char* text;
+ 	size_t len = 0, cap = 8 * 256 * 18 + 1; // a line per instruction at most: "XX XX <count>\n"
+ 	int f, op;
++	Vm_TraceJlShutdown(o); // BGI_TRACE_JSONL: the commands still open, the closing line
+ 	if(!o->trace.vmStatFile)
+ 		return;
+ 	text = (char*)malloc(cap);
+diff --git a/src/vm/tracejl.c b/src/vm/tracejl.c
+new file mode 100644
+index 0000000..942cb69
+--- /dev/null
++++ b/src/vm/tracejl.c
+@@ -0,0 +1,1808 @@
++/*
++ * This file is part of OpenBGI (https://openbgi.net).
++ * SPDX-License-Identifier: GPL-2.0-only
++ *
++ * tracejl.c - the scenario command trace, a JSON-lines file (a local
++ *             addition of the Subarashiki Hibi PSP port, tools/patches/
++ *             openbgi/ there; not part of the original engine)
++ *
++ *   BGI_TRACE_JSONL=file     write the trace to `file` (a native path)
++ *   BGI_TRACE_SYSPRG=path    the game's d2b5a43f860bfaff: the dispatch table, the
++ *                            helper vectors and the command names are read
++ *                            from it (Scn_ScanCommands, as `scn --scan`)
++ *   BGI_TRACE_JSONL_BG=1     also write the primitives other threads run
++ *                            while a command is open as lines of their own
++ *                            (by default each command only counts them,
++ *                            per primitive, in "bg"; yield and get_ticks
++ *                            are always only counted)
++ *   BGI_TRACE_JSONL_IDLE=1   also write the primitives run while no
++ *                            command is open (the title, the menus)
++ *   BGI_TRACE_JSONL_FOLD=0   write every primitive as it ran: no runs, no
++ *                            cycles (the reference the folding is checked
++ *                            against; the default folds, see below)
++ *   BGI_TRACE_JSONL_SCENE=s  the scenario file of interest: the stops below
++ *                            count from its first command
++ *   BGI_TRACE_JSONL_STOP=r   stop the machine (as the "quit" token does)
++ *                            when `r` happens: "leave" - a command of
++ *                            another file after the scene's own; "0x140" -
++ *                            the first dispatch of that token in the scene;
++ *                            "any:0x0f4" - that token in any scenario file
++ *                            once the scene was seen; "frames:N" - N frames
++ *                            presented since the scene's first command
++ *   BGI_TRACE_JSONL_STALL=ms also stop when a command of the scene has been
++ *                            open that long (a choice waiting for a player
++ *                            the run does not have)
++ *   BGI_TRACE_CHOOSE=policy  answer the choices: a scenario command whose
++ *                            own thread started a sprite panel ("91 B?"
++ *                            spr_panel_start) waits for a click on one of
++ *                            its buttons; the host asks OpenBGI_TraceChoice
++ *                            whether one waits and OpenBGI_TraceChoose which
++ *                            of the buttons it can click to take (openbgi.h),
++ *                            and clicks it.  A value V is "first", "last",
++ *                            "new" (the lowest button this choice command -
++ *                            its file and offset, its "site" - was not
++ *                            answered with before in the run, else the
++ *                            first: a menu that loops until one of its
++ *                            buttons is taken ends), "rnew" (the same from
++ *                            the highest button down, else the last) or a
++ *                            button index N.
++ *                            The policy is rules split by ';': "V" (the
++ *                            default for every choice; "first" when none);
++ *                            "list:V,V,..." (the k-th choice of the run takes
++ *                            the k-th value); "FILE@0xOFF=V,V,..." (the k-th
++ *                            time the choice command at that offset of that
++ *                            scenario file asks, the k-th value).  A site
++ *                            rule wins over the list, the list over the
++ *                            default; a button that cannot be clicked gives
++ *                            the first one that can ("unavailable")
++ *   BGI_TRACE_STATE_REGIONS=off:len[,off:len...]
++ *                            areas of the global memory (tag 0) that hold
++ *                            the game's lasting state (its global flags and
++ *                            work, as the driver knows them)
++ *   BGI_TRACE_STATE_IN=file  write those areas from `file` (lines "OFF HEX",
++ *                            as _OUT writes them) when the first command of
++ *                            the scenario file BGI_TRACE_STATE_AT ("main"
++ *                            unless given) is dispatched: a run that starts
++ *                            from the title with the state an earlier run
++ *                            ended with
++ *   BGI_TRACE_STATE_OUT=file write the areas to `file` when the run stops
++ *                            (a stop above, or the machine's end)
++ *   BGI_TRACE_STATE_DIR=dir  write them to dir/<file>.state when the first
++ *                            command of each scenario file is dispatched,
++ *                            before its handler runs (the state a scene is
++ *                            entered with; the file name lower case)
++ *
++ * The game's scenario interpreter is a program of its own (33435ef1e4354c2b
++ * fetches a token, loads its handler from the dispatch table in global
++ * memory and calls it; the handlers pop their arguments through the helper
++ * vectors of 0e9dec63fbc73d2b).  The trace follows that machinery from the
++ * outside, by the instructions the scripts execute:
++ *
++ *   - a dword load from the dispatch table followed by a call of the value
++ *     loaded is the dispatch of a token (the token is the table index; only
++ *     the tokens the table registers count: the game keeps other function
++ *     vectors right after it); tokens below 0x40 are the stack machine and
++ *     the source markers 7B, 7F and FE are no commands either (as the
++ *     census counts them): those are only counted;
++ *   - the dword load from a dynamic block just before it read the token:
++ *     its address, relative to the "80 30" load_file that filled the block,
++ *     gives the scenario file and the token's offset (in the token stream,
++ *     as the census and OpenBGI's decompiler count it) - kept only when the
++ *     word read is the token dispatched;
++ *   - the values the helper calls pop and pop-and-resolve return while the
++ *     handler runs are the command's arguments, in the order the handler
++ *     takes them (a resolved pointer to a string also gives the string);
++ *     the value it hands to the push helper is its result ("ret");
++ *   - the command ends when its thread executes the instruction after the
++ *     dispatching call again in the same frame.
++ *
++ * Every family instruction (the engine's primitives: "80" .. "E0") that the
++ * command's thread executes meanwhile is nested under the command, with its
++ * name (asm/opnames.c), its arguments (as many as asm/opstack.c says it
++ * pops, in push order), its result and the clock.  The two primitives a
++ * waiting handler spins on, "80 5F" yield and "80 04" get_ticks (no
++ * arguments; the result is the clock), are counted per command ("poll")
++ * instead of listed.  The primitives of other threads are counted per
++ * command, or written as lines of their own with the command they happened
++ * during (BGI_TRACE_JSONL_BG=1), folded per thread.
++ *
++ * Folding (each command's list, and each other thread's lines): nothing
++ * but the clock of a repeat is dropped.
++ *   1. runs: a primitive with the same result as the one before whose
++ *      arguments are the same, or step by the same amounts (a loop over
++ *      handles), joins it: the first entry stands for the run, with the
++ *      count "x", the step "da" (when not zero), and the clock of the last
++ *      one ("t1", "f1");
++ *   2. cycles: when the last k entries of step 1 (k <= JL_CYCLE, the
++ *      smallest k first) equal the k before them in everything but the
++ *      clock, they are a cycle: {"cyc": [its first k entries], "x": the
++ *      repeats, "t", "f": its start, "t1", "f1": the end of the last
++ *      repeat}; a cycle goes on while the entries come in its order.  A
++ *      waiting loop of several primitives ("pop an event, read the cursor")
++ *      is one cycle.  Up to 2 * JL_CYCLE entries wait for a decision.
++ * converter/src/utsusemi/bgi/fold.py of the port is the reference of this
++ * algorithm (the port's tests prove it on synthetic sequences; its trace
++ * driver checks the two against each other on a run with
++ * BGI_TRACE_JSONL_FOLD=0).
++ *
++ * Lines (one JSON object each):
++ *   {"ev":"start", ...}                      the table read
++ *   {"ev":"load", "t", "f", "tid", "arc", "name", "dest", "size", "base"}
++ *   {"ev":"cmd", "seq", "tid", "t0", "f0", "t1", "f1", "from", "file",
++ *    "off", "foff", "token", "module", "name", "argc", "args", ["ret",
++ *    "pushes",] ["panel",] "ops", "poll", "bg"}
++ *                                            ("from": the program whose call
++ *                                            dispatched it - 33435ef1e4354c2b for
++ *                                            the scenario's own tokens;
++ *                                            "panel": the sprite panel its
++ *                                            thread started last)
++ *   {"ev":"op", "tid", "during", "pc", "op", "n", "a", "r", ["x", "da",]
++ *    "t", "f" [, "t1", "f1"]}                (BGI_TRACE_JSONL_BG / _IDLE)
++ *   {"ev":"cyc", "tid", "during", "ops", "x", "t", "f", "t1", "f1"}
++ *                                            (the same, a cycle)
++ *   {"ev":"choice", "seq", "file", "off", "foff", "token", "panel",
++ *    "ordinal", "visit", "buttons", "rule", "want", "chosen" [,
++ *    "unavailable"], "t", "f"}               a choice answered (_CHOOSE)
++ *   {"ev":"choice", "seq", "chosen", "retry", "t", "f"}
++ *                                            its button clicked again
++ *   {"ev":"state", "op":"load"|"save", "file", "regions", "t", "f"}
++ *   {"ev":"stop", "reason", "seq", "t", "f"}  a stop of BGI_TRACE_JSONL_STOP
++ *   {"ev":"end", "commands", "base_tokens", "unterminated"}
++ * "t" is GetTicks ("80 04", the engine's milliseconds), "f" the frames
++ * presented so far.  Everything else is the same on every run of the
++ * deterministic test host (src/host/headless).
++ */
++#include <ctype.h>
++#include <stdarg.h>
++
++#include "bgi/vm.h"
++#include "bgi/asm.h"
++#include "bgi/scn.h"
++#include "bgi/sjis.h"
++#include "bgi/sys.h"
++#include "bgi/core.h"
++
++#define JL_THREADS  64   // threads followed at once
++#define JL_OPEN     8    // commands open on one thread (nesting)
++#define JL_ARGS     32   // arguments kept per command
++#define JL_FILES    64   // loaded files remembered
++#define JL_STR      240
++#define JL_BG       64   // distinct primitives counted per command
++#define JL_OPARGS   24   // arguments of a primitive compared for a run
++#define JL_CYCLE    8    // the longest cycle folded (entries of step 1)
++#define JL_REGIONS  8    // BGI_TRACE_STATE_REGIONS
++#define JL_RULES    64   // BGI_TRACE_CHOOSE site rules
++#define JL_RULEV    32   // values of a site rule
++#define JL_LIST     256  // BGI_TRACE_CHOOSE list values
++#define JL_SITES    128  // choice commands remembered (BGI_TRACE_CHOOSE "new")
++#define JL_ENTERED  512  // scenario files entered (BGI_TRACE_STATE_DIR)
++#define JL_RETRY_MS 3000 // a choice clicked and still waiting after this is offered again
++#define JL_FIRST    (-1) // BGI_TRACE_CHOOSE values that are no button index
++#define JL_LAST     (-2)
++#define JL_NEW      (-3)
++#define JL_RNEW     (-4)
++
++typedef struct JlBuf
++{
++	char* p;
++	size_t len, cap;
++} JlBuf_t;
++
++// one primitive as it ran: its identity (program, opcode, name), its arguments and its result
++typedef struct JlEntry
++{
++	char* head;      // "pc":..,"op":..,"n":..
++	char* args;      // the "a" list's elements
++	char* tail;      // ,"r":.. / ,"wait":1 / ,"error":1 / nothing
++	int32_t argv[JL_OPARGS];
++	int argc;        // -1: too many to compare
++	int hasStr;
++	uint32_t t, f;
++} JlEntry_t;
++
++// an entry of step 1 (a primitive, or a run of one): the members but the clock, and the clock
++typedef struct JlItem
++{
++	char* key;       // "pc":..,"op":..,"n":..,"a":[..]<tail>[,"x":N[,"da":[..]]]
++	uint32_t t, f;   // its first primitive
++	uint32_t t1, f1; // its last one
++	int run;         // a run: "t1", "f1" written
++} JlItem_t;
++
++/* The folding of one list (a command's primitives, or one other thread's
++ * lines): step 1 (runs) feeding step 2 (cycles), and where they go. */
++typedef struct JlFold
++{
++	int on;                 // 0: BGI_TRACE_JSONL_FOLD=0, every primitive as it ran
++	// step 1
++	JlEntry_t* run;         // the run being folded: its first entry,
++	int32_t step[JL_OPARGS];
++	uint32_t repeat;        // how many it stands for,
++	JlEntry_t* cand;        // the second entry of a run of steps still to be confirmed by a third,
++	uint32_t runT1, runF1;  // and the clock of its last one
++	// step 2
++	JlItem_t win[2 * JL_CYCLE]; // entries not yet decided
++	int nwin;
++	JlItem_t body[JL_CYCLE];    // the cycle going on (k entries; k == 0: none),
++	int k;
++	uint32_t count, cycT1, cycF1;
++	JlItem_t part[JL_CYCLE];    // and the entries of its next repeat so far
++	int pos;
++	// the output: objects split by commas in buf (a command's "ops"), or lines of their own
++	JlBuf_t buf;
++	struct JlTrace* lines;  // NULL: buf
++	char prefix[64];        // a line's members after "ev": "tid":..,"during":..,
++	uint32_t during;        // (lines) the command's seq, 0 none
++} JlFold_t;
++
++typedef struct JlCmd
++{
++	uint32_t seq, token, retIP, fp, tid, t0, f0;
++	int file;           // whether its file is known (1) or not (0)
++	char fileName[64];  // the scenario file and where its token stream begins, as at the dispatch
++	uint32_t fileBase;  // (files[] may change while the command is open)
++	uint32_t foff;
++	const ScnCmd_t* cmd;
++	int argc;
++	uint32_t args[JL_ARGS];
++	char* argStr[JL_ARGS];
++	int helper; // a helper call of the handler is pending: its kind + 1
++	uint32_t helperRetIP, helperFP;
++	uint32_t ret, pushes; // what the handler handed to the push helper (the last value), how often
++	JlFold_t fold;        // its primitives
++	char from[32];
++	uint32_t pollYield, pollTicks; // "80 5F" yield and "80 04" get_ticks of its own thread, counted
++	uint16_t bgOp[JL_BG]; // the other threads' primitives meanwhile: family << 8 | opcode, and how often
++	uint32_t bgCount[JL_BG];
++	int nbg;
++	uint32_t bgOther; // those past JL_BG distinct ones
++	uint32_t panel;   // the sprite panel its thread started last (a choice waits on it), 0 none
++	int answered, chosen, retries;
++	uint32_t answeredT;
++} JlCmd_t;
++
++typedef struct JlThread
++{
++	uint32_t tid;
++	int used;
++	uint64_t seen; // when it last ran an instruction (JlTrace_t.ticks)
++	uint32_t dynLoad, dynVal; // the last dword load from a dynamic block, and the word read
++	int dynValid;
++	int pend; // a dispatch-table load waits for its call
++	uint32_t pendToken, pendTarget;
++	JlCmd_t* open[JL_OPEN];
++	int nopen;
++	JlFold_t bg; // its lines while it has no command of its own (BGI_TRACE_JSONL_BG / _IDLE)
++} JlThread_t;
++
++typedef struct JlFile
++{
++	uint32_t dest, size, base;
++	char name[64];
++} JlFile_t;
++
++typedef struct JlRule
++{
++	char file[64];
++	uint32_t off;
++	int v[JL_RULEV]; // button indices, JL_FIRST, JL_LAST, JL_NEW: the value of each time it asks
++	int nv;
++} JlRule_t;
++
++typedef struct JlChoiceSite // a choice command, as BGI_TRACE_CHOOSE answered it
++{
++	char file[64];
++	uint32_t off, visits;
++	uint64_t taken; // the buttons (< 64) it was answered with
++} JlChoiceSite_t;
++
++typedef struct JlTrace
++{
++	FILE* out;
++	ScnCmdTable_t cmds;
++	uint32_t helper[4]; // code offsets of pop, ppop, pop2, ppop2
++	uint32_t helperPush;
++	int bg, idle, fold;
++	uint32_t seq, baseTokens, commands, unterminated;
++	uint64_t ticks; // the instructions seen
++	JlThread_t th[JL_THREADS];
++	JlFile_t files[JL_FILES];
++	int nfiles, fileNext;
++	JlCmd_t* current; // the latest command opened and not yet closed
++	char scene[64];    // BGI_TRACE_JSONL_SCENE
++	int sceneSeen, stopped, stopLeave, stopAny;
++	long stopToken;    // -1 none
++	uint32_t stopFrames, sceneF0, stall;
++	// BGI_TRACE_CHOOSE
++	int choose, chooseDefault, nrules, nlist, nsites;
++	JlRule_t rules[JL_RULES];
++	int list[JL_LIST];
++	JlChoiceSite_t sites[JL_SITES];
++	uint32_t choices;
++	// BGI_TRACE_STATE_*
++	uint32_t regionOff[JL_REGIONS], regionLen[JL_REGIONS];
++	int nregions, stateLoaded, stateSaved, nentered;
++	char stateIn[0x400], stateOut[0x400], stateAt[64], stateDir[0x400];
++	char entered[JL_ENTERED][64]; // (BGI_TRACE_STATE_DIR)
++	// the primitive in execution, completed after it ran
++	int opPending;
++	JlBuf_t opHead, opArgs, opTail;
++	int32_t opArgv[JL_OPARGS];
++	int opArgc, opHasStr;
++	int opPushes;
++	unsigned opKey; // family << 8 | opcode
++	Thread_t* opThread;
++	JlThread_t* opTh;
++	int opLoadFile, opPanelStart;
++	uint32_t loadDest;
++	char loadArc[64], loadName[64];
++} JlTrace_t;
++
++// ---- small helpers ----------------------------------------------------------------------------
++
++static void JbPut(JlBuf_t* b, const char* s, size_t n)
++{
++	if(b->len + n + 1 > b->cap)
++	{
++		size_t cap = b->cap ? b->cap : 256;
++		char* p;
++		while(cap < b->len + n + 1)
++			cap *= 2;
++		p = (char*)realloc(b->p, cap);
++		if(!p)
++			return;
++		b->p = p;
++		b->cap = cap;
++	}
++	memcpy(b->p + b->len, s, n);
++	b->len += n;
++	b->p[b->len] = 0;
++}
++
++static void JbStr(JlBuf_t* b, const char* s)
++{
++	JbPut(b, s, strlen(s));
++}
++
++static void JbFmt(JlBuf_t* b, const char* fmt, ...)
++{
++	char tmp[256];
++	va_list ap;
++	int n;
++	va_start(ap, fmt);
++	n = vsnprintf(tmp, sizeof tmp, fmt, ap);
++	va_end(ap);
++	if(n > 0 && (size_t)n < sizeof tmp)
++		JbPut(b, tmp, (size_t)n);
++	else if(n > 0)
++	{ // longer: formatted again into a buffer of its size
++		char* big = (char*)malloc((size_t)n + 1);
++		if(!big)
++			return;
++		va_start(ap, fmt);
++		vsnprintf(big, (size_t)n + 1, fmt, ap);
++		va_end(ap);
++		JbPut(b, big, (size_t)n);
++		free(big);
++	}
++}
++
++// a JSON string of UTF-8 text (control characters escaped)
++static void JbJson(JlBuf_t* b, const char* s)
++{
++	JbPut(b, "\"", 1);
++	for(; *s; s++)
++	{
++		unsigned char c = (unsigned char)*s;
++		if(c == '"' || c == '\\')
++		{
++			char e[2] = {'\\', (char)c};
++			JbPut(b, e, 2);
++		}
++		else if(c < 0x20)
++			JbFmt(b, "\\u%04x", c);
++		else
++			JbPut(b, (const char*)&c, 1);
++	}
++	JbPut(b, "\"", 1);
++}
++
++// a Shift-JIS string as a JSON string
++static void JbSjis(JlBuf_t* b, const char* sjis)
++{
++	char utf[JL_STR * 3 + 4];
++	Sjis_ToUtf8(sjis, utf, sizeof utf, 0);
++	JbJson(b, utf);
++}
++
++/* The NUL-terminated string at tagged pointer `ptr`, copied into out
++ * (JL_STR + 1 bytes), when it is one: 1 .. JL_STR bytes of text (no
++ * control characters) inside its area.  Global memory (tag 0) is not
++ * tried: a small number is a valid offset there. */
++static int JlString(OpenBGI_t* o, Thread_t* t, uint32_t ptr, char* out)
++{
++	uint32_t avail = 0, i;
++	const uint8_t* p;
++	if((ptr >> VM_TAG_SHIFT(o)) == 0)
++		return 0;
++	p = (const uint8_t*)PeekPtr(o, ptr, t, &avail);
++	if(!p || avail == 0)
++		return 0;
++	for(i = 0; i < avail && i <= JL_STR; i++)
++	{
++		if(p[i] == 0)
++			break;
++		if(p[i] < 0x20 || p[i] == 0x7f)
++			return 0;
++	}
++	if(i == 0 || i > JL_STR || i == avail)
++		return 0;
++	memcpy(out, p, i);
++	out[i] = 0;
++	return 1;
++}
++
++static uint32_t JlRead32(OpenBGI_t* o, Thread_t* t, uint32_t ptr, int* ok)
++{
++	uint32_t avail = 0, v = 0;
++	const uint8_t* p = (const uint8_t*)PeekPtr(o, ptr, t, &avail);
++	*ok = p && avail >= 4;
++	if(*ok)
++		memcpy(&v, p, 4);
++	return v;
++}
++
++static void JlLine(JlTrace_t* jl, JlBuf_t* b)
++{
++	if(b->len)
++	{
++		fwrite(b->p, 1, b->len, jl->out);
++		fputc('\n', jl->out);
++	}
++	b->len = 0;
++}
++
++static char* JlDup(const JlBuf_t* b)
++{
++	char* s = (char*)malloc(b->len + 1);
++	if(s)
++	{
++		if(b->len)
++			memcpy(s, b->p, b->len);
++		s[b->len] = 0;
++	}
++	return s;
++}
++
++static void JlFreeEntry(JlEntry_t* e)
++{
++	if(!e)
++		return;
++	free(e->head);
++	free(e->args);
++	free(e->tail);
++	free(e);
++}
++
++// ---- folding ------------------------------------------------------------------------------------
++
++static void JlItemText(JlBuf_t* b, const JlItem_t* it)
++{
++	JbStr(b, "{");
++	JbStr(b, it->key);
++	JbFmt(b, ",\"t\":%u,\"f\":%u", (unsigned)it->t, (unsigned)it->f);
++	if(it->run)
++		JbFmt(b, ",\"t1\":%u,\"f1\":%u", (unsigned)it->t1, (unsigned)it->f1);
++	JbStr(b, "}");
++}
++
++// write an entry of step 1 where the fold's output goes; it is freed
++static void JlFoldOutItem(JlFold_t* fd, JlItem_t* it)
++{
++	if(fd->lines)
++	{
++		JlBuf_t b = {0, 0, 0};
++		JbStr(&b, "{\"ev\":\"op\",");
++		JbStr(&b, fd->prefix);
++		JbStr(&b, it->key);
++		JbFmt(&b, ",\"t\":%u,\"f\":%u", (unsigned)it->t, (unsigned)it->f);
++		if(it->run)
++			JbFmt(&b, ",\"t1\":%u,\"f1\":%u", (unsigned)it->t1, (unsigned)it->f1);
++		JbStr(&b, "}");
++		JlLine(fd->lines, &b);
++		free(b.p);
++	}
++	else
++	{
++		if(fd->buf.len)
++			JbStr(&fd->buf, ",");
++		JlItemText(&fd->buf, it);
++	}
++	free(it->key);
++	it->key = NULL;
++}
++
++// write the cycle going on (its first repeat, the count, the clock of its start and end) and end it
++static void JlFoldOutCycle(JlFold_t* fd)
++{
++	JlBuf_t line = {0, 0, 0};
++	JlBuf_t* b = fd->lines ? &line : &fd->buf;
++	uint32_t t = fd->body[0].t, f = fd->body[0].f;
++	int i;
++	if(fd->lines)
++	{
++		JbStr(b, "{\"ev\":\"cyc\",");
++		JbStr(b, fd->prefix);
++		JbStr(b, "\"ops\":[");
++	}
++	else
++	{
++		if(b->len)
++			JbStr(b, ",");
++		JbStr(b, "{\"cyc\":[");
++	}
++	for(i = 0; i < fd->k; i++)
++	{
++		if(i)
++			JbStr(b, ",");
++		JlItemText(b, &fd->body[i]);
++		free(fd->body[i].key);
++		fd->body[i].key = NULL;
++	}
++	JbFmt(b, "],\"x\":%u,\"t\":%u,\"f\":%u,\"t1\":%u,\"f1\":%u}", (unsigned)fd->count, (unsigned)t, (unsigned)f, (unsigned)fd->cycT1,
++		(unsigned)fd->cycF1);
++	if(fd->lines)
++	{
++		JlLine(fd->lines, &line);
++		free(line.p);
++	}
++	fd->k = 0;
++	fd->count = 0;
++}
++
++static void JlFoldAdd2(JlFold_t* fd, JlItem_t it);
++
++// step 2 without a cycle going on: an entry joins the undecided ones; a cycle may begin
++static void JlFoldPush2(JlFold_t* fd, JlItem_t it)
++{
++	int k, i, n;
++	fd->win[fd->nwin++] = it;
++	n = fd->nwin;
++	for(k = 1; k <= JL_CYCLE && 2 * k <= n; k++)
++	{
++		for(i = 0; i < k && strcmp(fd->win[n - 2 * k + i].key, fd->win[n - k + i].key) == 0; i++)
++			;
++		if(i < k)
++			continue;
++		for(i = 0; i < n - 2 * k; i++) // what came before it stands alone
++			JlFoldOutItem(fd, &fd->win[i]);
++		for(i = 0; i < k; i++)
++			fd->body[i] = fd->win[n - 2 * k + i];
++		fd->cycT1 = fd->win[n - 1].t1;
++		fd->cycF1 = fd->win[n - 1].f1;
++		for(i = 0; i < k; i++)
++			free(fd->win[n - k + i].key);
++		fd->k = k;
++		fd->count = 2;
++		fd->pos = 0;
++		fd->nwin = 0;
++		return;
++	}
++	if(n == 2 * JL_CYCLE)
++	{ // the oldest can no longer begin a cycle
++		JlFoldOutItem(fd, &fd->win[0]);
++		memmove(fd->win, fd->win + 1, sizeof fd->win[0] * (size_t)(n - 1));
++		fd->nwin--;
++	}
++}
++
++// the cycle going on ends: written, and the entries of its unfinished repeat start over
++static void JlFoldBreak2(JlFold_t* fd)
++{
++	JlItem_t part[JL_CYCLE];
++	int n = fd->pos, i;
++	memcpy(part, fd->part, sizeof part[0] * (size_t)n);
++	fd->pos = 0;
++	JlFoldOutCycle(fd);
++	for(i = 0; i < n; i++)
++		JlFoldAdd2(fd, part[i]);
++}
++
++static void JlFoldAdd2(JlFold_t* fd, JlItem_t it)
++{
++	if(fd->k)
++	{
++		if(strcmp(it.key, fd->body[fd->pos].key) == 0)
++		{
++			fd->part[fd->pos++] = it;
++			if(fd->pos == fd->k)
++			{ // a repeat more
++				int i;
++				fd->count++;
++				fd->cycT1 = it.t1;
++				fd->cycF1 = it.f1;
++				for(i = 0; i < fd->k; i++)
++					free(fd->part[i].key);
++				fd->pos = 0;
++			}
++			return;
++		}
++		JlFoldBreak2(fd);
++		JlFoldAdd2(fd, it);
++		return;
++	}
++	JlFoldPush2(fd, it);
++}
++
++// an entry of step 1 goes to step 2 (or straight out when folding is off)
++static void JlFoldItem1(JlFold_t* fd, const JlEntry_t* e, const int32_t* step, uint32_t repeat, uint32_t t1, uint32_t f1)
++{
++	JlBuf_t k = {0, 0, 0};
++	JlItem_t it;
++	int i, any = 0;
++	JbStr(&k, e->head);
++	JbStr(&k, ",\"a\":[");
++	JbStr(&k, e->args);
++	JbStr(&k, "]");
++	JbStr(&k, e->tail);
++	if(repeat > 1)
++	{
++		JbFmt(&k, ",\"x\":%u", (unsigned)repeat);
++		for(i = 0; step && i < e->argc && i < JL_OPARGS; i++)
++			any |= step[i] != 0;
++		if(any)
++		{
++			JbStr(&k, ",\"da\":[");
++			for(i = 0; i < e->argc; i++)
++				JbFmt(&k, "%s%d", i ? "," : "", (int)step[i]);
++			JbStr(&k, "]");
++		}
++	}
++	it.key = k.p ? k.p : JlDup(&k);
++	it.t = e->t;
++	it.f = e->f;
++	it.run = repeat > 1;
++	it.t1 = it.run ? t1 : e->t;
++	it.f1 = it.run ? f1 : e->f;
++	if(!it.key)
++		return;
++	if(fd->on)
++		JlFoldAdd2(fd, it);
++	else
++		JlFoldOutItem(fd, &it);
++}
++
++static int JlSameKind(const JlEntry_t* a, const JlEntry_t* b)
++{
++	return a->head && b->head && a->tail && b->tail && strcmp(a->head, b->head) == 0 && strcmp(a->tail, b->tail) == 0;
++}
++
++// b continues a run that starts with a, steps by `step` and has `k` entries so far
++static int JlContinues(const JlEntry_t* a, const int32_t* step, uint32_t k, const JlEntry_t* b)
++{
++	int i;
++	if(!JlSameKind(a, b))
++		return 0;
++	if(a->hasStr || b->hasStr || a->argc < 0 || a->argc != b->argc)
++	{ // only the same arguments again
++		for(i = 0; i < a->argc && i < JL_OPARGS; i++)
++			if(step[i])
++				return 0;
++		return a->args && b->args && strcmp(a->args, b->args) == 0;
++	}
++	for(i = 0; i < a->argc; i++)
++		if((uint32_t)b->argv[i] != (uint32_t)a->argv[i] + k * (uint32_t)step[i])
++			return 0;
++	return 1;
++}
++
++// step 1: the run (and a candidate that did not become part of it) go to step 2
++static void JlFoldFlush1(JlFold_t* fd)
++{
++	if(fd->run)
++		JlFoldItem1(fd, fd->run, fd->step, fd->repeat, fd->runT1, fd->runF1);
++	if(fd->cand)
++		JlFoldItem1(fd, fd->cand, NULL, 1, 0, 0);
++	JlFreeEntry(fd->run);
++	JlFreeEntry(fd->cand);
++	fd->run = fd->cand = NULL;
++	fd->repeat = 0;
++}
++
++// add primitive e (taken over) to the fold
++static void JlFoldAdd(JlFold_t* fd, JlEntry_t* e)
++{
++	int i;
++	if(!fd->on)
++	{
++		JlFoldItem1(fd, e, NULL, 1, 0, 0);
++		JlFreeEntry(e);
++		return;
++	}
++	if(fd->cand)
++	{ // run (1 entry) + cand: does e confirm the step?
++		int32_t step[JL_OPARGS] = {0};
++		for(i = 0; i < fd->run->argc && i < JL_OPARGS; i++)
++			step[i] = (int32_t)((uint32_t)fd->cand->argv[i] - (uint32_t)fd->run->argv[i]);
++		if(JlContinues(fd->run, step, 2, e))
++		{
++			memcpy(fd->step, step, sizeof step);
++			fd->repeat = 3;
++			fd->runT1 = e->t;
++			fd->runF1 = e->f;
++			JlFreeEntry(fd->cand);
++			JlFreeEntry(e);
++			fd->cand = NULL;
++			return;
++		}
++		JlFoldItem1(fd, fd->run, NULL, 1, 0, 0); // the first one stands alone; the candidate starts over
++		JlFreeEntry(fd->run);
++		fd->run = fd->cand;
++		fd->cand = NULL;
++		fd->repeat = 1;
++		memset(fd->step, 0, sizeof fd->step);
++	}
++	if(fd->run && fd->repeat >= 2 && JlContinues(fd->run, fd->step, fd->repeat, e))
++	{
++		fd->repeat++;
++		fd->runT1 = e->t;
++		fd->runF1 = e->f;
++		JlFreeEntry(e);
++		return;
++	}
++	if(fd->run && fd->repeat == 1 && JlSameKind(fd->run, e))
++	{
++		memset(fd->step, 0, sizeof fd->step);
++		if(JlContinues(fd->run, fd->step, 1, e))
++		{ // the same again
++			fd->repeat = 2;
++			fd->runT1 = e->t;
++			fd->runF1 = e->f;
++			JlFreeEntry(e);
++			return;
++		}
++		if(!fd->run->hasStr && !e->hasStr && fd->run->argc >= 0 && fd->run->argc == e->argc)
++		{
++			fd->cand = e;
++			return;
++		}
++	}
++	JlFoldFlush1(fd);
++	fd->run = e;
++	fd->repeat = 1;
++	memset(fd->step, 0, sizeof fd->step);
++}
++
++// everything the fold holds back goes out
++static void JlFoldFlush(JlFold_t* fd)
++{
++	int i;
++	JlFoldFlush1(fd);
++	while(fd->k) // (the unfinished repeat's entries may begin another cycle)
++		JlFoldBreak2(fd);
++	for(i = 0; i < fd->nwin; i++)
++		JlFoldOutItem(fd, &fd->win[i]);
++	fd->nwin = 0;
++}
++
++static int JlFoldEmpty(const JlFold_t* fd)
++{
++	return !fd->run && !fd->cand && !fd->nwin && !fd->k;
++}
++
++// ---- threads, files ---------------------------------------------------------------------------
++
++/* the state kept for thread `tid`; a new thread takes a free slot, else
++ * the one without an open command that ran last longest ago (a thread
++ * that ended, as a rule; its dispatch state is lost, its lines go out) */
++static JlThread_t* JlThreadOf(JlTrace_t* jl, uint32_t tid)
++{
++	int i, slot = -1;
++	jl->ticks++;
++	for(i = 0; i < JL_THREADS; i++)
++	{
++		if(jl->th[i].used && jl->th[i].tid == tid)
++		{
++			jl->th[i].seen = jl->ticks;
++			return &jl->th[i];
++		}
++		if(!jl->th[i].used && slot < 0)
++			slot = i;
++	}
++	if(slot < 0)
++		for(i = 0; i < JL_THREADS; i++)
++			if(jl->th[i].nopen == 0 && (slot < 0 || jl->th[i].seen < jl->th[slot].seen))
++				slot = i;
++	if(slot < 0)
++		return NULL;
++	if(jl->th[slot].used)
++	{ // its lines so far go out first
++		JlFoldFlush(&jl->th[slot].bg);
++		free(jl->th[slot].bg.buf.p);
++	}
++	memset(&jl->th[slot], 0, sizeof jl->th[slot]);
++	jl->th[slot].used = 1;
++	jl->th[slot].tid = tid;
++	jl->th[slot].seen = jl->ticks;
++	jl->th[slot].bg.on = jl->fold;
++	jl->th[slot].bg.lines = jl;
++	return &jl->th[slot];
++}
++
++// the program that holds code offset ip of thread t ("-" when none)
++static const char* JlModule(Thread_t* t, uint32_t ip)
++{
++	ModuleNode_t* m;
++	for(m = t->modules; m; m = m->next)
++		if(ip >= m->base && ip < m->base + m->size)
++			return m->name;
++	return "-";
++}
++
++static uint32_t JlFrames(OpenBGI_t* o)
++{
++	return o->present.frameCount;
++}
++
++static int JlSameName(const char* a, const char* b)
++{
++	for(; *a && *b; a++, b++)
++		if(tolower((unsigned char)*a) != tolower((unsigned char)*b))
++			return 0;
++	return *a == *b;
++}
++
++static int JlFindFile(JlTrace_t* jl, uint32_t ptr, uint32_t* foff)
++{
++	int i;
++	for(i = 0; i < jl->nfiles; i++)
++	{
++		const JlFile_t* f = &jl->files[i];
++		if(ptr >= f->dest && ptr - f->dest < f->size && f->base)
++		{
++			*foff = ptr - f->dest;
++			return *foff >= f->base ? i : -1;
++		}
++	}
++	return -1;
++}
++
++// ",\"file\":..,\"off\":..,\"foff\":.." of command c
++static void JlSite(JlTrace_t* jl, JlBuf_t* b, const JlCmd_t* c)
++{
++	(void)jl;
++	if(c->file)
++	{
++		JbStr(b, ",\"file\":");
++		JbSjis(b, c->fileName);
++		JbFmt(b, ",\"off\":\"0x%x\",\"foff\":\"0x%x\"", (unsigned)(c->foff - c->fileBase), (unsigned)c->foff);
++	}
++	else
++		JbStr(b, ",\"file\":null,\"off\":null,\"foff\":null");
++}
++
++// ---- the lasting state (BGI_TRACE_STATE_*) ----------------------------------------------------
++
++static uint8_t* JlRegion(OpenBGI_t* o, uint32_t off, uint32_t len)
++{
++	uint32_t avail = 0;
++	const void* p = PeekPtr(o, off, NULL, &avail); // tag 0: the global memory
++	return p && avail >= len ? (uint8_t*)p : NULL;
++}
++
++static void JlStateLoad(OpenBGI_t* o, JlTrace_t* jl)
++{
++	FILE* fp = fopen(jl->stateIn, "r");
++	char line[0x2000];
++	JlBuf_t b = {0, 0, 0};
++	int n = 0;
++	jl->stateLoaded = 1;
++	JbStr(&b, "{\"ev\":\"state\",\"op\":\"load\",\"file\":");
++	JbJson(&b, jl->stateIn);
++	JbStr(&b, ",\"regions\":[");
++	while(fp && fgets(line, sizeof line, fp))
++	{
++		char* hex;
++		uint32_t off = (uint32_t)strtoul(line, &hex, 0), len, i;
++		uint8_t* p;
++		while(*hex == ' ')
++			hex++;
++		len = 0;
++		while(isxdigit((unsigned char)hex[len * 2]) && isxdigit((unsigned char)hex[len * 2 + 1]))
++			len++;
++		if(len == 0)
++			continue;
++		p = JlRegion(o, off, len);
++		JbFmt(&b, "%s{\"off\":%u,\"len\":%u%s}", n++ ? "," : "", (unsigned)off, (unsigned)len, p ? "" : ",\"error\":\"outside the global memory\"");
++		for(i = 0; p && i < len; i++)
++		{
++			char two[3] = {hex[i * 2], hex[i * 2 + 1], 0};
++			p[i] = (uint8_t)strtoul(two, NULL, 16);
++		}
++	}
++	JbFmt(&b, "]%s,\"t\":%u,\"f\":%u}", fp ? "" : ",\"error\":\"cannot read the file\"", (unsigned)GetTicks(o), (unsigned)JlFrames(o));
++	if(fp)
++		fclose(fp);
++	JlLine(jl, &b);
++	free(b.p);
++}
++
++/* the areas into `path` (lines "OFF HEX") and the trace; `at` the scenario
++ * file whose entry it is, NULL at the stop */
++static void JlStateWrite(OpenBGI_t* o, JlTrace_t* jl, const char* path, const char* at)
++{
++	FILE* fp;
++	JlBuf_t b = {0, 0, 0}, file = {0, 0, 0};
++	int r;
++	uint32_t i;
++	JbStr(&b, "{\"ev\":\"state\",\"op\":\"save\",\"file\":");
++	JbJson(&b, path);
++	if(at)
++	{
++		JbStr(&b, ",\"at\":");
++		JbSjis(&b, at);
++	}
++	JbStr(&b, ",\"regions\":[");
++	for(r = 0; r < jl->nregions; r++)
++	{
++		const uint8_t* p = JlRegion(o, jl->regionOff[r], jl->regionLen[r]);
++		JbFmt(&b, "%s{\"off\":%u,\"hex\":\"", r ? "," : "", (unsigned)jl->regionOff[r]);
++		JbFmt(&file, "%u ", (unsigned)jl->regionOff[r]);
++		for(i = 0; p && i < jl->regionLen[r]; i++)
++		{
++			JbFmt(&b, "%02x", p[i]);
++			JbFmt(&file, "%02x", p[i]);
++		}
++		JbStr(&b, p ? "\"}" : "\",\"error\":\"outside the global memory\"}");
++		JbStr(&file, "\n");
++	}
++	JbFmt(&b, "],\"t\":%u,\"f\":%u}", (unsigned)GetTicks(o), (unsigned)JlFrames(o));
++	JlLine(jl, &b);
++	free(b.p);
++	if(path[0] && (fp = fopen(path, "w")) != NULL)
++	{
++		if(file.len)
++			fwrite(file.p, 1, file.len, fp);
++		fclose(fp);
++	}
++	else if(path[0])
++		fprintf(stderr, "BGI_TRACE_STATE: cannot write %s\n", path);
++	free(file.p);
++}
++
++static void JlStateSave(OpenBGI_t* o, JlTrace_t* jl)
++{
++	if(jl->stateSaved || !jl->nregions)
++		return;
++	jl->stateSaved = 1;
++	JlStateWrite(o, jl, jl->stateOut, NULL);
++}
++
++// BGI_TRACE_STATE_DIR: the state scenario file `name` is entered with, the first time
++static void JlStateEntry(OpenBGI_t* o, JlTrace_t* jl, const char* name)
++{
++	char path[0x480], low[64];
++	int i;
++	for(i = 0; i < jl->nentered; i++)
++		if(JlSameName(jl->entered[i], name))
++			return;
++	if(jl->nentered == JL_ENTERED || !jl->nregions)
++		return;
++	snprintf(jl->entered[jl->nentered++], sizeof jl->entered[0], "%s", name);
++	for(i = 0; name[i] && i < (int)sizeof low - 1; i++)
++		low[i] = isalnum((unsigned char)name[i]) || name[i] == '-' || name[i] == '_' ? (char)tolower((unsigned char)name[i]) : '_';
++	low[i] = 0;
++	snprintf(path, sizeof path, "%s/%s.state", jl->stateDir, low);
++	JlStateWrite(o, jl, path, name);
++}
++
++// ---- the commands -----------------------------------------------------------------------------
++
++static void JlClose(OpenBGI_t* o, JlTrace_t* jl, JlThread_t* th, int terminated)
++{
++	JlCmd_t* c = th->open[--th->nopen];
++	JlBuf_t b = {0, 0, 0};
++	int i;
++	JlFoldFlush(&c->fold);
++	JbFmt(&b, "{\"ev\":\"cmd\",\"seq\":%u,\"tid\":%u,\"t0\":%u,\"f0\":%u,\"t1\":%u,\"f1\":%u", (unsigned)c->seq, (unsigned)c->tid,
++		(unsigned)c->t0, (unsigned)c->f0, (unsigned)GetTicks(o), (unsigned)JlFrames(o));
++	JbStr(&b, ",\"from\":");
++	JbJson(&b, c->from);
++	JlSite(jl, &b, c);
++	JbFmt(&b, ",\"token\":\"0x%03x\"", (unsigned)c->token);
++	if(c->cmd)
++	{
++		JbStr(&b, ",\"module\":");
++		JbJson(&b, c->cmd->module);
++		JbStr(&b, ",\"name\":");
++		JbJson(&b, c->cmd->name);
++	}
++	else
++		JbStr(&b, ",\"module\":null,\"name\":null");
++	JbFmt(&b, ",\"argc\":%d,\"args\":[", c->argc);
++	for(i = 0; i < c->argc && i < JL_ARGS; i++)
++	{
++		if(i)
++			JbStr(&b, ",");
++		if(c->argStr[i])
++		{
++			JbFmt(&b, "{\"v\":%d,\"s\":", (int)c->args[i]);
++			JbSjis(&b, c->argStr[i]);
++			JbStr(&b, "}");
++			free(c->argStr[i]);
++		}
++		else
++			JbFmt(&b, "%d", (int)c->args[i]);
++	}
++	JbStr(&b, "]");
++	if(c->pushes)
++	{
++		JbFmt(&b, ",\"ret\":%d", (int)c->ret);
++		if(c->pushes > 1)
++			JbFmt(&b, ",\"pushes\":%u", (unsigned)c->pushes);
++	}
++	if(c->panel)
++		JbFmt(&b, ",\"panel\":%u", (unsigned)c->panel);
++	JbStr(&b, ",\"ops\":[");
++	if(c->fold.buf.len)
++		JbPut(&b, c->fold.buf.p, c->fold.buf.len);
++	JbFmt(&b, "],\"poll\":{\"sys.yield\":%u,\"sys.get_ticks\":%u},\"bg\":{", (unsigned)c->pollYield, (unsigned)c->pollTicks);
++	for(i = 0; i < c->nbg; i++)
++	{
++		int fam = c->bgOp[i] >> 8, opc = c->bgOp[i] & 0xff;
++		const char* fn = Asm_FamilyName(fam);
++		const char* name = Asm_OpName(fam, opc, o->engine.profile->gen);
++		JbFmt(&b, "%s\"%s.", i ? "," : "", fn ? fn : "?");
++		if(name)
++			JbStr(&b, name);
++		else
++			JbFmt(&b, "0x%02x", opc);
++		JbFmt(&b, "\":%u", (unsigned)c->bgCount[i]);
++	}
++	if(c->bgOther)
++		JbFmt(&b, "%s\"other\":%u", c->nbg ? "," : "", (unsigned)c->bgOther);
++	JbStr(&b, "}");
++	if(!terminated)
++		JbStr(&b, ",\"unterminated\":true");
++	JbStr(&b, "}");
++	JlLine(jl, &b);
++	free(b.p);
++	free(c->fold.buf.p);
++	if(jl->current == c)
++		jl->current = NULL;
++	if(!terminated)
++		jl->unterminated++;
++	free(c);
++	if(!jl->current) // the latest command still open on some thread
++	{
++		int k;
++		for(k = 0; k < JL_THREADS; k++)
++			if(jl->th[k].nopen && (!jl->current || jl->th[k].open[jl->th[k].nopen - 1]->seq > jl->current->seq))
++				jl->current = jl->th[k].open[jl->th[k].nopen - 1];
++	}
++}
++
++// BGI_TRACE_JSONL_STOP: stop the machine once (the scheduler ends the pass and the run, as for "quit")
++static void JlStop(OpenBGI_t* o, JlTrace_t* jl, const char* reason)
++{
++	JlBuf_t b = {0, 0, 0};
++	if(jl->stopped)
++		return;
++	jl->stopped = 1;
++	JlStateSave(o, jl);
++	JbFmt(&b, "{\"ev\":\"stop\",\"reason\":\"%s\",\"seq\":%u,\"t\":%u,\"f\":%u}", reason, (unsigned)jl->seq, (unsigned)GetTicks(o),
++		(unsigned)JlFrames(o));
++	JlLine(jl, &b);
++	free(b.p);
++	fflush(jl->out);
++	o->vm.sched.running = 0;
++}
++
++static void JlDispatch(OpenBGI_t* o, JlTrace_t* jl, Thread_t* t, JlThread_t* th, uint32_t token)
++{
++	JlCmd_t* c;
++	int ok, k;
++	if(token < 0x40 || token == SCN_SRCINFO || token == SCN_LINE || token == SCN_LINEINFO)
++	{
++		jl->baseTokens++;
++		return;
++	}
++	if(th->nopen == JL_OPEN)
++		JlClose(o, jl, th, 0);
++	for(k = 0; k < 4; k++) // the helper vectors (filled by 0e9dec63fbc73d2b's main once it ran)
++		if(jl->cmds.helpers)
++			jl->helper[k] = JlRead32(o, t, jl->cmds.helpers + 4u * (k < 2 ? (uint32_t)k * 2 : (uint32_t)k + 2), &ok);
++	if(jl->cmds.helpers)
++		jl->helperPush = JlRead32(o, t, jl->cmds.helpers + 4u, &ok);
++	c = (JlCmd_t*)calloc(1, sizeof *c);
++	if(!c)
++		return;
++	c->seq = ++jl->seq;
++	c->token = token;
++	c->tid = Thread_GetId(t);
++	c->retIP = Thread_CurOpIP(t) + 1;
++	c->fp = Thread_GetFP(t);
++	c->t0 = GetTicks(o);
++	c->f0 = JlFrames(o);
++	c->cmd = Scn_FindCommand(&jl->cmds, token);
++	c->fold.on = jl->fold;
++	snprintf(c->from, sizeof c->from, "%s", JlModule(t, Thread_CurOpIP(t)));
++	{
++		int fi = th->dynValid && th->dynVal == token ? JlFindFile(jl, th->dynLoad, &c->foff) : -1;
++		c->file = fi >= 0;
++		if(fi >= 0)
++		{
++			snprintf(c->fileName, sizeof c->fileName, "%s", jl->files[fi].name);
++			c->fileBase = jl->files[fi].base;
++		}
++	}
++	th->open[th->nopen++] = c;
++	jl->current = c;
++	jl->commands++;
++	if(c->file && jl->stateIn[0] && !jl->stateLoaded && JlSameName(c->fileName, jl->stateAt))
++		JlStateLoad(o, jl); // before its handler runs
++	if(c->file && jl->stateDir[0])
++		JlStateEntry(o, jl, c->fileName);
++	if(jl->scene[0] && c->file)
++	{
++		int in = JlSameName(c->fileName, jl->scene);
++		if(in && !jl->sceneSeen)
++		{
++			jl->sceneSeen = 1;
++			jl->sceneF0 = c->f0;
++		}
++		if(!in && jl->sceneSeen && jl->stopLeave)
++			JlStop(o, jl, "leave");
++		if((in || (jl->stopAny && jl->sceneSeen)) && jl->stopToken >= 0 && token == (uint32_t)jl->stopToken)
++			JlStop(o, jl, "token");
++	}
++}
++
++// ---- the choices (BGI_TRACE_CHOOSE) -----------------------------------------------------------
++
++static int JlChooseValue(const char* s, char** end)
++{
++	while(*s == ' ')
++		s++;
++	if(strncmp(s, "first", 5) == 0)
++	{
++		*end = (char*)s + 5;
++		return JL_FIRST;
++	}
++	if(strncmp(s, "last", 4) == 0)
++	{
++		*end = (char*)s + 4;
++		return JL_LAST;
++	}
++	if(strncmp(s, "new", 3) == 0)
++	{
++		*end = (char*)s + 3;
++		return JL_NEW;
++	}
++	if(strncmp(s, "rnew", 4) == 0)
++	{
++		*end = (char*)s + 4;
++		return JL_RNEW;
++	}
++	if(isdigit((unsigned char)*s))
++		return (int)strtol(s, end, 10);
++	*end = NULL;
++	return JL_FIRST;
++}
++
++static void JlChooseParse(JlTrace_t* jl, const char* policy)
++{
++	char rule[256];
++	const char* p = policy;
++	jl->choose = 1;
++	jl->chooseDefault = JL_FIRST;
++	while(*p)
++	{
++		size_t n = strcspn(p, ";");
++		char *eq, *at, *end;
++		snprintf(rule, sizeof rule, "%.*s", (int)(n < sizeof rule ? n : sizeof rule - 1), p);
++		p += n + (p[n] == ';');
++		if(!rule[0])
++			continue;
++		if(strncmp(rule, "list:", 5) == 0)
++		{
++			char* s = rule + 5;
++			while(*s && jl->nlist < JL_LIST)
++			{
++				int v = JlChooseValue(s, &end);
++				if(!end)
++					break;
++				jl->list[jl->nlist++] = v;
++				s = end + (*end == ',');
++			}
++			if(*s)
++				fprintf(stderr, "BGI_TRACE_CHOOSE: list value not understood at \"%s\"\n", s);
++		}
++		else if((eq = strchr(rule, '=')) != NULL && (at = strchr(rule, '@')) != NULL && at < eq && jl->nrules < JL_RULES)
++		{
++			JlRule_t* r = &jl->rules[jl->nrules];
++			char* s = eq + 1;
++			snprintf(r->file, sizeof r->file, "%.*s", (int)(at - rule), rule);
++			r->off = (uint32_t)strtoul(at + 1, NULL, 0);
++			r->nv = 0;
++			while(*s && r->nv < JL_RULEV)
++			{
++				int v = JlChooseValue(s, &end);
++				if(!end)
++					break;
++				r->v[r->nv++] = v;
++				s = end + (*end == ',');
++			}
++			if(r->nv && !*s)
++				jl->nrules++;
++			else
++				fprintf(stderr, "BGI_TRACE_CHOOSE: rule not understood: \"%s\"\n", rule);
++		}
++		else
++		{
++			int v = JlChooseValue(rule, &end);
++			if(end)
++				jl->chooseDefault = v;
++			else
++				fprintf(stderr, "BGI_TRACE_CHOOSE: rule not understood: \"%s\"\n", rule);
++		}
++	}
++}
++
++// the open command of a scenario file whose thread started a panel last (a choice waiting), NULL none
++static JlCmd_t* JlChoiceCmd(JlTrace_t* jl)
++{
++	JlCmd_t* best = NULL;
++	int i, k;
++	for(i = 0; i < JL_THREADS; i++)
++		for(k = 0; k < jl->th[i].nopen; k++)
++		{
++			JlCmd_t* c = jl->th[i].open[k];
++			if(c->panel && c->file && (!best || c->seq > best->seq))
++				best = c;
++		}
++	return best;
++}
++
++static JlCmd_t* JlFindCmd(JlTrace_t* jl, uint32_t seq)
++{
++	int i, k;
++	for(i = 0; i < JL_THREADS; i++)
++		for(k = 0; k < jl->th[i].nopen; k++)
++			if(jl->th[i].open[k]->seq == seq)
++				return jl->th[i].open[k];
++	return NULL;
++}
++
++int OpenBGI_TraceChoice(OpenBGI_t* o, uint32_t* panel, uint32_t* seq)
++{
++	JlTrace_t* jl = o ? o->trace.jl : NULL;
++	JlCmd_t* c;
++	if(!jl || !jl->choose || jl->stopped)
++		return 0;
++	c = JlChoiceCmd(jl);
++	if(!c || (c->answered && GetTicks(o) - c->answeredT < JL_RETRY_MS))
++		return 0;
++	*panel = c->panel;
++	*seq = c->seq;
++	return 1;
++}
++
++int OpenBGI_TraceChoose(OpenBGI_t* o, uint32_t seq, int n, const int* buttons)
++{
++	JlTrace_t* jl = o ? o->trace.jl : NULL;
++	JlCmd_t* c = jl ? JlFindCmd(jl, seq) : NULL;
++	JlBuf_t b = {0, 0, 0};
++	const char* rule = "default";
++	int want, chosen = -1, i, avail = 0;
++	JlChoiceSite_t* site = NULL;
++	if(!c || n <= 0 || !buttons)
++		return -1;
++	if(c->answered)
++	{ // clicked, and still waiting: the same button again
++		chosen = c->chosen;
++		c->retries++;
++	}
++	else
++	{
++		const char* file = c->file ? c->fileName : "";
++		uint32_t off = c->file ? c->foff - c->fileBase : 0;
++		jl->choices++;
++		for(i = 0; i < jl->nsites && !site; i++)
++			if(jl->sites[i].off == off && JlSameName(jl->sites[i].file, file))
++				site = &jl->sites[i];
++		if(!site && jl->nsites < JL_SITES)
++		{
++			site = &jl->sites[jl->nsites++];
++			snprintf(site->file, sizeof site->file, "%s", file);
++			site->off = off;
++		}
++		if(site)
++			site->visits++;
++		want = jl->chooseDefault;
++		if(jl->choices <= (uint32_t)jl->nlist)
++		{
++			want = jl->list[jl->choices - 1];
++			rule = "list";
++		}
++		for(i = 0; i < jl->nrules; i++)
++			if(site && JlSameName(jl->rules[i].file, file) && jl->rules[i].off == off && site->visits <= (uint32_t)jl->rules[i].nv)
++			{
++				want = jl->rules[i].v[site->visits - 1];
++				rule = "site";
++			}
++		if(want >= 0)
++			for(i = 0; i < n; i++)
++				avail |= buttons[i] == want;
++		chosen = buttons[0];
++		if(want == JL_LAST)
++			chosen = buttons[n - 1];
++		else if(want >= 0 && avail)
++			chosen = want;
++		else if(want == JL_NEW)
++			for(i = n - 1; i >= 0; i--)
++				if(!site || buttons[i] >= 64 || buttons[i] < 0 || !(site->taken >> buttons[i] & 1u))
++					chosen = buttons[i];
++		if(want == JL_RNEW)
++		{
++			chosen = buttons[n - 1];
++			for(i = 0; i < n; i++)
++				if(!site || buttons[i] >= 64 || buttons[i] < 0 || !(site->taken >> buttons[i] & 1u))
++					chosen = buttons[i];
++		}
++		if(site && chosen >= 0 && chosen < 64)
++			site->taken |= (uint64_t)1 << chosen;
++		JbFmt(&b, "{\"ev\":\"choice\",\"seq\":%u", (unsigned)c->seq);
++		JlSite(jl, &b, c);
++		JbFmt(&b, ",\"token\":\"0x%03x\",\"panel\":%u,\"ordinal\":%u,\"visit\":%u,\"buttons\":[", (unsigned)c->token, (unsigned)c->panel,
++			(unsigned)jl->choices, (unsigned)(site ? site->visits : 0));
++		for(i = 0; i < n; i++)
++			JbFmt(&b, "%s%d", i ? "," : "", buttons[i]);
++		JbFmt(&b, "],\"rule\":\"%s\",\"want\":", rule);
++		if(want < 0)
++			JbStr(&b, want == JL_FIRST ? "\"first\"" : want == JL_LAST ? "\"last\"" : want == JL_NEW ? "\"new\"" : "\"rnew\"");
++		else
++			JbFmt(&b, "%d", want);
++		JbFmt(&b, ",\"chosen\":%d%s,\"t\":%u,\"f\":%u}", chosen, want >= 0 && !avail ? ",\"unavailable\":true" : "", (unsigned)GetTicks(o),
++			(unsigned)JlFrames(o));
++		JlLine(jl, &b);
++		free(b.p);
++	}
++	if(c->retries)
++	{
++		JbFmt(&b, "{\"ev\":\"choice\",\"seq\":%u,\"chosen\":%d,\"retry\":%d,\"t\":%u,\"f\":%u}", (unsigned)c->seq, chosen, c->retries,
++			(unsigned)GetTicks(o), (unsigned)JlFrames(o));
++		JlLine(jl, &b);
++		free(b.p);
++	}
++	c->answered = 1;
++	c->chosen = chosen;
++	c->answeredT = GetTicks(o);
++	fflush(jl->out);
++	return chosen;
++}
++
++// ---- the primitives ---------------------------------------------------------------------------
++
++static int JlFamily(uint8_t b)
++{
++	return b == 0x80 || b == 0x81 || b == 0x90 || b == 0x91 || b == 0x92 || b == 0xa0 || b == 0xb0 || b == 0xc0 || b == 0xd0 ||
++		b == 0xe0;
++}
++
++static JlEntry_t* JlNewEntry(JlTrace_t* jl, uint32_t now, uint32_t frames)
++{
++	JlEntry_t* e = (JlEntry_t*)calloc(1, sizeof *e);
++	if(!e)
++		return NULL;
++	e->head = JlDup(&jl->opHead);
++	e->args = JlDup(&jl->opArgs);
++	e->tail = JlDup(&jl->opTail);
++	e->argc = jl->opArgc;
++	e->hasStr = jl->opHasStr;
++	if(e->argc > 0)
++		memcpy(e->argv, jl->opArgv, sizeof(int32_t) * (size_t)e->argc);
++	e->t = now;
++	e->f = frames;
++	return e;
++}
++
++// complete the primitive in execution (its result when it left one and does not wait for it)
++static void JlOpDone(OpenBGI_t* o, JlTrace_t* jl, int ran)
++{
++	Thread_t* t = jl->opThread;
++	JlThread_t* th = jl->opTh;
++	JlCmd_t* c;
++	uint32_t now = GetTicks(o), frames = JlFrames(o);
++	jl->opPending = 0;
++	jl->opTail.len = 0;
++	JbStr(&jl->opTail, "");
++	if(ran && jl->opPushes > 0)
++	{
++		if(Thread_GetFlags(t) & THR_FLAG_WAITING)
++			JbStr(&jl->opTail, ",\"wait\":1");
++		else
++			JbFmt(&jl->opTail, ",\"r\":%d", (int)t->stack[(t->sp + t->stackEntries - 1) % t->stackEntries]);
++	}
++	else if(!ran)
++		JbStr(&jl->opTail, ",\"error\":1");
++	if(ran && jl->opLoadFile && jl->opPushes > 0 && !(Thread_GetFlags(t) & THR_FLAG_WAITING))
++	{ // "80 30" load_file: remember where the file went (a scenario file gives the token stream's offset)
++		uint32_t size = t->stack[(t->sp + t->stackEntries - 1) % t->stackEntries], avail = 0;
++		const uint8_t* p = (const uint8_t*)PeekPtr(o, jl->loadDest, t, &avail);
++		JlFile_t* f;
++		JlBuf_t b = {0, 0, 0};
++		int i, slot;
++		for(i = 0; i < jl->nfiles;) // a file loaded over others replaces every one it overlaps
++			if(jl->loadDest < jl->files[i].dest + jl->files[i].size && jl->files[i].dest < jl->loadDest + size)
++				jl->files[i] = jl->files[--jl->nfiles];
++			else
++				i++;
++		if(jl->nfiles < JL_FILES)
++			slot = jl->nfiles++;
++		else
++		{ // (all slots in use: the oldest-placed one goes)
++			slot = jl->fileNext;
++			jl->fileNext = (jl->fileNext + 1) % JL_FILES;
++		}
++		f = &jl->files[slot];
++		memset(f, 0, sizeof *f);
++		f->dest = jl->loadDest;
++		f->size = size;
++		snprintf(f->name, sizeof f->name, "%s", jl->loadName);
++		if(p && avail >= 0x20 && size >= 0x20 && memcmp(p, SCN_MAGIC, 28) == 0)
++		{
++			uint32_t hdr;
++			memcpy(&hdr, p + 0x1c, 4);
++			if(0x1c + hdr < size)
++				f->base = 0x1c + hdr; // the token stream (scenario.md)
++		}
++		JbFmt(&b, "{\"ev\":\"load\",\"t\":%u,\"f\":%u,\"tid\":%u,\"arc\":", (unsigned)now, (unsigned)frames, (unsigned)Thread_GetId(t));
++		JbSjis(&b, jl->loadArc);
++		JbStr(&b, ",\"name\":");
++		JbSjis(&b, jl->loadName);
++		JbFmt(&b, ",\"dest\":\"0x%x\",\"size\":%u,\"base\":", (unsigned)f->dest, (unsigned)size);
++		if(f->base)
++			JbFmt(&b, "\"0x%x\"}", (unsigned)f->base);
++		else
++			JbStr(&b, "null}");
++		JlLine(jl, &b);
++		free(b.p);
++	}
++	c = th && th->nopen ? th->open[th->nopen - 1] : NULL;
++	if(c && ran && jl->opPanelStart && jl->opArgc > 0 && (uint32_t)jl->opArgv[0] != c->panel)
++	{ // its thread started a sprite panel: a choice waits on it (a new panel is a new choice)
++		c->panel = (uint32_t)jl->opArgv[0];
++		c->answered = 0;
++		c->retries = 0;
++	}
++	if(c && (jl->opKey == 0x805fu || jl->opKey == 0x8004u))
++	{ // the spin of a waiting handler: counted
++		if(jl->opKey == 0x805fu)
++			c->pollYield++;
++		else
++			c->pollTicks++;
++	}
++	else if(c)
++	{ // nested under the thread's own command
++		JlEntry_t* e = JlNewEntry(jl, now, frames);
++		if(e)
++			JlFoldAdd(&c->fold, e);
++	}
++	else if(th && (jl->current ? jl->bg : jl->idle) && jl->opKey != 0x805fu && jl->opKey != 0x8004u)
++	{ // a line of its own, folded per thread (yield and get_ticks only counted, as for a command's own thread)
++		uint32_t during = jl->current ? jl->current->seq : 0;
++		JlEntry_t* e;
++		if(during != th->bg.during && !JlFoldEmpty(&th->bg))
++			JlFoldFlush(&th->bg); // the lines of the command before go out
++		if(during != th->bg.during || !th->bg.prefix[0])
++		{
++			th->bg.during = during;
++			if(during)
++				snprintf(th->bg.prefix, sizeof th->bg.prefix, "\"tid\":%u,\"during\":%u,", (unsigned)Thread_GetId(t), (unsigned)during);
++			else
++				snprintf(th->bg.prefix, sizeof th->bg.prefix, "\"tid\":%u,\"during\":null,", (unsigned)Thread_GetId(t));
++		}
++		e = JlNewEntry(jl, now, frames);
++		if(e)
++			JlFoldAdd(&th->bg, e);
++	}
++	if(!c && jl->current)
++	{ // counted under the command it happened during
++		JlCmd_t* cur = jl->current;
++		uint16_t key = (uint16_t)(jl->opKey);
++		int i;
++		for(i = 0; i < cur->nbg && cur->bgOp[i] != key; i++)
++			;
++		if(i < cur->nbg)
++			cur->bgCount[i]++;
++		else if(cur->nbg < JL_BG)
++		{
++			cur->bgOp[cur->nbg] = key;
++			cur->bgCount[cur->nbg++] = 1;
++		}
++		else
++			cur->bgOther++;
++	}
++}
++
++static void JlOpBegin(OpenBGI_t* o, JlTrace_t* jl, Thread_t* t, JlThread_t* th, const uint8_t* code)
++{
++	EngineGen_t gen = o->engine.profile->gen;
++	int fam = code[0], opc = code[1], pops = 0, pushes = 0, i;
++	uint32_t n = t->stackEntries;
++	const char* fn = Asm_FamilyName(fam);
++	const char* name = Asm_OpName(fam, opc, gen);
++	char s[JL_STR + 1];
++	if(!Asm_StackEffect(fam, opc, gen, &pops, &pushes))
++		pops = pushes = 0;
++	jl->opHead.len = 0;
++	jl->opArgs.len = 0;
++	JbStr(&jl->opArgs, "");
++	JbFmt(&jl->opHead, "\"pc\":");
++	JbJson(&jl->opHead, JlModule(t, Thread_CurOpIP(t)));
++	JbFmt(&jl->opHead, ",\"op\":\"%02x:%02x\",\"n\":\"%s.", fam, opc, fn ? fn : "?");
++	if(name)
++		JbStr(&jl->opHead, name);
++	else
++		JbFmt(&jl->opHead, "0x%02x", opc);
++	JbStr(&jl->opHead, "\"");
++	if(pops < 0)
++		pops = 0; // a variable count ("80 6F" sprintf): the arguments are not listed
++	jl->opArgc = pops <= JL_OPARGS ? pops : -1;
++	jl->opHasStr = 0;
++	for(i = 0; i < pops; i++)
++	{
++		uint32_t v = t->stack[(t->sp + n - (uint32_t)pops + (uint32_t)i) % n];
++		if(i)
++			JbStr(&jl->opArgs, ",");
++		if(i < JL_OPARGS)
++			jl->opArgv[i] = (int32_t)v;
++		if(JlString(o, t, v, s))
++		{
++			JbFmt(&jl->opArgs, "{\"v\":%d,\"s\":", (int)v);
++			JbSjis(&jl->opArgs, s);
++			JbStr(&jl->opArgs, "}");
++			jl->opHasStr = 1;
++		}
++		else
++			JbFmt(&jl->opArgs, "%d", (int)v);
++	}
++	jl->opPending = 1;
++	jl->opPushes = pushes;
++	jl->opKey = (unsigned)fam << 8 | (unsigned)opc;
++	jl->opThread = t;
++	jl->opTh = th;
++	jl->opPanelStart = name && strcmp(name, "spr_panel_start") == 0;
++	jl->opLoadFile = fam == 0x80 && name && strcmp(name, "load_file") == 0 && pops == 3;
++	if(jl->opLoadFile)
++	{
++		uint32_t name_ = t->stack[(t->sp + n - 1) % n], arc = t->stack[(t->sp + n - 2) % n];
++		jl->loadDest = t->stack[(t->sp + n - 3) % n];
++		if(!JlString(o, t, name_, s))
++			strcpy(s, "?");
++		snprintf(jl->loadName, sizeof jl->loadName, "%s", s);
++		if(!JlString(o, t, arc, s))
++			strcpy(s, "?");
++		snprintf(jl->loadArc, sizeof jl->loadArc, "%s", s);
++	}
++}
++
++// ---- the interface used by trace.c ------------------------------------------------------------
++
++void Vm_TraceJlInit(OpenBGI_t* o)
++{
++	const char* path = getenv("BGI_TRACE_JSONL");
++	const char* sysPath = getenv("BGI_TRACE_SYSPRG");
++	const char *v, *stop;
++	JlTrace_t* jl;
++	JlBuf_t b = {0, 0, 0};
++	if(o->trace.jl || !path || !*path)
++		return;
++	if(!sysPath || !*sysPath)
++	{
++		fprintf(stderr, "BGI_TRACE_JSONL: BGI_TRACE_SYSPRG (the game's d2b5a43f860bfaff) is needed; no trace\n");
++		return;
++	}
++	jl = (JlTrace_t*)calloc(1, sizeof *jl);
++	if(!jl)
++		return;
++	if(!Scn_ScanCommands(o, sysPath, &jl->cmds) || !jl->cmds.dispatch)
++	{
++		fprintf(stderr, "BGI_TRACE_JSONL: no dispatch table in %s; no trace\n", sysPath);
++		free(jl);
++		return;
++	}
++	jl->out = fopen(path, "wb");
++	if(!jl->out)
++	{
++		fprintf(stderr, "BGI_TRACE_JSONL: cannot write %s\n", path);
++		Scn_FreeCommands(&jl->cmds);
++		free(jl);
++		return;
++	}
++	v = getenv("BGI_TRACE_JSONL_BG");
++	jl->bg = v && strcmp(v, "1") == 0;
++	v = getenv("BGI_TRACE_JSONL_IDLE");
++	jl->idle = v && strcmp(v, "1") == 0;
++	v = getenv("BGI_TRACE_JSONL_FOLD");
++	jl->fold = !(v && strcmp(v, "0") == 0);
++	v = getenv("BGI_TRACE_JSONL_STALL");
++	jl->stall = v ? (uint32_t)strtoul(v, NULL, 10) : 0;
++	v = getenv("BGI_TRACE_JSONL_SCENE");
++	snprintf(jl->scene, sizeof jl->scene, "%s", v ? v : "");
++	jl->stopToken = -1;
++	stop = getenv("BGI_TRACE_JSONL_STOP");
++	if(stop && strcmp(stop, "leave") == 0)
++		jl->stopLeave = 1;
++	else if(stop && strncmp(stop, "frames:", 7) == 0)
++		jl->stopFrames = (uint32_t)strtoul(stop + 7, NULL, 10);
++	else if(stop && strncmp(stop, "any:", 4) == 0)
++	{
++		jl->stopAny = 1;
++		jl->stopToken = (long)strtoul(stop + 4, NULL, 0);
++	}
++	else if(stop && *stop)
++		jl->stopToken = (long)strtoul(stop, NULL, 0);
++	v = getenv("BGI_TRACE_CHOOSE");
++	if(v && *v)
++		JlChooseParse(jl, v);
++	v = getenv("BGI_TRACE_STATE_REGIONS");
++	while(v && *v && jl->nregions < JL_REGIONS)
++	{
++		char* end;
++		uint32_t off = (uint32_t)strtoul(v, &end, 0), len;
++		if(*end != ':')
++			break;
++		len = (uint32_t)strtoul(end + 1, &end, 0);
++		if(len)
++		{
++			jl->regionOff[jl->nregions] = off;
++			jl->regionLen[jl->nregions++] = len;
++		}
++		v = *end == ',' ? end + 1 : end;
++	}
++	v = getenv("BGI_TRACE_STATE_IN");
++	snprintf(jl->stateIn, sizeof jl->stateIn, "%s", v ? v : "");
++	v = getenv("BGI_TRACE_STATE_OUT");
++	snprintf(jl->stateOut, sizeof jl->stateOut, "%s", v ? v : "");
++	v = getenv("BGI_TRACE_STATE_DIR");
++	snprintf(jl->stateDir, sizeof jl->stateDir, "%s", v ? v : "");
++	v = getenv("BGI_TRACE_STATE_AT");
++	snprintf(jl->stateAt, sizeof jl->stateAt, "%s", v && *v ? v : "main");
++	JbFmt(&b, "{\"ev\":\"start\",\"version\":2,\"engine\":\"%s\",\"dispatch\":\"0x%x\",\"helpers\":\"0x%x\"", o->engine.profile->name,
++		(unsigned)jl->cmds.dispatch, (unsigned)jl->cmds.helpers);
++	JbFmt(&b, ",\"commands\":%d,\"bg\":%d,\"idle\":%d,\"fold\":%d,\"scene\":", jl->cmds.count, jl->bg, jl->idle, jl->fold);
++	JbJson(&b, jl->scene);
++	JbFmt(&b, ",\"stop\":");
++	JbJson(&b, stop ? stop : "");
++	JbStr(&b, ",\"choose\":");
++	v = getenv("BGI_TRACE_CHOOSE");
++	JbJson(&b, v ? v : "");
++	JbStr(&b, "}");
++	JlLine(jl, &b);
++	free(b.p);
++	o->trace.jl = jl;
++}
++
++void Vm_TraceJlBefore(OpenBGI_t* o, Thread_t* t, uint8_t op)
++{
++	JlTrace_t* jl = o->trace.jl;
++	JlThread_t* th;
++	uint32_t ip = Thread_CurOpIP(t), fp = Thread_GetFP(t), n = t->stackEntries, s0 = t->stack[(t->sp + n - 1) % n];
++	const uint8_t* code = t->code + ip;
++	if(jl->opPending) // the last one did not come back (a script error)
++		JlOpDone(o, jl, 0);
++	if(jl->stopFrames && jl->sceneSeen && JlFrames(o) - jl->sceneF0 >= jl->stopFrames)
++		JlStop(o, jl, "frames");
++	if(jl->stall && jl->sceneSeen && jl->current && GetTicks(o) - jl->current->t0 >= jl->stall)
++		JlStop(o, jl, "stall");
++	th = JlThreadOf(jl, Thread_GetId(t));
++	if(!th)
++		return;
++	if(th->nopen)
++	{
++		JlCmd_t* c = th->open[th->nopen - 1];
++		if(c->helper && ip == c->helperRetIP && fp == c->helperFP)
++		{ // a helper of the handler returned: what it popped is on top
++			int k = c->helper - 1;
++			c->helper = 0;
++			if(c->argc < JL_ARGS)
++			{
++				char s[JL_STR + 1];
++				c->args[c->argc] = s0;
++				c->argStr[c->argc] = NULL;
++				if((k == 1 || k == 3) && JlString(o, t, s0, s))
++				{
++					c->argStr[c->argc] = (char*)malloc(strlen(s) + 1);
++					if(c->argStr[c->argc])
++						strcpy(c->argStr[c->argc], s);
++				}
++			}
++			c->argc++;
++		}
++		while(th->nopen && ip == th->open[th->nopen - 1]->retIP && fp == th->open[th->nopen - 1]->fp)
++			JlClose(o, jl, th, 1);
++	}
++	if(op == 0x08 && code[1] == 2) // a dword load
++	{
++		uint32_t off = s0 & VM_OFFSET_MASK(o), tag = s0 >> VM_TAG_SHIFT(o);
++		int ok;
++		if(tag == 0 && off >= jl->cmds.dispatch && off - jl->cmds.dispatch < 0x10000u * 4u && !((off - jl->cmds.dispatch) & 3u))
++		{
++			th->pendTarget = JlRead32(o, t, s0, &ok);
++			th->pendToken = (off - jl->cmds.dispatch) / 4u;
++			th->pend = ok;
++		}
++		else if(tag >= o->engine.profile->dynFirst)
++		{
++			th->dynLoad = s0;
++			th->dynVal = JlRead32(o, t, s0, &ok);
++			th->dynValid = ok;
++		}
++	}
++	else if(op == 0x16) // a call
++	{
++		if(th->pend && s0 == th->pendTarget && Scn_FindCommand(&jl->cmds, th->pendToken))
++			JlDispatch(o, jl, t, th, th->pendToken);
++		else if(th->nopen && !th->open[th->nopen - 1]->helper)
++		{
++			JlCmd_t* c = th->open[th->nopen - 1];
++			int k;
++			if(jl->helperPush && s0 == jl->helperPush && n >= 2)
++			{ // the push helper: its argument, under the address called, is the command's result
++				c->ret = t->stack[(t->sp + n - 2) % n];
++				c->pushes++;
++			}
++			for(k = 0; k < 4; k++)
++				if(jl->helper[k] && s0 == jl->helper[k])
++				{
++					c->helper = k + 1;
++					c->helperRetIP = ip + 1;
++					c->helperFP = fp;
++					break;
++				}
++		}
++		th->pend = 0;
++	}
++	else if(JlFamily(op))
++		JlOpBegin(o, jl, t, th, code);
++}
++
++void Vm_TraceJlAfter(OpenBGI_t* o, Thread_t* t)
++{
++	JlTrace_t* jl = o->trace.jl;
++	if(jl->opPending && jl->opThread == t)
++		JlOpDone(o, jl, 1);
++}
++
++void Vm_TraceJlShutdown(OpenBGI_t* o)
++{
++	JlTrace_t* jl = o->trace.jl;
++	JlBuf_t b = {0, 0, 0};
++	int i;
++	if(!jl)
++		return;
++	if(jl->opPending)
++		JlOpDone(o, jl, 0);
++	JlStateSave(o, jl);
++	for(i = 0; i < JL_THREADS; i++)
++		while(jl->th[i].nopen)
++			JlClose(o, jl, &jl->th[i], 0);
++	for(i = 0; i < JL_THREADS; i++)
++	{
++		JlFoldFlush(&jl->th[i].bg);
++		free(jl->th[i].bg.buf.p);
++	}
++	JbFmt(&b, "{\"ev\":\"end\",\"commands\":%u,\"base_tokens\":%u,\"unterminated\":%u,\"choices\":%u,\"t\":%u,\"f\":%u}", (unsigned)jl->commands,
++		(unsigned)jl->baseTokens, (unsigned)jl->unterminated, (unsigned)jl->choices, (unsigned)GetTicks(o), (unsigned)JlFrames(o));
++	JlLine(jl, &b);
++	free(b.p);
++	fclose(jl->out);
++	free(jl->opHead.p);
++	free(jl->opArgs.p);
++	free(jl->opTail.p);
++	Scn_FreeCommands(&jl->cmds);
++	free(jl);
++	o->trace.jl = NULL;
++}

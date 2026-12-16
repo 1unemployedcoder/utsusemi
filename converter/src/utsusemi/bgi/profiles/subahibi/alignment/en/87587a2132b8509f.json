@@ -1,0 +1,20 @@
+{
+ "format": "utsusemi-alignment/3",
+ "file": "87587a2132b8509f",
+ "jp_sha256": "edbbc141a094493acca64c1fdc4febf26b44560bda15d672b1d2aefdb380c99d",
+ "en_sha256": "925935d569a5168d6f1e366eda309e2a3cbaaf5be94d9e8178e2e0f9a09e93e8",
+ "columns": ["kind", "jp", "en", "opt", "class", "conf", "basis", "voice", "jp_hash", "en_hash", "en_cursor"],
+ "rows": [
+  ["scene_name",[84],[84],null,"1:1",1.0,"anchor",null,["d6280f5157ed4323"],["d6280f5157ed4323"],null],
+  ["msg",[204],[204],null,"1:1",0.9,"anchor",null,["d10ecd01216b57c0"],["b94909177263b714"],null],
+  ["msg",[260],[260],null,"1:1",0.947,"anchor",null,["254f102601e1ec5e"],["22593c6374457514"],null],
+  ["msg",[316],[316],null,"1:1",0.9,"anchor",null,["b6d82d228e207a50"],["9b2aedc2f3a9b5d2"],null],
+  ["msg",[884],[884],null,"1:1",1.0,"voice","f18e6c8b55896bc7",["f635e8d64959d455"],["9a439195a3276484"],null],
+  ["msg",[1012],[1012],null,"1:1",1.0,"voice","6981d6ecb2f57f96",["9f0812cae01bba36"],["ee06bf3790904260"],null],
+  ["msg",[1068],[1068],null,"1:1",0.9,"anchor",null,["0e9c3ab9c985d29a"],["a5cc486265986d42"],null],
+  ["msg",[1124],[1124],null,"1:1",0.9,"anchor",null,["73e99e532010e6df"],["1986a1484034748b"],null],
+  ["msg",[1204],[1204],null,"1:1",1.0,"voice","6981d5ecb2f57de3",["86865a25dfdf56b6"],["7e9e796cb2c719ad"],null],
+  ["msg",[1332],[1332],null,"1:1",1.0,"voice","f18e698b558966ae",["e5650d07f318ef56"],["0b9acd3015cd7e51"],null],
+  ["msg",[1412],[1412],null,"1:1",1.0,"voice","6981d4ecb2f57c30",["955fed787b12a97c"],["951f0eadc36a09c2"],null]
+ ]
+}

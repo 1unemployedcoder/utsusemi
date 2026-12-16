@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# lint-path: spec/fixture.toml
+# lint-what: a fact hidden in a spec string (ruling C5): the fade length of a lowering rule
+[meta]
+format = "utsusemi-fixture/1"
+
+[[command]]
+token = "0x1aa"
+how = "fade 500 ms, no wait"

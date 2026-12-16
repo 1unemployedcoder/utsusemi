@@ -1,0 +1,1 @@
+a thread calls an external that no build measured and no library defines as an import stub

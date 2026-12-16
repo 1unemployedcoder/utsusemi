@@ -1,0 +1,15 @@
+[meta]
+format = "utsusemi-bytecode/1"
+
+[[op]]
+name = "WAIT"
+
+[[op]]
+name = "TEXT"
+
+[[op]]
+name = "DEBUG"
+use_min = 0
+
+[[op]]
+name = "ORPHAN"

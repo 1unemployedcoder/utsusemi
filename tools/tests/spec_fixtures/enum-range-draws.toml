@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation: an op's `draws` outside its values (ruling W3-R43 M3: when an op draws is spec data)
+spec = "spec/bytecode.toml"
+check = "enum-range"
+[[replace]]
+old = '''
+name = "JUMP"
+code = 0x01
+waits = "none"
+draws = "never"'''
+new = '''
+name = "JUMP"
+code = 0x01
+waits = "none"
+draws = "sometimes"'''

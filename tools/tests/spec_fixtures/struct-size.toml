@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation: a struct whose fields do not sum to its size
+spec = "spec/formats.toml"
+check = "struct-size"
+[[replace]]
+old = '''
+[key.site]                           # an op's stable identity (ADR-0017)
+size = 24'''
+new = '''
+[key.site]                           # an op's stable identity (ADR-0017)
+size = 32'''

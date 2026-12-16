@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+
+Utsusemi
+Copyright (c) 2026 The Utsusemi Authors (AUTHORS). MIT licence (LICENSE).
+
+This repository's own files are MIT, except tools/patches/openbgi/, which is GPL-2.0-only
+(LICENSES/GPL-2.0-only.txt): patches to OpenBGI, the reference player the converter is compared
+against. They are a development tool and are never linked into or shipped with the runtime or the
+converter. Every file names its licence in an SPDX header or in REUSE.toml.
+
+Third-party parts that a build or a release carries but that are not files of this repository:
+
+- PSPSDK (libcglue and the firmware import stubs) and newlib (libc, libm), linked into the EBOOT.
+  Their notices: third-party-licenses/pspsdk/LICENSE, third-party-licenses/newlib/COPYING.NEWLIB.
+  A release ships third-party-licenses/ next to the EBOOT.
+- Noto Sans and Noto Sans JP (SIL Open Font License 1.1), the faces the converter renders text
+  with into the packs. tools/setup.sh --install fetches them from the URLs pinned in
+  tools/versions.toml. Their licences: third-party-licenses/noto-sans/LICENSE,
+  third-party-licenses/noto-sans-jp/LICENSE.
+- ffmpeg, LAME and x264, run by the converter as separate programs (Homebrew, the versions pinned
+  in tools/versions.toml). They are not linked into the converter and not part of this repository.
+  Each is under its own licence (ffmpeg LGPL-2.1-or-later or GPL depending on its build, LAME
+  LGPL-2.0-or-later, x264 GPL-2.0-or-later). A bundle that ships their binaries must ship their
+  licences and offer their corresponding source.
+- PPSSPP (GPL-2.0-or-later) and OpenBGI (GPL-2.0), built from source into .tools/ for development
+  and testing only (tools/build-ppsspp-headless.sh, tools/build-openbgi.sh). Neither is part of
+  this repository or of a release. No code of either is in this repository (the clean-room rule,
+  AGENTS.md).
+- Python packages the converter's lock pins (converter/uv.lock), installed by uv, each under its own
+  licence.
+
+Subarashiki Hibi and its contents belong to their rights holders. No part of the game is in this
+repository. The converter reads the user's own copies on the user's machine.

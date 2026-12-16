@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation (fix round F1): a narrow blur width's measured cost edited by hand away from its result key
+spec = "spec/cost-model.toml"
+check = "derived"
+[[replace]]
+old = 'cost_t0_us = [4670, '
+new = 'cost_t0_us = [4671, '

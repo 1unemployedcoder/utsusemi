@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# T-SPEC seeded violation: an op name that is not UPPER_SNAKE
+spec = "spec/bytecode.toml"
+check = "name"
+[[replace]]
+old = 'name = "JUMP"'
+new = 'name = "Jump"'

@@ -1,0 +1,92 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "frame-review.json",
+ "title": "utsusemi frame-review --json",
+ "description": "The framing review page served on 127.0.0.1 until stopped (Ctrl-C); the owner's cameras and movie aspects written into the profile's framing.json. The document comes when the server stops.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "command",
+  "ok",
+  "exit"
+ ],
+ "allOf": [
+  {
+   "$ref": "common.json#/$defs/outcome"
+  }
+ ],
+ "properties": {
+  "command": {
+   "const": "frame-review"
+  },
+  "ok": {
+   "type": "boolean",
+   "description": "true exactly when exit is 0"
+  },
+  "exit": {
+   "$ref": "common.json#/$defs/exit"
+  },
+  "error": {
+   "$ref": "common.json#/$defs/error"
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "approved",
+    "groups",
+    "groups_approved",
+    "movies",
+    "movies_decided",
+    "needs_decision",
+    "profile",
+    "shots",
+    "url",
+    "written"
+   ],
+   "properties": {
+    "url": {
+     "type": "string",
+     "description": "where the page was served (127.0.0.1 only)"
+    },
+    "shots": {
+     "$ref": "common.json#/$defs/count",
+     "description": "shots the build places a camera for (a transition batch's, or a session start's)"
+    },
+    "groups": {
+     "$ref": "common.json#/$defs/count",
+     "description": "their review groups: shots that show the same composition share one decision"
+    },
+    "needs_decision": {
+     "$ref": "common.json#/$defs/count",
+     "description": "the groups listed first: faces that do not fit, text, no face found"
+    },
+    "approved": {
+     "$ref": "common.json#/$defs/count",
+     "description": "shots with the owner's camera in framing.json when the server stopped"
+    },
+    "groups_approved": {
+     "$ref": "common.json#/$defs/count",
+     "description": "groups all of whose shots have the owner's camera then"
+    },
+    "written": {
+     "$ref": "common.json#/$defs/count",
+     "description": "decisions written while it served"
+    },
+    "movies": {
+     "$ref": "common.json#/$defs/count",
+     "description": "the JP copy's movies the page lists (ADR-0035, ruling LR-144)"
+    },
+    "movies_decided": {
+     "$ref": "common.json#/$defs/count",
+     "description": "movies with the owner's aspect in framing.json when the server stopped (the others: the middle band's crop)"
+    },
+    "profile": {
+     "type": "string",
+     "description": "the profile folder framing.json is in"
+    }
+   },
+   "description": "the review's outcome"
+  }
+ }
+}
