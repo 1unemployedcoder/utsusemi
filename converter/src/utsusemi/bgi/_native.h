@@ -20,7 +20,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#if defined(_MSC_VER)
+/* MSVC (the Windows build): a DLL exports only what it declares so (the module's PyInit), the rest is internal */
+#define NATIVE_INTERNAL
+#else
 #define NATIVE_INTERNAL __attribute__((visibility("hidden")))
+#endif
 
 /* an error message buffer shared by the decoders of one call */
 typedef struct {

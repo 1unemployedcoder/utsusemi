@@ -5,13 +5,16 @@
 first, the owner's nick and GitHub noreply address as the author, PLAN.md not shipped).
 
     publish.py export --out DIR [--from worktree|REV] [--author "NAME <EMAIL>"] [--committer "NAME <EMAIL>"]
-                      [--terms FILE] [--dry-run] [--json]
+                      [--update --message TEXT] [--terms FILE] [--dry-run] [--json]
     publish.py audit --tree DIR [--terms FILE] [--json]
 
 export writes a NEW git repository in DIR (outside this repository; DIR empty, absent, or an earlier export) holding
 this repository's files - by default the working tree's tracked and untracked-but-not-ignored files, the gate's view;
 `--from REV` a commit's tree - minus what tools/release.toml excludes, audits it, and only then makes its one commit.
-The commit's author and committer come from the flags; their defaults are placeholders, which only --dry-run accepts.
+With --update, DIR is an earlier export that was published: its history is kept, its tree replaced by this one, and
+the audited tree becomes one new commit on top (--message says what changed); the published history is never
+rewritten. The commit's author and committer come from the flags; their defaults are placeholders, which only
+--dry-run accepts.
 
 The audit (also `audit --tree DIR` on an export):
 - G-DATA-2 keyed and by its forms, and the provenance rules (G-SPDX-1, G-GEN-1, L-CR-2, C-CMT-1, L-CR-5): the
@@ -178,19 +181,30 @@ def select(files: Iterable[str], excludes: list[Exclude]) -> tuple[list[str], di
     return kept, out
 
 
-def prepare(out: Path, root: Path) -> None:
-    """DIR outside this repository; absent, empty, or an earlier export (replaced)."""
+def prepare(out: Path, root: Path, update: bool) -> str | None:
+    """DIR outside this repository; absent, empty, or an earlier export: replaced, or with --update its files removed
+    and its history kept. The head commit an update goes on top of (None: a new repository)."""
     out = out.resolve()
     if out == root or root in out.parents or out in root.parents:
         raise UsageError(f"{out}: inside (or around) this repository; the export goes outside it")
+    ours = (out / ".git" / MARKER).is_file()
+    if update:
+        if not ours:
+            raise UsageError(f"{out}: --update needs an earlier export (its .git/{MARKER})")
+        head = _git(out, "rev-parse", "HEAD").decode().strip()
+        for child in sorted(out.iterdir()):
+            if child.name != ".git":
+                shutil.rmtree(child) if child.is_dir() else child.unlink()
+        return head
     if out.exists():
         if not out.is_dir():
             raise UsageError(f"{out}: not a folder")
         if any(out.iterdir()):
-            if not (out / ".git" / MARKER).is_file():
+            if not ours:
                 raise UsageError(f"{out}: a folder with files that no export made; give an empty or new one")
             shutil.rmtree(out)
     out.mkdir(parents=True, exist_ok=True)
+    return None
 
 
 def write_tree(out: Path, src: Source, kept: list[str]) -> None:
@@ -200,8 +214,10 @@ def write_tree(out: Path, src: Source, kept: list[str]) -> None:
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_bytes(data)
         f.chmod(0o755 if exe else 0o644)
-    _git(out, "init", "-q", "-b", "main")
-    (out / ".git" / MARKER).write_text("made by tools/publish.py export\n", encoding="ascii")
+    if not (out / ".git").is_dir():
+        _git(out, "init", "-q", "-b", "main")
+        (out / ".git" / MARKER).write_text("made by tools/publish.py export\n", encoding="ascii")
+    _git(out, "read-tree", "--empty")  # the index is exactly the release's files
     _git(out, "add", "-f", "--pathspec-from-file=-", "--pathspec-file-nul", data="\0".join(kept).encode())
 
 
@@ -517,8 +533,9 @@ def audit(tree: Path, terms: Terms, excludes: list[Exclude], author: str, commit
 # ---- the commit and the command line ----------------------------------------------------------------------------
 
 
-def commit(tree: Path, author: str, committer: str) -> str:
-    """The one commit of the audited index; its tree must be the audited one."""
+def commit(tree: Path, author: str, committer: str, message: str = MESSAGE, parent: str | None = None) -> str:
+    """The commit of the audited index - the one commit, or with `parent` one commit on top of it; its tree must be
+    the audited one."""
     want = _git(tree, "write-tree").decode().strip()
     a, c = IDENTITY.match(author), IDENTITY.match(committer)
     assert a is not None and c is not None
@@ -529,13 +546,11 @@ def commit(tree: Path, author: str, committer: str) -> str:
         "GIT_COMMITTER_NAME": c.group(1),
         "GIT_COMMITTER_EMAIL": c.group(2),
     }
-    subprocess.run(["git", "commit", "-q", "-F", "-"], cwd=tree, env=env, input=MESSAGE.encode(), check=True)
+    subprocess.run(["git", "commit", "-q", "-F", "-"], cwd=tree, env=env, input=message.encode(), check=True)
     sha = _git(tree, "rev-parse", "HEAD").decode().strip()
-    if (
-        _git(tree, "rev-parse", "HEAD^{tree}").decode().strip() != want
-        or _git(tree, "rev-list", "--count", "HEAD").strip() != b"1"
-    ):
-        raise RuntimeError("the commit is not the audited tree as the one commit")
+    parents = _git(tree, "rev-list", "--parents", "-n", "1", "HEAD").decode().split()[1:]
+    if _git(tree, "rev-parse", "HEAD^{tree}").decode().strip() != want or parents != ([parent] if parent else []):
+        raise RuntimeError("the commit is not the audited tree as the one new commit")
     return sha
 
 
@@ -546,6 +561,8 @@ class Options(argparse.Namespace):
     rev: str
     author: str
     committer: str | None
+    update: bool
+    message: str | None
     terms: str | None
     dry_run: bool
     json: bool
@@ -562,12 +579,17 @@ def parse(argv: list[str]) -> Options:
     e.add_argument("--author", default=PLACEHOLDER)
     e.add_argument("--committer", default=None)
     e.add_argument("--dry-run", action="store_true")
+    e.add_argument("--update", action="store_true")
+    e.add_argument("--message", default=None)
     a = sub.add_parser("audit")
     a.add_argument("--tree", required=True)
     for q in (e, a):
         q.add_argument("--terms", default=None)
         q.add_argument("--json", action="store_true")
-    return p.parse_args(argv, namespace=Options())
+    opts = p.parse_args(argv, namespace=Options())
+    if opts.command == "export" and opts.update and not (opts.message or "").strip():
+        p.error("--update needs --message (what the new commit changes)")
+    return opts
 
 
 def _report(doc: dict[str, object], audited: Audit, as_json: bool) -> None:
@@ -607,11 +629,12 @@ def main(argv: list[str]) -> int:
         out = Path(opts.out).expanduser()
         src = source(ROOT, opts.rev)
         kept, dropped = select(src.files, excludes)
-        prepare(out, ROOT)
+        parent = prepare(out, ROOT, opts.update)
         write_tree(out.resolve(), src, kept)
         committer = opts.committer or opts.author
         got = audit(out.resolve(), terms, excludes, opts.author, committer, opts.dry_run)
-        sha = commit(out.resolve(), opts.author, committer) if got.ok() else None
+        message = opts.message.strip() + "\n" if opts.message else MESSAGE
+        sha = commit(out.resolve(), opts.author, committer, message, parent) if got.ok() else None
         doc = {
             "ok": got.ok(),
             "dry_run": opts.dry_run,

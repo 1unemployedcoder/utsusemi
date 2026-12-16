@@ -212,3 +212,26 @@ def test_a_glob_of_the_release_list() -> None:
     keep = pub.Exclude("**/names.key", "r", ("tools/lint_fixtures/**",))
     assert keep.matches("x/names.key") and not keep.matches("tools/lint_fixtures/G/bad.tree/names.key")
     assert not pub.glob_rx("*.md").match("docs/a.md")
+
+
+def test_an_update_is_one_audited_commit_on_top_of_the_published_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], setup: Path
+) -> None:
+    code, doc = _run(tmp_path, monkeypatch, capsys, setup, None, "--author", IDENT)
+    assert code == 0
+    out, first = tmp_path / "export", str(doc["commit"])
+    (pub.ROOT / "src" / "a.py").write_text(MIT + "x = 2\n", encoding="utf-8")
+    (pub.ROOT / "src" / "gone.py").write_text(MIT, encoding="utf-8")
+    args = ["export", "--out", str(out), "--terms", str(setup), "--author", IDENT, "--json", "--update"]
+    assert pub.main(args) == 2  # an update says what it changes
+    capsys.readouterr()
+    assert pub.main([*args, "--message", "x is 2"]) == 0
+    second = json.loads(capsys.readouterr().out)["commit"]
+    assert _git(out, "rev-list", "--parents", "-n", "1", "HEAD").split() == [second, first]
+    assert "src/gone.py" in _git(out, "ls-files") and _git(out, "log", "-1", "--format=%s").strip() == "x is 2"
+    (pub.ROOT / "src" / "gone.py").unlink()
+    (pub.ROOT / "src" / "k.py").write_text(MIT + "# by Zqa Qowner\n", encoding="utf-8")  # a finding: no commit
+    assert pub.main([*args, "--message", "seed"]) == 1
+    assert _git(out, "rev-parse", "HEAD").strip() == second
+    fresh = tmp_path / "fresh"
+    assert pub.main(["export", "--out", str(fresh), "--update", "--message", "m", "--terms", str(setup)]) == 2
