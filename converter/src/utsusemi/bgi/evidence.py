@@ -342,7 +342,7 @@ def gather(
     acc: dict[int, _Acc] = defaultdict(_Acc)
     for tp in trace_paths:
         path = Path(tp)
-        name = str(path.relative_to(root)) if root and path.is_relative_to(root) else str(path)
+        name = path.relative_to(root).as_posix() if root and path.is_relative_to(root) else str(path)
         _read_trace(path, _Trace(name, trace_pace(path), strings), acc)
     hand = handlers(programs) if programs else {}
     rows: list[Json] = []

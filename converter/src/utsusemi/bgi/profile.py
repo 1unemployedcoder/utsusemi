@@ -302,7 +302,11 @@ def hashed_quotations(key: ProfileKey, docs: Iterable[object], root: Path = PROF
     out = []
     for p in files(root):
         if p.suffix == ".py":
-            out += [f"{p.relative_to(root)}:{line}" for s, line in _source_strings(p) if key.text_hash(s) in hashes]
+            out += [
+                f"{p.relative_to(root).as_posix()}:{line}"
+                for s, line in _source_strings(p)
+                if key.text_hash(s) in hashes
+            ]
     return sorted(out)
 
 

@@ -44,7 +44,7 @@ from utsusemi.common.jsonout import NotJsonError
 def _tables() -> Iterator[tuple[str, Any]]:
     for p in profile.files():
         if p.suffix == ".json":
-            yield str(p.relative_to(profile.PROFILE_DIR)), json.loads(p.read_text(encoding="ascii"))
+            yield p.relative_to(profile.PROFILE_DIR).as_posix(), json.loads(p.read_text(encoding="ascii"))
 
 
 def test_every_profile_file_is_ascii() -> None:
@@ -52,7 +52,7 @@ def test_every_profile_file_is_ascii() -> None:
     for p in profile.files():
         data = p.read_bytes()
         if any(b > 0x7F for b in data):
-            bad.append(str(p.relative_to(profile.PROFILE_DIR)))
+            bad.append(p.relative_to(profile.PROFILE_DIR).as_posix())
     assert bad == []
 
 
@@ -287,7 +287,7 @@ def test_the_unkeyed_hash_of_a_short_line_is_in_no_table(tmp_path: Path) -> None
     name = "\u7d75"
     assert name_hash(f"x-{key.text_hash(name)}") in text and f"x-{key.text_hash(name)}" not in text
     assert hashlib.sha256(name.encode()).hexdigest()[:16] not in text
-    for rel, doc in ((str(p.relative_to(prof)), json.loads(p.read_text())) for p in profile.files(prof)):
+    for rel, doc in ((p.relative_to(prof).as_posix(), json.loads(p.read_text())) for p in profile.files(prof)):
         assert profile_schema.validate(rel, doc) == [], rel  # section 2 on the regenerated profile
 
 

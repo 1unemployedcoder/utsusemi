@@ -21,6 +21,7 @@ import pytest
 
 import schema
 import synthetic
+from conftest import CI_RUNNER
 from utsusemi import cli
 from utsusemi.bgi import player
 from utsusemi.bgi.arc import build_archive
@@ -46,6 +47,8 @@ def run_json(argv: list[str], capfd: pytest.CaptureFixture[str], code: int) -> d
     """Run with --json; the exit code must be `code` and stdout exactly one valid document."""
     got = cli.run([*argv, "--json"])
     out = capfd.readouterr().out
+    if CI_RUNNER and got == 3 and "not found" in out and ("brew install" in out or "not on PATH" in out):
+        pytest.skip(f"a pinned tool on this runner: {out.strip()[:200]}")  # CI only (conftest.CI_RUNNER)
     lines = out.splitlines()
     assert len(lines) == 1, out
     doc = json.loads(lines[0])

@@ -77,7 +77,7 @@ def scan_traces(trace_paths: list[Path], root: Path | None = None) -> TraceScan:
     names = []
     for tp in trace_paths:
         path = Path(tp)
-        names.append(str(path.relative_to(root)) if root and path.is_relative_to(root) else str(path))
+        names.append(path.relative_to(root).as_posix() if root and path.is_relative_to(root) else str(path))
         with path.open(encoding="utf-8", errors="replace") as f:  # (a run still writing may end mid-character)
             for line in f:
                 if not line.startswith('{"ev":"cmd"') or not line.endswith("\n"):

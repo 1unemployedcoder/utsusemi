@@ -29,6 +29,7 @@ jobs:
       UTSUSEMI_CI_RUNNER: "1"
       UTSUSEMI_TK_SMOKE: "1"  # the patcher's window built once (converter/tests/test_patcher.py)
       PYTHONDONTWRITEBYTECODE: "1"
+      UV_PYTHON_PREFERENCE: only-managed  # uv's own CPython, which carries Tk (a runner's own Python may not)
     defaults:
       run:
         shell: bash

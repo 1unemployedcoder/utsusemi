@@ -69,9 +69,9 @@ def test_progress_lines_and_the_outcome_in_the_players_words() -> None:
         "inventory-jp: start",
     )
     assert Patcher.progress("convert: 12 assets") is None and Patcher.progress("[1, 2]") is None
-    card = "/x/out/PSP/GAME/utsusemi"
-    ok, words = Patcher.outcome(json.dumps({"ok": True, "result": {"card": card}}), 0)
-    assert ok and words == "Done. Copy the folder PSP from /x/out to the memory card's root."
+    card = Path("/x/out/PSP/GAME/utsusemi")
+    ok, words = Patcher.outcome(json.dumps({"ok": True, "result": {"card": str(card)}}), 0)
+    assert ok and words == f"Done. Copy the folder PSP from {card.parents[2]} to the memory card's root."
     refused = {"ok": False, "result": {"failed_step": "align"}, "lines": ["make-psp: align: align: FAIL wrong copy: x"]}
     ok, words = Patcher.outcome(json.dumps(refused), 1)
     assert not ok and words.startswith("Refused at the step align: ") and "wrong copy" in words

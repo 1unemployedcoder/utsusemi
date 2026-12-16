@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -129,6 +130,7 @@ def test_missing_brew_tool_is_a_missing_input(tmp_path: Path, monkeypatch: pytes
     assert issubclass(common.ToolMissingError, common.MissingInputError)  # the command line's exit 3
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="the fake tools are shell scripts; the built tools are the Mac's")
 def test_built_tool_with_its_stamp_is_accepted_and_runs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     exe = _built(tmp_path, "openbgi", PINS["openbgi"], None, monkeypatch)
     assert common.resolve("openbgi") == exe
@@ -225,7 +227,7 @@ def test_only_common_imports_subprocess() -> None:
     lint rule checks the same over the tree; this is the converter's own view of it)."""
     src = Path(common.__file__).resolve().parents[1]
     users = sorted(
-        str(p.relative_to(src))
+        p.relative_to(src).as_posix()
         for p in src.rglob("*.py")
         if "import subprocess" in p.read_text(encoding="utf-8") or "from subprocess" in p.read_text(encoding="utf-8")
     )

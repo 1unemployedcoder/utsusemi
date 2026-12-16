@@ -77,6 +77,7 @@ def _left(pids: list[int], within_s: float) -> list[int]:
     return [x for x in pids if _alive(x)]
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals (SIGKILL, SIGTERM): Windows has neither")
 def test_a_plain_pool_outlives_a_sigkill_of_its_parent_the_seed(tmp_path: Path) -> None:
     p, pids = _started(tmp_path, "plain")
     p.kill()
@@ -87,6 +88,7 @@ def test_a_plain_pool_outlives_a_sigkill_of_its_parent_the_seed(tmp_path: Path) 
     assert left, "the check sees no worker left: it could not see a leak either"
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals (SIGKILL, SIGTERM): Windows has neither")
 @pytest.mark.parametrize("kind", ["lifetime", "mp"])
 def test_the_workers_end_within_seconds_of_a_sigkill_of_their_parent(tmp_path: Path, kind: str) -> None:
     p, pids = _started(tmp_path, kind)
@@ -98,6 +100,7 @@ def test_the_workers_end_within_seconds_of_a_sigkill_of_their_parent(tmp_path: P
     assert left == [], f"{len(left)} of {len(pids)} processes outlived their parent"
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals (SIGKILL, SIGTERM): Windows has neither")
 @pytest.mark.parametrize("kind", ["lifetime", "mp"])
 def test_a_sigterm_stops_the_command_at_once_and_everything_it_started(tmp_path: Path, kind: str) -> None:
     p, pids = _started(tmp_path, kind)
