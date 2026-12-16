@@ -78,6 +78,8 @@ class Patcher:
             out.append("The KoHD patch goes only with the HD version.")
         if self.use_kohd and self.kohd_allowed() and not _folder(self.kohd):
             out.append("Choose the KoHD patch folder, or untick KoHD.")
+        if self.version == "hd+steam" and not self.use_kohd:  # make-psp's refusal, said before the run
+            out.append("HD + Steam needs the KoHD patch in this version of the patcher: tick KoHD.")
         if not self.out:
             out.append("Choose a new, empty folder for the result.")
         elif Path(self.out).exists() and any(Path(self.out).iterdir()):

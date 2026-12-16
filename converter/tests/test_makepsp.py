@@ -162,10 +162,13 @@ def test_the_steps_run_in_order_and_the_card_holds_copies(tmp_path: Path, capsys
     assert rep.result["card_files"] == 3
 
 
-def test_without_kohd_the_check_runs_without_it(tmp_path: Path) -> None:
+def test_hd_without_kohd_is_refused_before_any_step(tmp_path: Path) -> None:
+    """The text pass needs the KoHD files' alignment (textlayout.cross_check): until it does not, the run is refused at
+    once rather than after its inventories."""
     steps = Steps()
-    assert makepsp.make(_args(tmp_path, kohd=None, progress=False), steps).ok
-    assert "--kohd" not in steps.argv[2]
+    with pytest.raises(UsageError, match="without the KoHD patch is not in this build yet"):
+        makepsp.make(_args(tmp_path, kohd=None, progress=False), steps)
+    assert steps.argv == []
 
 
 def test_a_refused_copy_ends_the_run_with_its_check_and_no_card(tmp_path: Path) -> None:

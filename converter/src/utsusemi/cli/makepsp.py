@@ -96,6 +96,8 @@ def make(a: argparse.Namespace, run: Runner = run_command) -> Report:
         raise UsageError("make-psp: the KoHD patch goes only with the HD copy (--version hd+steam)")
     if not a.jp:
         raise UsageError("make-psp: --version hd+steam needs the JP HD copy (--jp)")
+    if not a.kohd:  # the text pass checks the KoHD files' counts against the alignment's (textlayout.cross_check)
+        raise UsageError("make-psp: HD + Steam without the KoHD patch is not in this build yet: give --kohd")
     jp = common.existing(a.jp, "the JP HD copy", folder=True)
     en = common.existing(a.en, "the EN Steam copy", folder=True)
     kohd = common.existing(a.kohd, "the KoHD patch folder", folder=True) if a.kohd else None

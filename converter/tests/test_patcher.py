@@ -39,10 +39,12 @@ def test_the_kohd_box_goes_only_with_hd(tmp_path: Path) -> None:
     assert not p.kohd_allowed() and "The KoHD patch goes only with the HD version." in p.problems()
     p.use_kohd = False
     assert p.problems() == [] and "--kohd" not in p.command() and "--jp" not in p.command()
+    p.version = "hd+steam"
+    assert p.problems() == ["HD + Steam needs the KoHD patch in this version of the patcher: tick KoHD."]
 
 
 def test_what_stops_a_run_is_said_before_it_starts(tmp_path: Path) -> None:
-    p = _ready(tmp_path, jp=str(tmp_path / "none"), en="", out="")
+    p = _ready(tmp_path, jp=str(tmp_path / "none"), en="", out="", use_kohd=True)
     assert p.problems() == [
         "Choose the folder of the Japanese HD copy.",
         "Choose the folder of the English Steam copy.",
@@ -50,13 +52,13 @@ def test_what_stops_a_run_is_said_before_it_starts(tmp_path: Path) -> None:
     ]
     (tmp_path / "used").mkdir()
     (tmp_path / "used" / "x").write_text("x", encoding="utf-8")
-    p = _ready(tmp_path, out=str(tmp_path / "used"), eboot=tmp_path / "none.pbp")
+    p = _ready(tmp_path, out=str(tmp_path / "used"), eboot=tmp_path / "none.pbp", use_kohd=True)
     assert p.problems()[0] == "The result folder is not empty: choose a new one."
     assert p.problems()[1].startswith("The PSP program (EBOOT.PBP) is missing")
 
 
 def test_the_command_is_make_psp_with_progress_and_json(tmp_path: Path) -> None:
-    argv = _ready(tmp_path).command()
+    argv = _ready(tmp_path, use_kohd=True).command()
     assert argv[:4] == [sys.executable, "-m", "utsusemi.cli", "make-psp"]
     assert argv[argv.index("--version") + 1] == "hd+steam" and argv[-2:] == ["--progress", "--json"]
     assert argv[argv.index("--eboot") + 1] == str(tmp_path / "EBOOT.PBP")
