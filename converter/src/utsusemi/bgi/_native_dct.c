@@ -12,7 +12,11 @@
 
 #include "_native.h"
 
+#if defined(_MSC_VER)
+#pragma fp_contract(off) // MSVC's form of the same rule (the Windows build of CI)
+#else
 #pragma STDC FP_CONTRACT OFF
+#endif
 
 // ---- constants ------------------------------------------------------------------------------------------
 

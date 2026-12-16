@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import mmap
+import os
 import tomllib
 import traceback
 from collections.abc import Iterable, Iterator, Mapping
@@ -60,8 +61,13 @@ def converter_digest(root: Path = REPO_ROOT) -> str:
 
 
 def tools(versions: Path = VERSIONS) -> dict[str, str]:
-    """The pins of the external tools and the fonts (tools/versions.toml)."""
+    """The pins of the external tools and the fonts (tools/versions.toml); in a player's conversion that took a
+    Homebrew tool off its pin (common.runner, $UTSUSEMI_TOOLS), what it took."""
+    from ..common import runner
+
     out = {name: pin for name, pin in pins(versions).items() if name in TOOLS}
+    if os.environ.get(runner.TOOLS_ENV) == runner.ANY_HOMEBREW:
+        out |= {name: runner.taken(name) for name in out if isinstance(runner.TOOLS[name], runner.BrewTool)}
     with versions.open("rb") as f:
         doc = tomllib.load(f)
     out |= {name: str(t["sha256"]) for name, t in doc.items() if name.startswith("font_")}

@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .. import common
-from ..common import JsonObject, JsonValue
+from ..common import JsonObject, JsonValue, jsonout
 
 if TYPE_CHECKING:
     from ..bgi.lower import Game
@@ -253,7 +253,7 @@ def _measured(path: Path, observer: Cost) -> Measured:
 
     from ..ir.pricing import Measured
 
-    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc = expanded(json.loads(path.read_text(encoding="utf-8")))
     if not isinstance(doc, dict) or doc.get("format") != MEASURED_FORMAT or not isinstance(doc.get("runs"), list):
         raise common.ConverterError(measured_refused(path, doc.get("format") if isinstance(doc, dict) else None))
     bands = {str(k): (float(v[0]), float(v[1])) for k, v in doc.get("bands", {}).items()}
@@ -272,6 +272,44 @@ def _measured(path: Path, observer: Cost) -> Measured:
         factors = [(str(h), int(src)) for h, src in r.get("factors", [])]
         runs.append(_run((rows, moved, factors), observer, str(r.get("run", ""))))
     return Measured(tuple(runs), bands)
+
+
+def compact(doc: common.JsonObject) -> common.JsonObject:
+    """A measured-times document as the profile ships it (`utsusemi-measured/5`, profile_schema MEASURED): the same
+    runs, sites and bands, every site a row of its run's index and SITE_FIELDS (one line each as the profile renders a
+    table); nothing else (the calibration and the prices' file name are tools/bands.py's working facts, which pass 10
+    does not read)."""
+    from ..bgi.profile_schema import MEASURED_COLUMNS, SITE_FIELDS
+    from ..bgi.profile_schema import MEASURED_FORMAT as SHIPPED
+
+    if doc.get("format") != MEASURED_FORMAT or not isinstance(doc.get("runs"), list):
+        raise common.ConverterError(f"measured times: format {doc.get('format')!r}, not {MEASURED_FORMAT}")
+    runs: list[JsonValue] = []
+    rows: list[JsonValue] = []
+    for i, r in enumerate(jsonout.items(doc["runs"])):
+        run = jsonout.obj(r)
+        runs.append({"run": run.get("run", ""), "moved": run.get("moved", []), "factors": run.get("factors", [])})
+        rows += [[i, *(jsonout.obj(x)[k] for k in SITE_FIELDS)] for x in jsonout.items(run["sites"])]
+    return {
+        "format": SHIPPED,
+        "columns": list[JsonValue](MEASURED_COLUMNS),
+        "bands": doc.get("bands", {}),
+        "runs": runs,
+        "rows": rows,
+    }
+
+
+def expanded(doc: object) -> object:
+    """A shipped document (`compact`) as `_measured` reads the tools' one; any other document as it is."""
+    from ..bgi.profile_schema import MEASURED_FORMAT as SHIPPED
+    from ..bgi.profile_schema import SITE_FIELDS
+
+    if not (isinstance(doc, dict) and doc.get("format") == SHIPPED):
+        return doc
+    runs: list[dict[str, object]] = [{**r, "sites": []} for r in doc["runs"]]
+    for row in doc["rows"]:
+        runs[row[0]]["sites"].append(dict(zip(SITE_FIELDS, row[1:], strict=True)))
+    return {"format": MEASURED_FORMAT, "runs": runs, "bands": doc.get("bands", {})}
 
 
 def measured_refused(path: Path, got: object) -> str:

@@ -6,12 +6,11 @@ source pointers, file size, module READMEs (docs/design/style.md sections 2, 3 a
 
 from __future__ import annotations
 
-import os
 import posixpath
 import re
 import tomllib
 from functools import cache
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 from typing import Any
 
 from . import names
@@ -211,10 +210,10 @@ _CPP_REF = re.compile(r"(?<![\w./-])((?:[\w.-]+/)*[\w.-]+\.(?:cc|cpp|cxx|hpp|hh|
 _PROJECT = re.compile(r"\b(openbgi|ppsspp)\b", re.I)
 
 
-def _sdk_headers() -> set[str]:
-    """PSPSDK's header names (permissive, not GPL): a pointer to one is not a GPL pointer."""
-    inc = Path(os.environ.get("PSPDEV", str(Path("~/pspdev").expanduser()))) / "psp" / "sdk" / "include"
-    return {p.name for p in inc.glob("*.h")} if inc.is_dir() else set()
+def _sdk_headers(view: View) -> set[str]:
+    """PSPSDK's header names (permissive, not GPL): a pointer to one is not a GPL pointer. The pinned release's list
+    (tools/versions.toml [pspdev] sdk_headers), so the rule reads the same on every machine, PSPDEV installed or not."""
+    return {str(n) for n in load_toml(view, "tools/versions.toml").get("pspdev", {}).get("sdk_headers", [])}
 
 
 # a path rooted at one of this repository's two programs names our own code, present or former (a file
@@ -255,7 +254,7 @@ def check_prov(view: View) -> list[Violation]:
     # a seeded fixture's file (tools/lint_fixtures/...) stands for another path and is not ours: its name
     # would make a bare GPL file name look like one of the repository's files
     files = {f for f in view.ctx_files() if "_fixtures/" not in f}
-    names = {PurePosixPath(f).name for f in files} | _sdk_headers()
+    names = {PurePosixPath(f).name for f in files} | _sdk_headers(view)
     out: list[Violation] = []
     for path in view.files():
         text = view.text(path)

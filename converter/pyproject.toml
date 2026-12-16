@@ -15,6 +15,7 @@ dependencies = [
 
 [project.scripts]
 utsusemi = "utsusemi.cli:main"
+utsusemi-patcher = "utsusemi.cli.patcher:main"
 
 [dependency-groups]
 dev = [

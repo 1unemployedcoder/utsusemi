@@ -1,0 +1,259 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+# Own work.
+"""`make-psp`: a player's conversion, from his own copies to the memory card's folder (lane PUBLISH; the owner's
+decisions of 2026-12-17: a patcher that makes the PSP version from the player's copies, the version «HD + стим» with
+a box for the KoHD patch, the version «Стим» from lane ENONLY), with no developer's tool: the dispatch facts, the
+skip pacing and the PSP's measured times are the game profile's (bgi.dispatch, bgi.profiles.subahibi.pacing, its
+measured.json), the EBOOT is the runtime's product build given to it.
+
+    utsusemi make-psp --version hd+steam --jp DIR --en DIR [--kohd DIR] --out DIR --eboot FILE
+                      [--measured FILE] [--fonts DIR] [--cache DIR] [--workers N] [--progress] [--json]
+
+The steps, each one of the converter's own commands on folders under OUT/work (outside the repository):
+1. `inventory` of the JP copy; 2. `inventory` of the EN copy (its sounds are the JP copy's);
+3. the census's dispatch table from the profile (OUT/work/jp/census/census.json: what pass 1 reads);
+4. `align --check --profile-dispatch`: the copies checked against the profile - a JP copy other than the one the
+   profile was made from is refused by its key check value, an EN or KoHD copy by its scenario files' hashes, either
+   by its decode digest (each failure names its check) - and the texts aligned;
+5. `channels` of the JP copy's sounds; 6. `convert` (the profile's pacing and measured times);
+7. the card's folder OUT/PSP/GAME/utsusemi: the EBOOT (refused unless it is the product build, by its PARAM.SFO
+   title) and the packs, copied.
+With --progress every step's start and end is one JSON line on stderr ({"step", "of", "name", "state"}), what the
+patcher window shows. Exit 0 made; 1 a step failed or a copy was refused; 2 usage; 3 a missing input."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from .. import common
+from .convert import FONTS
+from .report import Report, UsageError, add_json, path_text
+
+if TYPE_CHECKING:
+    from .report import Sub
+
+VERSIONS = ("hd+steam", "steam")
+TITLE = "utsusemi"  # the card's folder under PSP/GAME (engine: us_app_paths)
+STEPS = ("inventory-jp", "inventory-en", "dispatch", "align", "channels", "convert", "card")
+EN_AUDIO = "not consumed: audio comes from JP"  # the EN copy's sounds (data-check's form)
+
+Runner = Callable[[list[str]], Report]
+
+
+def run_command(argv: list[str]) -> Report:
+    """One of the converter's commands, parsed and run as the command line runs it."""
+    from . import build_parser
+
+    a = build_parser().parse_args(argv)
+    rep: Report = a.fn(a)
+    return rep
+
+
+def census_doc(root: Path) -> common.JsonObject:
+    """The census document pass 1 reads (cli.ir.lowered: its dispatch table), from the profile's dispatch facts."""
+    from ..bgi import dispatch
+
+    table = dispatch.table("jp", root)
+    rows: common.JsonObject = {f"0x{t:03x}": {"args": c.args, "result": c.result} for t, c in sorted(table.items())}
+    return {"made_by": "make-psp: the game profile's dispatch facts (bgi.dispatch)", "dispatch_table": rows}
+
+
+class Progress:
+    def __init__(self, on: bool) -> None:
+        self.on = on
+
+    def __call__(self, step: int, state: str) -> None:
+        if self.on:
+            doc = {"step": step + 1, "of": len(STEPS), "name": STEPS[step], "state": state}
+            print(json.dumps(doc), file=sys.stderr, flush=True)
+
+
+def _fresh(out: Path) -> Path:
+    out = common.outside_repo(out)
+    if out.exists() and (not out.is_dir() or any(out.iterdir())):
+        raise UsageError(f"make-psp: {out} is not an empty folder (give a new one)")
+    out.mkdir(parents=True, exist_ok=True)
+    return out
+
+
+def make(a: argparse.Namespace, run: Runner = run_command) -> Report:
+    """The steps of the module text; the first that fails ends the conversion with its lines."""
+    from ..bgi.profile import PROFILE_DIR
+    from ..psp import pbp
+
+    if a.version == "steam":
+        raise UsageError(
+            "make-psp: the Steam-only version is not in this build yet (lane ENONLY); use --version hd+steam"
+        )
+    if a.kohd and a.version != "hd+steam":
+        raise UsageError("make-psp: the KoHD patch goes only with the HD copy (--version hd+steam)")
+    if not a.jp:
+        raise UsageError("make-psp: --version hd+steam needs the JP HD copy (--jp)")
+    jp = common.existing(a.jp, "the JP HD copy", folder=True)
+    en = common.existing(a.en, "the EN Steam copy", folder=True)
+    kohd = common.existing(a.kohd, "the KoHD patch folder", folder=True) if a.kohd else None
+    eboot = common.existing(a.eboot, "the EBOOT (the runtime's product build)")
+    if why := pbp.check_product(eboot):
+        raise UsageError(f"make-psp: {why}")
+    measured = common.existing(a.measured or PROFILE_DIR / "measured.json", "the PSP's measured times")
+    if getattr(a, "any_homebrew_version", False):  # the player's Homebrew, off the pins (common.runner)
+        import os
+
+        from ..common import runner
+
+        os.environ[runner.TOOLS_ENV] = runner.ANY_HOMEBREW
+    out = _fresh(Path(a.out))
+    work = out / "work"
+    inv_jp, inv_en = work / "jp" / "inventory", work / "en" / "inventory"
+    progress = Progress(a.progress)
+    passes: list[tuple[str, list[str] | Callable[[], None]]] = [
+        ("inventory-jp", ["inventory", "--game", str(jp), "--out", str(inv_jp)]),
+        (
+            "inventory-en",
+            ["inventory", "--game", str(en), "--out", str(inv_en), "--skip-audio", EN_AUDIO, "--jp", str(jp)],
+        ),
+        ("dispatch", lambda: _write_census(work / "jp" / "census", PROFILE_DIR)),
+        (
+            "align",
+            [
+                "align",
+                "--jp",
+                str(jp),
+                "--en",
+                str(en),
+                *(["--kohd", str(kohd)] if kohd else []),
+                "--jp-inventory",
+                str(inv_jp / "inventory.json"),
+                "--en-inventory",
+                str(inv_en / "inventory.json"),
+                "--out",
+                str(work / "align"),
+                "--check",
+                "--profile-dispatch",
+            ],
+        ),
+        (
+            "channels",
+            [
+                "channels",
+                "--inventory",
+                str(inv_jp / "inventory.json"),
+                "--game",
+                str(jp),
+                "--out",
+                str(work / "channels"),
+            ],
+        ),
+        (
+            "convert",
+            [
+                "convert",
+                "--game",
+                str(jp),
+                "--en-game",
+                str(en),
+                "--census-dir",
+                str(work / "jp" / "census"),
+                "--inventory",
+                str(inv_jp / "entries.csv"),
+                "--en-inventory",
+                str(inv_en / "entries.csv"),
+                "--align",
+                str(work / "align"),
+                "--channels",
+                str(work / "channels" / "channels.json"),
+                "--measured",
+                str(measured),
+                "--fonts",
+                str(a.fonts),
+                "--out",
+                str(work / "package"),
+                *(["--cache", str(a.cache)] if a.cache else []),
+                *(["--workers", str(a.workers)] if a.workers else []),
+            ],
+        ),
+    ]
+    lines: list[str] = []
+    for i, (name, what) in enumerate(passes):
+        progress(i, "start")
+        if callable(what):
+            what()
+            progress(i, "done")
+            continue
+        rep = run(what)
+        lines += [f"make-psp: {name}: {line}" for line in rep.lines[-3:]]
+        if not rep.ok:
+            progress(i, "failed")
+            return Report(False, _result(out, a, name, None), (*lines, *(f"make-psp: {name}: {x}" for x in rep.lines)))
+        progress(i, "done")
+    progress(len(STEPS) - 1, "start")
+    card = _card(out, eboot, work / "package")
+    progress(len(STEPS) - 1, "done")
+    lines.append(f"make-psp: copy {path_text(card.parent.parent)} onto the memory card's root (PSP/GAME/{TITLE})")
+    return Report(True, _result(out, a, None, card), tuple(lines))
+
+
+def _write_census(folder: Path, root: Path) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    with (folder / "census.json").open("w", encoding="utf-8") as f:
+        common.json_dump(census_doc(root), f)
+
+
+def _card(out: Path, eboot: Path, package: Path) -> Path:
+    """OUT/PSP/GAME/utsusemi with the EBOOT and the packs, copied (a card takes files, not links)."""
+    card = out / "PSP" / "GAME" / TITLE
+    card.mkdir(parents=True)
+    shutil.copyfile(eboot, card / "EBOOT.PBP")
+    for f in sorted(package.glob("*.usp")):
+        shutil.copyfile(f, card / f.name)
+    return card
+
+
+def _result(out: Path, a: argparse.Namespace, failed: str | None, card: Path | None) -> common.JsonObject:
+    files = sorted(card.iterdir()) if card is not None else []
+    return {
+        "version": a.version,
+        "kohd": bool(a.kohd),
+        "out": path_text(out),
+        "failed_step": failed,
+        "card": path_text(card) if card is not None else None,
+        "card_files": len(files),
+        "card_bytes": sum(f.stat().st_size for f in files),
+    }
+
+
+def cmd_make_psp(a: argparse.Namespace) -> Report:
+    return make(a)
+
+
+def add_make_psp(sub: Sub) -> None:
+    s = sub.add_parser("make-psp", help="a player's conversion: his copies to the memory card's folder")
+    s.add_argument(
+        "--version", required=True, choices=VERSIONS, help="hd+steam (the JP HD copy and the EN Steam copy) or steam"
+    )
+    s.add_argument("--jp", help="the JP HD copy's folder (hd+steam)")
+    s.add_argument("--en", required=True, help="the EN Steam copy's folder")
+    s.add_argument("--kohd", help="the KoHD patch folder (optional, hd+steam only)")
+    s.add_argument(
+        "--out", required=True, help="a new folder (outside the repository): OUT/PSP/GAME/utsusemi and OUT/work"
+    )
+    s.add_argument("--eboot", required=True, help="the runtime's product build (EBOOT.PBP; make -C engine)")
+    s.add_argument("--measured", help="the PSP's measured times (default: the game profile's measured.json)")
+    s.add_argument("--fonts", default=str(FONTS), help="the pinned fonts' folder")
+    s.add_argument("--cache", help="the encoding cache's folder (default: OUT/work/package/cache)")
+    s.add_argument("--workers", type=int, help="encoding processes (default: half the CPU count)")
+    s.add_argument("--progress", action="store_true", help="each step's start and end as a JSON line on stderr")
+    s.add_argument(
+        "--any-homebrew-version",
+        action="store_true",
+        help="take Homebrew's ffmpeg, lame and x264 at any version (the manifest records it), not only the pins",
+    )
+    add_json(s)
+    s.set_defaults(fn=cmd_make_psp)

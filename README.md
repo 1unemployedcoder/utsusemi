@@ -59,7 +59,23 @@ make check                    # the gate: quick + sanitizer tests, EBOOT builds,
 `make check` is the single gate. Every check prints one line per violation:
 `path:line: RULE-ID message (docs/design/<doc>.md#<anchor>)`.
 
-## Convert your copies and put them on the PSP
+## For players: make the PSP version from your copies
+
+```sh
+uv run --locked --project converter utsusemi-patcher       # the window: version, folders, KoHD box, Make
+# or the same from the command line:
+uv run --locked --project converter utsusemi make-psp --version hd+steam \
+    --jp <the JP HD copy> --en <the EN Steam copy> [--kohd <the KoHD patch folder>] \
+    --out <a new folder> --eboot <EBOOT.PBP, the runtime's product build> [--any-homebrew-version]
+```
+
+`make-psp` needs no developer tool. It reads the dispatch facts, the skip pacing and the PSP's measured times from
+the game profile. It refuses a copy whose hashes differ from the profile's and names the check that failed. It
+writes `<out>/PSP/GAME/utsusemi`; copy `<out>/PSP` to the memory card's root. On macOS, `--any-homebrew-version`
+uses whatever versions of `ffmpeg`, `lame` and `x264` your Homebrew has installed, and the package's manifest
+records which versions those were. The Steam-only version is not built yet.
+
+## Convert your copies and put them on the PSP (developers)
 
 ```sh
 # the converter's inputs and acceptance checks, on your copies; all outputs go outside the repository

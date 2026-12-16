@@ -230,3 +230,22 @@ def test_only_common_imports_subprocess() -> None:
         if "import subprocess" in p.read_text(encoding="utf-8") or "from subprocess" in p.read_text(encoding="utf-8")
     )
     assert users == ["common/runner.py"]
+
+
+def test_a_players_homebrew_off_the_pin_is_taken_only_when_asked_and_recorded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A player's conversion (`make-psp --any-homebrew-version`, lane PUBLISH) takes the formula's keg at another
+    version and says which (`runner.taken`, which the manifest records); without the request it is refused as ever,
+    and a program that prints no version of the tool's form is refused either way."""
+    pin = PINS["ffmpeg"]
+    _brew(tmp_path, "ffmpeg", "0.0.1_9", "ffmpeg", "ffmpeg version 0.0.1 Copyright", monkeypatch)
+    with pytest.raises(common.ToolVersionError, match=re.escape("found ffmpeg 0.0.1_9")):
+        common.resolve("ffmpeg")
+    monkeypatch.setenv(runner.TOOLS_ENV, runner.ANY_HOMEBREW)
+    assert common.resolve("ffmpeg") == tmp_path / "bin" / "ffmpeg"
+    assert runner.taken("ffmpeg") == f"0.0.1_9 (pinned {pin})"
+    other = tmp_path / "other"
+    _brew(other, "lame", "0.1_1", "lame", "not a version line", monkeypatch)
+    with pytest.raises(common.ToolVersionError, match="prints no lame version"):
+        common.resolve("lame")

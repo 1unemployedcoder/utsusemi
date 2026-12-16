@@ -7,6 +7,8 @@
 # prov: without the names key the keyed search is skipped in one line, the public mode), and the converter's tests.
 # A runner has neither the Homebrew encoders at their pins nor PSPDEV, so a test that stops on such a tool is reported
 # as skipped there (converter/tests/conftest.py, UTSUSEMI_CI_RUNNER); the gate on the developer's Mac is `make check`.
+# macOS by an explicit image (measured 2026-12-17: macos-15 got a runner at once; macos-14 was cancelled within a second
+# and macos-latest after 15 minutes in the queue, neither ever assigned a runner).
 name: ci
 
 on:
@@ -21,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-14, windows-latest]
+        os: [macos-15, windows-latest]
     runs-on: ${{ matrix.os }}
     env:
       UTSUSEMI_CI_RUNNER: "1"

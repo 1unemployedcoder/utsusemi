@@ -279,6 +279,14 @@ if ! (cd "$ROOT" && uv run --locked --project converter python -I -B tools/gamen
     status=1
 fi
 
+# the PSP's measured times a player's conversion takes (the game profile's measured.json, lane PUBLISH): the ones this
+# conversion took (MEASURED), else tools/shipmeasured.py MEASURED writes them
+log "measured times: the profile's shipped file against $MEASURED"
+if ! (cd "$ROOT" && uv run --locked --project converter python -I -B tools/shipmeasured.py "$MEASURED" --check); then
+    log "measured times FAILED (tools/shipmeasured.py $MEASURED writes the profile's copy)"
+    status=1
+fi
+
 # the design's Stage 1 citations [s1:...] against these outputs, and the coverage map against the
 # census of commands.json (lint.py cite and coverage with --data; docs/design/generated-docs.md
 # section 2, testing.md T-DATA-CENSUS)

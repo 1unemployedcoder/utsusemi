@@ -26,7 +26,7 @@ from collections.abc import Sequence
 from typing import NoReturn
 
 from .. import common
-from . import convert, data, front, ir, oracle, review
+from . import convert, data, front, ir, makepsp, oracle, review
 from .report import Parser, Report, UsageError
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_MISSING = 0, 1, 2, 3
@@ -46,6 +46,7 @@ ADDERS = (
     data.add_channels,
     ir.add_lower,
     convert.add_convert,
+    makepsp.add_make_psp,
     review.add_frame_review,
 )
 

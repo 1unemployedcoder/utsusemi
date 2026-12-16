@@ -90,8 +90,9 @@ def hashed(name: str) -> str:
 def middle(c: Copies, ir_out: Path) -> tuple[Game, dict[str, UnitLayout], Resolver, Plan]:
     """`convert`'s passes 1-10 and its plan (`cli.convert.middle`), with the game, the layouts and the resolver the
     planning pacing reads; the passes' files go to `ir_out`."""
-    from utsusemi.bgi import resolve, tracecheck
+    from utsusemi.bgi import resolve
     from utsusemi.bgi.profiles.subahibi import interface as pi
+    from utsusemi.bgi.profiles.subahibi import pacing
     from utsusemi.cli import plan, textlayout, timeline
     from utsusemi.cli.ir import _pictures, lowered
     from utsusemi.psp import target
@@ -104,8 +105,7 @@ def middle(c: Copies, ir_out: Path) -> tuple[Game, dict[str, UnitLayout], Resolv
     layouts, _, _, (stored, routes, lists, blocks) = timeline.passes_5_10(
         game, layouts, (resolver, en), ir_out, target.psp_target(c.fonts), inputs
     )
-    frames = tracecheck.skip_pacing(tracecheck.trace_files(c.data / "jp", "skip"))["skip_frames_per_page"]
-    assert isinstance(frames, int)
+    frames = pacing.SKIP_FRAMES_PER_PAGE  # the package's (utsusemi convert: the profile's, checked against the traces)
     planned, _ = plan.build(game, layouts, resolver, (stored, routes or {}, lists, blocks), frames)
     return game, layouts, resolver, planned
 

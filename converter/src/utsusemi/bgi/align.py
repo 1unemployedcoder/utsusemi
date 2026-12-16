@@ -186,9 +186,25 @@ class Copy:
     files: tuple[ScenarioFile, ...]
 
 
-def load_copy(game: Path, binary: Path) -> Copy:
-    """The scenario files of a copy (see Copy)."""
-    _, tbl = openbgi.scan(binary, assets.system_programs(Path(game)))
+def _dispatch_tables(
+    binary: Path | None, jp: dict[int, openbgi.Command], en: dict[int, openbgi.Command]
+) -> dict[str, JsonObject]:
+    """The scanned tables' facts as the profile keeps them (bgi.dispatch); none when they were read from it."""
+    from . import dispatch
+
+    return {} if binary is None else {dispatch.FILE: dispatch.document({"jp": jp, "en": en})}
+
+
+def load_copy(game: Path, binary: Path | None, side: str = "jp", profile_root: Path | None = None) -> Copy:
+    """The scenario files of a copy (see Copy), under the dispatch table the reference scans from the copy's system
+    programs (`binary`), or without the reference (None) the profile's dispatch facts of that side (bgi.dispatch)."""
+    if binary is None:
+        from . import dispatch
+        from .profile import PROFILE_DIR
+
+        tbl = dispatch.table(side, profile_root or PROFILE_DIR)
+    else:
+        _, tbl = openbgi.scan(binary, assets.system_programs(Path(game)))
     out: dict[str, tuple[str, Script]] = {}
     files = []
     for arc, name, payload in census_mod.scenario_entries(Path(game)):
@@ -438,17 +454,19 @@ def _totals(by: dict[str, Counter[str]]) -> dict[str, dict[str, int]]:
 def run(
     jp_game: Path,
     en_game: Path,
-    binary: Path,
+    binary: Path | None,
     kohd: Path | None = None,
     debug_files: set[str] | None = None,
     cross_files: tuple[str, ...] = (),
     kohd_files: tuple[str, str] = ("", ""),
+    profile_root: Path | None = None,
 ) -> Result:
     """The alignment of the EN copy (and the fan translation of the KoHD scene file, and across files to it the
     `cross_files`) against the JP copy. The files are named by the hashes of their names (ruling LR-77):
-    `debug_files`, `cross_files`, and `kohd_files` the scenario file the fan translation covers and its readme."""
-    debug = debug_files or set()
-    jp_copy, en_copy = load_copy(jp_game, binary), load_copy(en_game, binary)
+    `debug_files`, `cross_files`, and `kohd_files` the scenario file the fan translation covers and its readme. With
+    the reference (`binary`) the copies' dispatch tables are scanned and written into the profile (dispatch.json);
+    without it (None: a player's conversion) they are the profile's."""
+    jp_copy, en_copy = (load_copy(g, binary, side, profile_root) for g, side in ((jp_game, "jp"), (en_game, "en")))
     tj, jp, te, en = jp_copy.table, jp_copy.scripts, en_copy.table, en_copy.scripts
     key = _key(Path(jp_game), jp_copy.files)
     common = [k for k in sorted(jp) if k in en]
@@ -461,7 +479,7 @@ def run(
     files: list[object] = []
     for k in sorted(jp):
         arc, sj = jp[k]
-        cls = file_class(arc, k, debug)
+        cls = file_class(arc, k, debug_files or set())
         if k in en:
             se = en[k][1]
             rows = align_file(sj, se, model)
@@ -560,6 +578,7 @@ def run(
             cross += [_pair_record("kohd", other, jp[other][1], sk, r) for r in cf.rows]
     doc = as_json_object(summary)
     tables["alignment/summary.json"] = doc
+    tables |= _dispatch_tables(binary, tj, te)
     return Result(
         tables,
         tuple(pairs),

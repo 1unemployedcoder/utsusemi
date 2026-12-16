@@ -17,7 +17,11 @@ A tool is resolved to one executable, which is checked before it runs and is the
   (`patch=<file> <SHA-256>` lines) must also be the pinned one, `[openbgi_patches]`, in file-name order,
   as the build script applies them (ruling LR-60: a player built before a patch landed is refused).
 A tool that is missing raises ToolMissingError (exit 3), one off its pin ToolVersionError naming the
-tool, the pinned and the found version (exit 1). Fixed arguments and thread counts are the caller's
+tool, the pinned and the found version (exit 1). One exception, a player's conversion only (`utsusemi
+make-psp --any-homebrew-version`, lane PUBLISH: a player's Homebrew has moved past the pins): with
+$UTSUSEMI_TOOLS set to `homebrew-any`, a Homebrew tool is taken from the formula's keg whatever its
+version, once it prints a version of the tool's form, and the package's manifest records what was taken
+(`taken`); the gate and data-check never set it. Fixed arguments and thread counts are the caller's
 (subsystems/converter.md section 5). Recording every input in the build manifest is the other half of
 INV-CONV-2; it arrives with the manifest (`psp.manifest`)."""
 
@@ -39,6 +43,8 @@ from .hashing import sha256_file
 from .repo import REPO_ROOT
 
 VERSIONS = REPO_ROOT / "tools" / "versions.toml"
+TOOLS_ENV = "UTSUSEMI_TOOLS"
+ANY_HOMEBREW = "homebrew-any"  # a player's conversion: Homebrew's version of a tool when its pin's keg is absent
 TOOLS_DIR = REPO_ROOT / ".tools"
 
 
@@ -137,6 +143,8 @@ def _brew_version(name: str, tool: BrewTool, exe: Path, pin: str) -> str:
             f"(brew install {tool.formula})"
         )
     formula, keg = real.relative_to(cellar).parts[:2]
+    if formula == tool.formula and keg != pin and os.environ.get(TOOLS_ENV) == ANY_HOMEBREW:
+        return _any_version(name, tool, exe, keg)
     if formula != tool.formula or keg != pin:
         raise ToolVersionError(
             f"{name}: pinned {tool.formula} {pin}, found {formula} {keg} ({real}); "
@@ -149,6 +157,36 @@ def _brew_version(name: str, tool: BrewTool, exe: Path, pin: str) -> str:
     if found != upstream:
         raise ToolVersionError(f"{name}: pinned {pin} (prints {upstream}), found a program printing {found} ({real})")
     return pin
+
+
+def _any_version(name: str, tool: BrewTool, exe: Path, keg: str) -> str:
+    """A player's Homebrew keg off the pin (see the module text): taken when the program prints a version of the
+    tool's form; its keg is what `taken` reports."""
+    p = subprocess.run([str(exe), *tool.version_args], capture_output=True, text=True, timeout=60, check=False)
+    if not re.search(tool.pattern, p.stdout + p.stderr, re.M):
+        raise ToolVersionError(f"{name}: {exe} prints no {tool.formula} version; brew reinstall {tool.formula}")
+    return keg
+
+
+def taken(name: str) -> str:
+    """The version of tool `name` a conversion takes now: its pin, or with $UTSUSEMI_TOOLS=homebrew-any the keg
+    found off the pin, `<keg> (pinned <pin>)` (the manifest records it)."""
+    exe = resolve(name)
+    st = exe.stat()
+    got = _checked(name, str(exe), st.st_mtime_ns, st.st_size, str(VERSIONS))
+    pin = pins(VERSIONS)[name]
+    return pin if got == pin else f"{got} (pinned {pin})"
+
+
+def start_converter(argv: Sequence[str]) -> subprocess.Popen[str]:
+    """The converter's own interpreter in a child process with `argv` (argv[0] must be it: no external program,
+    which only `run` starts, each at its pin), its stdout and stderr piped as text: the patcher's run of make-psp,
+    whose progress it reads line by line (cli.patcher)."""
+    import sys
+
+    if not argv or argv[0] != sys.executable:
+        raise ConverterError(f"start_converter: {argv[:1]} is not this interpreter ({sys.executable})")
+    return subprocess.Popen(list(argv), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
 
 def _stamp(path: Path) -> dict[str, str]:

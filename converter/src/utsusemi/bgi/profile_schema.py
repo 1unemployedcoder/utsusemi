@@ -635,6 +635,83 @@ def validate_names(doc: object) -> list[str]:
 TABLE = re.compile(r"^alignment/(en|kohd)/([0-9a-f]{16})\.json$")
 
 
+# dispatch.json (utsusemi.bgi.dispatch): per copy, rows of token, module (the FNV-1a 64 of its name), the values its
+# handler pops and pushes; nothing else of the reference's scan (no address, no parameter, no label)
+DISPATCH_FORMAT = "utsusemi-dispatch/1"
+DISPATCH_COLUMNS = ["token", "module", "args", "result"]
+TOKEN_MAX = 0xFFFF  # a command token of the scenario's bytecode (a 16-bit word)
+STACK_MAX = 64  # values a handler pops or pushes; a wider number could carry a secret
+
+
+def _bounded(top: int) -> Check:
+    def check(v: object, at: str, bad: list[str]) -> None:
+        if not (isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= top):
+            bad.append(f"{at}: not a whole number from 0 to {top}")
+
+    return check
+
+
+DISPATCH_ROW = fixed(_bounded(TOKEN_MAX), pattern(NAME), _bounded(STACK_MAX), _bounded(STACK_MAX))
+DISPATCH = obj(
+    {
+        "format": enum(DISPATCH_FORMAT),
+        "columns": enum(DISPATCH_COLUMNS),
+        "jp": array(DISPATCH_ROW),
+        "en": array(DISPATCH_ROW),
+    }
+)
+
+
+def validate_dispatch(doc: object) -> list[str]:
+    """Errors of dispatch.json against DISPATCH (empty: valid): each copy's rows by token, each token once."""
+    bad = _run(DISPATCH, doc)
+    if bad or not isinstance(doc, dict):
+        return bad
+    for c in ("jp", "en"):
+        tokens = [r[0] for r in doc[c]]
+        if tokens != sorted(set(tokens)):
+            bad.append(f"{c}: tokens not in order, or one repeated")
+    return bad
+
+
+# measured.json (cli.cost `_measured`, tools/shipmeasured.py): the PSP runs' GE times by site the package's cost pass
+# takes, shipped so that a player's conversion takes the same remedies (lane PUBLISH): per run its name (a run's date
+# and time), per site a row of SITE_FIELDS (its unit file's hash, the source offset, its bound's and the GE's p99 in ms,
+# frames, misses, the GE's misses and their median time), the pairs it drew in class X and the BLUR ops it factored by
+# hash, and per class of frame the model's error band; numbers and hashes only (a run's name: its date and time, a
+# session window's with our label of its window, tools/window.py; G-DATA-2 searches this file like any other)
+MEASURED_FORMAT = "utsusemi-measured/5"
+SITE_FIELDS = ["file_hash", "src", "p99_ms", "ge_p99_ms", "frames", "missed", "ge_missed", "ge_missed_ms"]
+MEASURED_COLUMNS = ["run", *SITE_FIELDS]  # a row: its run's index in `runs`, then the site's fields
+RUN_NAME = re.compile(r"^[0-9]{8}-[0-9]{6}(?:-w[a-z0-9][a-z0-9.\-]{0,15})?$")  # a run, a session window's
+MS = decimal(3)
+MEASURED = obj(
+    {
+        "format": enum(MEASURED_FORMAT),
+        "columns": enum(MEASURED_COLUMNS),
+        "bands": mapping(enum("transition", "blur", "xfade", "masked", "plain"), fixed(decimal(4), decimal(4))),
+        "runs": array(
+            obj(
+                {
+                    "run": pattern(RUN_NAME),
+                    "moved": array(fixed(file_, file_, file_)),
+                    "factors": array(fixed(file_, count)),
+                }
+            )
+        ),
+        "rows": array(fixed(count, file_, count, MS, nullable(MS), count, count, count, nullable(MS))),
+    }
+)
+
+
+def validate_measured(doc: object) -> list[str]:
+    """Errors of measured.json against MEASURED (empty: valid): every row's run one of `runs`."""
+    bad = _run(MEASURED, doc)
+    if not bad and isinstance(doc, dict) and any(r[0] >= len(doc["runs"]) for r in doc["rows"]):
+        bad.append("rows: a run index past `runs`")
+    return bad
+
+
 def validate(rel: str, doc: object) -> list[str]:
     """The schema of a profile file by its path (relative to the profile folder); a path no schema covers
     is refused."""
@@ -651,6 +728,8 @@ def validate(rel: str, doc: object) -> list[str]:
         "hints.json": validate_hints,
         "framing.json": validate_framing,
         "names.json": validate_names,
+        "dispatch.json": validate_dispatch,
+        "measured.json": validate_measured,
     }
     if rel in by_name:
         return by_name[rel](doc)

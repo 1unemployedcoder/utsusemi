@@ -47,7 +47,7 @@ if TYPE_CHECKING:
     from .report import Sub
 
 FONTS = common.REPO_ROOT / ".tools" / "fonts"
-COPY_ARGS = ("game", "en_game", "census_dir", "inventory", "en_inventory", "align", "traces", "channels")
+COPY_ARGS = ("game", "en_game", "census_dir", "inventory", "en_inventory", "align", "channels")
 
 
 def cmd_convert(a: argparse.Namespace) -> Report:
@@ -146,6 +146,7 @@ def middle(
     layouts, the resolver: `--middle`)."""
     from ..bgi import resolve, tracecheck
     from ..bgi.profiles.subahibi import interface as pi
+    from ..bgi.profiles.subahibi import pacing
     from ..ir import residency
     from ..psp import target
     from . import plan, preload, textlayout, timeline
@@ -161,14 +162,17 @@ def middle(
     en = resolve.read_inventory(en_entries, pi.SPEAKERS)
     copies = (game_dir, common.existing(a.en_game, "EN copy", folder=True))
     inputs = (Path(a.channels), _pictures(copies, (entries, en_entries)))
-    traces = common.existing(a.traces, "traces folder", folder=True)
     facts = target.psp_target(Path(a.fonts))
     measured = common.existing(a.measured, "measured times") if getattr(a, "measured", None) else None
     layouts, _, bad4, (stored, routes, lists, blocks) = timeline.passes_5_10(
         game, layouts, (resolver, en), ir_out, facts, inputs, measured=measured
     )
-    frames = tracecheck.skip_pacing(tracecheck.trace_files(traces, "skip"))["skip_frames_per_page"]
-    assert isinstance(frames, int)
+    frames = pacing.SKIP_FRAMES_PER_PAGE  # the profile's (a player's conversion has no reference traces)
+    if getattr(a, "traces", None):  # the reference's skip traces must keep the same pacing
+        traces = common.existing(a.traces, "traces folder", folder=True)
+        kept = tracecheck.skip_pacing(tracecheck.trace_files(traces, "skip"))["skip_frames_per_page"]
+        if kept != frames:
+            bad4 = [*bad4, f"skip pacing: the traces keep {kept} frames a page, the profile {frames} (bgi.profiles)"]
     planned, bad5 = plan.build(game, layouts, resolver, (stored, routes or {}, lists, blocks), frames)
     with (ir_out / "plan.json").open("w", encoding="utf-8") as f:
         common.json_dump(plan.facts(planned), f)
@@ -237,7 +241,11 @@ def add_convert(sub: Sub) -> None:
     s.add_argument("--inventory", help="the JP copy's inventory entries.csv (inventory.json beside it)")
     s.add_argument("--en-inventory", help="the EN copy's inventory entries.csv (inventory.json beside it)")
     s.add_argument("--align", help="the alignment folder (pairs.jsonl, cross-file.jsonl, summary.json)")
-    s.add_argument("--traces", help="the JP copy's trace folder (the reference's skip traces' pacing)")
+    s.add_argument(
+        "--traces",
+        help="the JP copy's trace folder: the reference's skip traces' pacing, checked against the profile's "
+        "(bgi.profiles.subahibi.pacing; without it the profile's value is taken as it is)",
+    )
     s.add_argument("--channels", help="the copy's sounds' channel measurements (`utsusemi channels`' channels.json)")
     s.add_argument(
         "--measured",

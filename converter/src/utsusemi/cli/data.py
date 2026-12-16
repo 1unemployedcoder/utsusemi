@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 
 from .. import common
 from ..common import jsonout
-from .report import Report, add_json, path_text
+from .report import Report, UsageError, add_json, path_text
 
 if TYPE_CHECKING:
     from ..bgi.align import Result
@@ -30,9 +30,30 @@ CHANNELS = "channels.json"  # the channel measurements of the copy's sounds (uts
 DECODE_TABLE = "decode.json"  # the decode digests of the copies (utsusemi.bgi.decode_digest)
 HINTS_TABLE = "hints.json"  # the framing hints of the shown pictures (utsusemi.bgi.hints)
 # profile tables another command writes, which align neither writes, compares nor removes: the owner's framing
-# decisions (`utsusemi frame-review`, decision D5 of wave 4) and the gate's denylist of game names (G-DATA-2,
-# `tools/gamenames.py names --write`)
-OTHERS = frozenset({"framing.json", "names.json"})
+# decisions (`utsusemi frame-review`, decision D5 of wave 4), the gate's denylist of game names (G-DATA-2,
+# `tools/gamenames.py names --write`) and the PSP's measured times a player's conversion takes (tools/shipmeasured.py)
+OTHERS = frozenset({"framing.json", "names.json", "measured.json"})
+
+
+def _skipped(root: Path, from_profile: bool, no_kohd: bool) -> frozenset[str]:
+    """The profile's tables a check makes no copy of (see `_drift`): the dispatch facts it read from the profile, and
+    without the KoHD patch its tables."""
+    from ..bgi import dispatch, profile
+
+    out = {dispatch.FILE} if from_profile else set()
+    if no_kohd:
+        out |= {str(p.relative_to(root)) for p in profile.files(root) if p.parent.name == "kohd"}
+    return frozenset(out)
+
+
+def _with_kohd_of(summary: common.JsonObject, root: Path) -> common.JsonObject:
+    """This run's summary with the profile's KoHD part (a check without the patch compares everything else)."""
+    p = root / "alignment" / "summary.json"
+    have = json.loads(p.read_text(encoding="ascii")) if p.is_file() else {}
+    out = {k: v for k, v in summary.items() if k != "kohd"}
+    if isinstance(have, dict) and "kohd" in have:  # last, where a run with the patch puts it (bgi.align.run)
+        out["kohd"] = have["kohd"]
+    return out
 
 
 def _published_check(root: Path) -> str | None:
@@ -43,12 +64,17 @@ def _published_check(root: Path) -> str | None:
 
 
 def _drift(
-    tables: dict[str, common.JsonObject], root: Path, key_check: str, digests: dict[str, CopyDigest]
+    tables: dict[str, common.JsonObject],
+    root: Path,
+    key_check: str,
+    digests: dict[str, CopyDigest],
+    skipped: frozenset[str] = frozenset(),
 ) -> tuple[list[str], str]:
     """(problems, copy check) of the profile folder against the tables of this alignment (`--check`): a wrong
     copy (the profile's key check value is not this JP copy's: nothing else is compared, "wrong_copy") or a
     drift of the same copy (a table not current, "same_copy"); a decode digest that differs is named with
-    its copy and both values (INV-CONV-5)."""
+    its copy and both values (INV-CONV-5). `skipped`: the profile's tables this run does not make (a player's
+    conversion: the dispatch facts it read, the KoHD tables without the KoHD patch), whose absence is no drift."""
     from ..bgi import decode_digest, profile
 
     have = _published_check(root)
@@ -66,7 +92,7 @@ def _drift(
         recorded = json.loads(p.read_text(encoding="ascii")) if p.is_file() else None
         found = decode_digest.differences(recorded, digests) if rel == DECODE_TABLE else []
         bad += found or [f"{rel} drifted: not what this copy aligns to (run `utsusemi align` without --check)"]
-    bad += [f"{rel} drifted: not written by this alignment" for rel in sorted(have_files - set(tables))]
+    bad += [f"{rel} drifted: not written by this alignment" for rel in sorted(have_files - set(tables) - skipped)]
     return bad, "same_copy"
 
 
@@ -202,9 +228,14 @@ def cmd_align(a: argparse.Namespace) -> Report:
     kohd = common.existing(a.kohd, "KoHD patch folder", folder=True) if a.kohd else None
     out = common.outside_repo(a.out)
     root = Path(a.profile).expanduser().resolve() if a.profile else profile.PROFILE_DIR
-    binary = openbgi.find_binary(a.openbgi)
+    from_profile = bool(getattr(a, "profile_dispatch", False))
+    if from_profile and not a.check:
+        raise UsageError(
+            "align: --profile-dispatch only with --check (the profile's dispatch facts are never rewritten)"
+        )
+    binary = None if from_profile else openbgi.find_binary(a.openbgi)
     digests = _decode_digests(a, jp, en)
-    res = align.run(jp, en, binary, kohd, set(DEBUG_FILES), KOHD_CROSS_FILES, (KOHD_FILE, KOHD_README))
+    res = align.run(jp, en, binary, kohd, set(DEBUG_FILES), KOHD_CROSS_FILES, (KOHD_FILE, KOHD_README), root)
     jp_pics, en_pics = ui.picture_index(jp, res.key), ui.picture_index(en, res.key)
     ui_doc = ui.build(res, jp_pics, en_pics)
     sources = picture_sources.classify_copies(jp, en, ui.differing(jp_pics, en_pics), res.key)
@@ -220,7 +251,10 @@ def cmd_align(a: argparse.Namespace) -> Report:
         bad.append(f"placements: {unmatched} misfits name no picture whose decision takes the EN picture")
     copy_check = None
     if a.check:
-        drift, copy_check = _drift(tables, root, res.key.check_value(), digests)
+        skipped = _skipped(root, from_profile, kohd is None)
+        if kohd is None:  # the summary compared without its KoHD part, which only the patch gives
+            tables["alignment/summary.json"] = _with_kohd_of(tables["alignment/summary.json"], root)
+        drift, copy_check = _drift(tables, root, res.key.check_value(), digests, skipped)
         bad += drift
         if copy_check == "same_copy" and (root / "ui.json").is_file():  # every picture key: a loaded entry
             bad += ui.check_keys(json.loads((root / "ui.json").read_text(encoding="ascii")), jp_pics, en_pics)
@@ -316,6 +350,12 @@ def add_align(sub: Sub) -> None:
         "--profile", help="the game profile folder the tables go to (default: utsusemi/bgi/profiles/subahibi/)"
     )
     s.add_argument("--openbgi", help="the OpenBGI binary (default: .tools/openbgi/bin/openbgi)")
+    s.add_argument(
+        "--profile-dispatch",
+        action="store_true",
+        help="with --check: the copies' dispatch facts from the profile (dispatch.json), not scanned by the reference "
+        "(a player's conversion, `utsusemi make-psp`)",
+    )
     s.add_argument(
         "--placements",
         help="placements.json of `utsusemi lower --traces` (outside the repository): the pictures whose EN picture of "

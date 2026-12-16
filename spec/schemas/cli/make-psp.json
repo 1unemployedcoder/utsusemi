@@ -1,0 +1,86 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "make-psp.json",
+ "title": "utsusemi make-psp --json",
+ "description": "A player's conversion: his copies checked against the game profile and converted, the memory card's folder written.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "command",
+  "ok",
+  "exit"
+ ],
+ "allOf": [
+  {
+   "$ref": "common.json#/$defs/outcome"
+  }
+ ],
+ "properties": {
+  "command": {
+   "const": "make-psp"
+  },
+  "ok": {
+   "type": "boolean",
+   "description": "true exactly when exit is 0"
+  },
+  "exit": {
+   "$ref": "common.json#/$defs/exit"
+  },
+  "error": {
+   "$ref": "common.json#/$defs/error"
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "kohd",
+    "out",
+    "failed_step",
+    "card",
+    "card_files",
+    "card_bytes"
+   ],
+   "properties": {
+    "version": {
+     "enum": [
+      "hd+steam",
+      "steam"
+     ],
+     "description": "the version made"
+    },
+    "kohd": {
+     "type": "boolean",
+     "description": "whether the KoHD patch was given"
+    },
+    "out": {
+     "$ref": "common.json#/$defs/path",
+     "description": "the output folder"
+    },
+    "failed_step": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "the step that failed (null: none)"
+    },
+    "card": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "the card's folder (PSP/GAME/utsusemi), null when no card was made"
+    },
+    "card_files": {
+     "$ref": "common.json#/$defs/count",
+     "description": "files in the card's folder"
+    },
+    "card_bytes": {
+     "$ref": "common.json#/$defs/count",
+     "description": "their bytes"
+    }
+   },
+   "description": "the conversion's outcome"
+  }
+ }
+}

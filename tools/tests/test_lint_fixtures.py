@@ -139,3 +139,14 @@ def test_the_data_rules_scan_the_fixtures_too() -> None:
 
 def _opts(*checks: str) -> lint.Options:
     return lint.Options(checks=list(checks), json=False, data=None, build=None, map=[], fixture=None)
+
+
+def test_the_pinned_sdk_header_list_is_the_installed_release_s() -> None:
+    """L-CR-5 reads PSPSDK's header names from tools/versions.toml, not from the machine: the list must be the pinned
+    release's own (psp/sdk/include/*.h of the PSPDEV the gate builds with)."""
+    import tomllib
+
+    pinned = tomllib.loads((ROOT / "tools" / "versions.toml").read_text(encoding="utf-8"))["pspdev"]["sdk_headers"]
+    installed = sorted(p.name for p in (PSPDEV / "psp" / "sdk" / "include").glob("*.h"))
+    assert installed, f"no PSPDEV headers under {PSPDEV}"
+    assert pinned == installed
