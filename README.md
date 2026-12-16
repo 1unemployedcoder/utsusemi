@@ -27,7 +27,7 @@ decodes.
 ## The copies the converter reads
 
 - the Japanese HD edition of *Subarashiki Hibi* (version 1.647);
-- the English release on Steam;
+- the English release on Steam, with JAST's full-content patch applied. An unpatched Steam folder is refused;
 - optionally, the KoHD English fan patch folder.
 
 The profile records hashes of the editions it was built from. `make data-check` compares each copy with them and

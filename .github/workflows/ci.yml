@@ -27,6 +27,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       UTSUSEMI_CI_RUNNER: "1"
+      UTSUSEMI_TK_SMOKE: "1"  # the patcher's window built once (converter/tests/test_patcher.py)
       PYTHONDONTWRITEBYTECODE: "1"
     defaults:
       run:
@@ -36,6 +37,20 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - name: Build the converter and its C extensions
         run: uv sync --locked --project converter
+      - name: The pinned fonts (tools/versions.toml, each kept only at its SHA-256)
+        run: |
+          uv run --locked --project converter python -I - <<'PY'
+          import hashlib, pathlib, tomllib, urllib.request
+          pins = tomllib.loads(pathlib.Path("tools/versions.toml").read_text(encoding="utf-8"))
+          out = pathlib.Path(".tools/fonts")
+          out.mkdir(parents=True, exist_ok=True)
+          for name in ("font_latin", "font_cjk", "font_latin_bold", "font_cjk_bold"):
+              pin = pins[name]
+              data = urllib.request.urlopen(pin["url"], timeout=120).read()
+              if hashlib.sha256(data).hexdigest() != pin["sha256"]:
+                  raise SystemExit(f"{pin['file']}: not the pinned SHA-256")
+              (out / pin["file"]).write_bytes(data)
+          PY
       - name: Lint (G-DATA-2 by its forms, provenance)
         run: uv run --locked --project converter python -I -B tools/lint.py data prov
       - name: Converter tests (synthetic data)

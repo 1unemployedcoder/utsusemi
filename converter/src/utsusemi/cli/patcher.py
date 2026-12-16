@@ -158,7 +158,12 @@ def _chooser(var: Any, ask: Any) -> Any:  # pragma: no cover - the view
     return choose
 
 
-def window(p: Patcher) -> None:  # pragma: no cover - the view; Patcher holds the logic the tests prove
+def window(p: Patcher) -> None:  # pragma: no cover - opens the window
+    build(p)[0].mainloop()
+
+
+def build(p: Patcher) -> tuple[Any, Any]:
+    """The window over `p` and its KoHD box, not yet shown (`window` runs it; CI builds it once, UTSUSEMI_TK_SMOKE)."""
     import tkinter as tk
     from tkinter import filedialog, ttk
 
@@ -223,7 +228,7 @@ def window(p: Patcher) -> None:  # pragma: no cover - the view; Patcher holds th
 
     make.configure(command=start)
     sync()
-    root.mainloop()
+    return root, kohd_box
 
 
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - opens the window

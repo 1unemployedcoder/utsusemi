@@ -432,8 +432,8 @@ EN <-> JP alignment of every text unit and the UI-visible strings: content-free 
 
     uv run utsusemi align --jp JP --en EN [--kohd KOHD] --jp-inventory JP_INVENTORY
                           --en-inventory EN_INVENTORY --out OUT [--profile PROFILE] [--openbgi OPENBGI]
-                          [--placements PLACEMENTS] [--shown SHOWN] [--check | --accept-decode-change]
-                          [--json]
+                          [--profile-dispatch] [--placements PLACEMENTS] [--shown SHOWN]
+                          [--check | --accept-decode-change] [--json]
 
 | argument | meaning | default |
 |---|---|---|
@@ -445,6 +445,7 @@ EN <-> JP alignment of every text unit and the UI-visible strings: content-free 
 | `--out OUT` | output folder for the texts: pairs.jsonl, alignment.md, ui.md (outside the repository) |  |
 | `--profile PROFILE` | the game profile folder the tables go to (default: utsusemi/bgi/profiles/subahibi/) |  |
 | `--openbgi OPENBGI` | the OpenBGI binary (default: .tools/openbgi/bin/openbgi) |  |
+| `--profile-dispatch` | with --check: the copies' dispatch facts from the profile (dispatch.json), not scanned by the reference (a player's conversion, `utsusemi make-psp`) |  |
 | `--placements PLACEMENTS` | placements.json of `utsusemi lower --traces` (outside the repository): the pictures whose EN picture of other dimensions does not fit a placement the timeline shows, listed for review (the JP picture); without it the ones pictures.json already lists stay listed |  |
 | `--shown SHOWN` | shown.json of `utsusemi lower` (outside the repository): the pictures the IR shows, whose framing hints (face boxes, text regions) go to hints.json; without it hints.json stays as recorded |  |
 | `--check` | write nothing into the profile; fail when its tables differ (a decode digest named with both values) |  |
@@ -586,7 +587,7 @@ build a package with the back end into a folder outside the repository.
 | `--inventory INVENTORY` | the JP copy's inventory entries.csv (inventory.json beside it) |  |
 | `--en-inventory EN_INVENTORY` | the EN copy's inventory entries.csv (inventory.json beside it) |  |
 | `--align ALIGN` | the alignment folder (pairs.jsonl, cross-file.jsonl, summary.json) |  |
-| `--traces TRACES` | the JP copy's trace folder (the reference's skip traces' pacing) |  |
+| `--traces TRACES` | the JP copy's trace folder: the reference's skip traces' pacing, checked against the profile's (bgi.profiles.subahibi.pacing; without it the profile's value is taken as it is) |  |
 | `--channels CHANNELS` | the copy's sounds' channel measurements (`utsusemi channels`' channels.json) |  |
 | `--measured MEASURED` | a hardware run's GE times by site (`ir.pricing.Measured`, ruling LR-193; JSON outside the repository): a site measured within the budget takes no remedy |  |
 | `--out OUT` | output folder (outside the repository): the packs, manifest.json, budget.json, ir/ |  |
@@ -655,6 +656,42 @@ build a package with the back end into a folder outside the repository.
 | `plan` | object | with the copies: the package plan's counts (cli.plan.facts: per class its assets per kind, the units, curve tables, characters, the pictures stored at canvas scale for want of a stored scale, the movies whose fit or crop is provisional, whether the unit-block preload plan is given, the saves: resumable and CALL sites and the keys the units add for them, the speed table's fades: the longest, the shortest interval of a fading speed, the most glyphs fading at once) |
 | `middle_failures` | count | with the copies: the failures of the middle's checks (printed one per line without --json) |
 | `unit_blocks` | object | with the copies: the unit blocks' PRELOADs priced at the final sizes (ir.blocks.Blocks.check): the CALL sites and uses pass 9's sessions run, the PRELOADs placed, the short uses and their sites (no lead-in point admits the callee's block), the residency stalls and their sites the replayed loader finds at a CALL, the blocks' reads late for their deadlines and the other reads they make late (INV-IO-1) |
+
+### `utsusemi make-psp`
+
+a player's conversion: his copies to the memory card's folder.
+
+    uv run utsusemi make-psp --version VERSION [--jp JP] --en EN [--kohd KOHD] --out OUT --eboot EBOOT
+                             [--measured MEASURED] [--fonts FONTS] [--cache CACHE] [--workers WORKERS]
+                             [--progress] [--any-homebrew-version] [--json]
+
+| argument | meaning | default |
+|---|---|---|
+| `--version VERSION` | hd+steam (the JP HD copy and the EN Steam copy) or steam |  |
+| `--jp JP` | the JP HD copy's folder (hd+steam) |  |
+| `--en EN` | the EN Steam copy's folder |  |
+| `--kohd KOHD` | the KoHD patch folder (optional, hd+steam only) |  |
+| `--out OUT` | a new folder (outside the repository): OUT/PSP/GAME/utsusemi and OUT/work |  |
+| `--eboot EBOOT` | the runtime's product build (EBOOT.PBP; make -C engine) |  |
+| `--measured MEASURED` | the PSP's measured times (default: the game profile's measured.json) |  |
+| `--fonts FONTS` | the pinned fonts' folder | `.tools/fonts` |
+| `--cache CACHE` | the encoding cache's folder (default: OUT/work/package/cache) |  |
+| `--workers WORKERS` | encoding processes (default: half the CPU count) |  |
+| `--progress` | each step's start and end as a JSON line on stderr |  |
+| `--any-homebrew-version` | take Homebrew's ffmpeg, lame and x264 at any version (the manifest records it), not only the pins |  |
+| `--json` | print one JSON document (spec/schemas/cli/) instead of prose |  |
+
+`--json`: A player's conversion: his copies checked against the game profile and converted, the memory card's folder written. The `result` (`spec/schemas/cli/make-psp.json`):
+
+| field | type | meaning |
+|---|---|---|
+| `version` | `hd+steam` / `steam` | the version made |
+| `kohd` | boolean | whether the KoHD patch was given |
+| `out` | string | the output folder |
+| `failed_step` | string or null | the step that failed (null: none) |
+| `card` | string or null | the card's folder (PSP/GAME/utsusemi), null when no card was made |
+| `card_files` | count | files in the card's folder |
+| `card_bytes` | count | their bytes |
 
 ### `utsusemi frame-review`
 

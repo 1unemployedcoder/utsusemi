@@ -9,6 +9,7 @@ and a run in a child process against a stand-in make-psp."""
 from __future__ import annotations
 
 import json
+import os
 import sys
 import threading
 from pathlib import Path
@@ -101,3 +102,18 @@ def test_a_run_in_a_child_process_hands_its_lines_and_end(tmp_path: Path, monkey
     assert ended.wait(30)
     assert [Patcher.progress(x) for x in got] == [(1 / 7, "inventory-jp: done")]
     assert Patcher.outcome(*result[0])[0]
+
+
+@pytest.mark.skipif(
+    os.environ.get("UTSUSEMI_TK_SMOKE") != "1", reason="the window is built where a display is meant for it (CI)"
+)
+def test_the_window_builds_and_its_kohd_box_follows_the_version(tmp_path: Path) -> None:
+    """CI's runners (UTSUSEMI_TK_SMOKE=1, .github/workflows/ci.yml) build the window on macOS and Windows; the gate,
+    on the developer's Mac, does not open windows."""
+    p = _ready(tmp_path, version="steam")
+    root, kohd_box = patcher.build(p)
+    try:
+        root.update_idletasks()
+        assert kohd_box.instate(["disabled"])
+    finally:
+        root.destroy()
