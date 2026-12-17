@@ -44,7 +44,7 @@ from utsusemi.common.jsonout import NotJsonError
 def _tables() -> Iterator[tuple[str, Any]]:
     for p in profile.files():
         if p.suffix == ".json":
-            yield p.relative_to(profile.PROFILE_DIR).as_posix(), json.loads(p.read_text(encoding="ascii"))
+            yield profile.rel(p), json.loads(p.read_text(encoding="ascii"))
 
 
 def test_every_profile_file_is_ascii() -> None:
@@ -52,7 +52,7 @@ def test_every_profile_file_is_ascii() -> None:
     for p in profile.files():
         data = p.read_bytes()
         if any(b > 0x7F for b in data):
-            bad.append(p.relative_to(profile.PROFILE_DIR).as_posix())
+            bad.append(profile.rel(p))
     assert bad == []
 
 
@@ -75,7 +75,7 @@ def test_every_profile_table_has_one_declared_writer_that_writes_exactly_its_own
     from utsusemi.cli import data, menuart
     from utsusemi.ir import menupos
 
-    rels = [str(p.relative_to(profile.PROFILE_DIR)) for p in profile.files() if p.suffix == ".json"]
+    rels = [profile.rel(p) for p in profile.files() if p.suffix == ".json"]
     assert [rel for rel in rels if profile_schema.writer(rel) is None] == [] and len(rels) >= 1
     assert {t.writer for t in profile_schema.TABLES.values()} == set(profile_schema.WRITERS)
     align_tables = (
@@ -100,6 +100,22 @@ def test_every_profile_table_has_one_declared_writer_that_writes_exactly_its_own
         "hints.json: declared align's, but align does not write it",
         "pictures.json: declared align's, but align does not write it",
     ]
+
+
+def test_a_windows_path_of_a_profile_table_finds_its_writer() -> None:
+    """Ruling LR-373: on Windows a path's own string has backslashes, so a table's name is taken with `profile.rel`
+    (forward slashes on every system) before the schemas and the writers are asked; a Windows path of every kind of
+    table, the alignment tables' pattern included, finds its writer."""
+    from pathlib import PureWindowsPath
+
+    root = PureWindowsPath("C:\\zq\\profile")
+    for name, writer in (
+        ("alignment\\en\\0123456789abcdef.json", profile_schema.ALIGN),
+        ("alignment\\summary.json", profile_schema.ALIGN),
+        ("menu_offsets.json", profile_schema.MENU_REVIEW),
+    ):
+        got = profile.rel(root / name, root)
+        assert "\\" not in got and profile_schema.writer(got) == writer, (got, writer)
 
 
 def test_judgement_strings_are_not_hashed_texts(tmp_path: Path) -> None:
@@ -324,7 +340,7 @@ def test_the_unkeyed_hash_of_a_short_line_is_in_no_table(tmp_path: Path) -> None
     name = "\u7d75"
     assert name_hash(f"x-{key.text_hash(name)}") in text and f"x-{key.text_hash(name)}" not in text
     assert hashlib.sha256(name.encode()).hexdigest()[:16] not in text
-    for rel, doc in ((p.relative_to(prof).as_posix(), json.loads(p.read_text())) for p in profile.files(prof)):
+    for rel, doc in ((profile.rel(p, prof), json.loads(p.read_text())) for p in profile.files(prof)):
         assert profile_schema.validate(rel, doc) == [], rel  # section 2 on the regenerated profile
 
 

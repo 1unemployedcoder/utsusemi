@@ -38,7 +38,7 @@ def _skipped(root: Path, from_profile: bool, no_kohd: bool) -> frozenset[str]:
 
     out = {dispatch.FILE} if from_profile else set()
     if no_kohd:
-        out |= {p.relative_to(root).as_posix() for p in profile.files(root) if p.parent.name == "kohd"}
+        out |= {profile.rel(p, root) for p in profile.files(root) if p.parent.name == "kohd"}
     return frozenset(out)
 
 
@@ -76,7 +76,7 @@ def _own(tables: dict[str, common.JsonObject], root: Path) -> tuple[list[str], s
         for rel in sorted(tables)
         if profile_schema.writer(rel) != profile_schema.ALIGN
     ]
-    have = {p.relative_to(root).as_posix() for p in profile.files(root) if p.suffix == ".json"}  # on Windows too
+    have = {profile.rel(p, root) for p in profile.files(root) if p.suffix == ".json"}
     bad += [
         f"{rel}: no declared writer (no command writes it; utsusemi.bgi.profile_schema.TABLES)"
         for rel in sorted(have)
@@ -174,7 +174,7 @@ def _publishable(tables: dict[str, common.JsonObject], root: Path, res: Result) 
     for rel, doc in tables.items():
         bad += [f"{rel} is not content-free: {err}" for err in profile_schema.validate(rel, doc)[:3]]
     blobs = [(f"{rel} (as written)", profile.dumps(doc).encode("utf-8")) for rel, doc in sorted(tables.items())]
-    blobs += [(p.relative_to(root).as_posix(), p.read_bytes()) for p in profile.files(root)]
+    blobs += [(profile.rel(p, root), p.read_bytes()) for p in profile.files(root)]
     forms = profile.secret_forms(res.jp_files)
     bad += [f"{hit} (a secret of the profile key in a published file)" for hit in profile.find_secrets_in(forms, blobs)]
     bad += [

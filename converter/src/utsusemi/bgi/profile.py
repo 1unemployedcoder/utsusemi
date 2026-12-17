@@ -50,7 +50,7 @@ import itertools
 import json
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import NoReturn
 
 import numpy as np
@@ -259,6 +259,12 @@ def files(root: Path = PROFILE_DIR) -> list[Path]:
     return sorted(p for p in root.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
 
 
+def rel(p: PurePath, root: PurePath = PROFILE_DIR) -> str:
+    """A profile file's name as the schemas and the writers know it (profile_schema.TABLES): its path in the profile
+    folder with forward slashes on every system (on Windows a path's own string has backslashes, ruling LR-373)."""
+    return p.relative_to(root).as_posix()
+
+
 def _strings(v: object, out: list[str]) -> None:
     if isinstance(v, dict):
         for k, x in v.items():
@@ -302,11 +308,7 @@ def hashed_quotations(key: ProfileKey, docs: Iterable[object], root: Path = PROF
     out = []
     for p in files(root):
         if p.suffix == ".py":
-            out += [
-                f"{p.relative_to(root).as_posix()}:{line}"
-                for s, line in _source_strings(p)
-                if key.text_hash(s) in hashes
-            ]
+            out += [f"{rel(p, root)}:{line}" for s, line in _source_strings(p) if key.text_hash(s) in hashes]
     return sorted(out)
 
 
