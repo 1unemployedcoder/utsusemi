@@ -58,7 +58,8 @@
 # detected again on the shown pictures and compared with the profile's hints.json (`utsusemi align --check --shown`: two
 # runs equal; the counts per picture class in DATA_OUT/align/hints.json). Then T-REPRO (testing.md, INV-CONV-1): the
 # copies converted three times (`utsusemi convert`) - under two hash seeds, each with a clean cache, and under a third
-# seed through the first run's cache - and every pack and the manifest of the three byte-identical (DATA_OUT/repro/a
+# seed through the first run's cache - and every file the three write byte-identical: the packs, the manifest, the
+# budget and the IR documents, whose verdicts reach no pack (cost.json's measured times, preload.json) (DATA_OUT/repro/a
 # holds the package and its budget, budget.json: pass 10's budget part, the card, RAM and pool tables of the package as
 # written, a broken budget failing the conversion; the other runs and the second cache are removed once equal). Then
 # G-DATA-2 (ruling LR-77, the owner's decision of 2026-12-12): every file and asset name of the two inventories, of the
@@ -266,7 +267,8 @@ if ! uv run --locked utsusemi align --jp "$GAME_JP" --en "$GAME_EN" --kohd "$KOH
     status=1
 fi
 
-# T-REPRO (testing.md): three conversions, the packs and the manifests compared byte for byte
+# T-REPRO (testing.md): three conversions, every file each writes compared byte for byte (the packs, the manifest, the
+# budget, the IR documents: a verdict that depends on a set's order may reach no pack, ruling LR-368)
 log "T-REPRO: the copies converted under two hash seeds with clean caches and a third through the first one's cache"
 repro="$DATA_OUT/repro"
 rm -rf "$repro"
@@ -290,10 +292,10 @@ for run in a:1:a b:2:b c:3:a; do
     fi
 done
 if [[ $converted -eq 1 ]]; then
-    files=$(cd "$repro/a" && ls ./*.usp manifest.json)
+    files=$(cd "$repro/a" && find . -type f | LC_ALL=C sort)
     same=1
     for name in b c; do
-        if [[ "$(cd "$repro/$name" && ls ./*.usp manifest.json)" != "$files" ]]; then
+        if [[ "$(cd "$repro/$name" && find . -type f | LC_ALL=C sort)" != "$files" ]]; then
             log "T-REPRO: conversion $name wrote other files than conversion a"
             same=0
         fi

@@ -53,6 +53,9 @@ static uint32_t item(uint32_t at, uint32_t role, uint32_t state, int32_t x, int3
 
 #define R(r) US_FORMATS_UI_ART_ROLES_##r
 
+// Whether the package's art leaves out the title's and the menu's Exit (the owner's choice, ruling LR-360).
+static bool s_no_exit;
+
 // The package: the layout (no pieces; the title's, the menu's and the config's items) and one 8888 picture, a scenario
 // that waits.
 static uint32_t art_package(void) {
@@ -62,12 +65,12 @@ static uint32_t art_package(void) {
                                     R(MENU_LAST_CHOICE), R(MENU_BACKLOG), R(MENU_AUTO),       R(MENU_SKIP),
                                     R(MENU_CONFIG),      R(MENU_HIDE),    R(MENU_TITLE),      R(MENU_EXIT)};
     uint32_t n = item(0, R(TITLE_BG), 0, 0, 0, 0, 0, 0);
-    for (uint32_t i = 0; i < sizeof title / sizeof title[0]; i++) {
+    for (uint32_t i = 0; i < sizeof title / sizeof title[0] - (s_no_exit ? 1u : 0u); i++) {
         for (uint32_t st = 0; st < 2u; st++) {
             n = item(n, title[i], st, COL_X, COL_Y + COL_STEP * (int32_t)i, st * ROW_W, 0, 0);
         }
     }
-    for (uint32_t i = 0; i < sizeof menu / sizeof menu[0]; i++) {
+    for (uint32_t i = 0; i < sizeof menu / sizeof menu[0] - (s_no_exit ? 1u : 0u); i++) {
         for (uint32_t st = 0; st < 2u; st++) {
             n = item(n, menu[i], st, 0, 10 + COL_STEP * (int32_t)i, st * ROW_W, 0, 0);
         }
@@ -457,6 +460,53 @@ static void check_save_art(void) {
                   "page 2 shown");
 }
 
+// Ruling LR-360: a package whose art leaves out the title's and the menu's Exit (the PSP's HOME menu leaves the game):
+// the title drawn from its art (not the provisional list) with its other buttons only, the menu with its eleven rows
+// other than Exit, each at its column's places; the selection never reaches an Exit.
+static void check_no_exit_art(void) {
+    s_no_exit = true;
+    with_art();
+    s_h.titled = true;
+    US_TEST_CHECK(boot_as(true, false) == US_OK);
+    us_app_self()->play.vm.gflag[0] = 0;
+    title_frames();
+    uint32_t items[16];
+    int32_t xs[16];
+    int32_t ys[16];
+    uint32_t n = art_prims(items, xs, ys, 16);
+    US_TEST_CHECK(title_up() && n == 5u && "the background and four buttons, drawn from the art without Exit");
+    static const uint32_t order[] = {R(TITLE_NEW_GAME), R(TITLE_CONTINUE), R(TITLE_LOAD), R(TITLE_CONFIG)};
+    for (uint32_t i = 1; i < n && i < 5u; i++) {
+        US_TEST_CHECK(us_ui_menuart_item(items[i])->role == order[i - 1u] && "the title's buttons but Exit");
+        US_TEST_CHECK(ys[i] == COL_Y + COL_STEP * (int32_t)(i - 1u) && "at the column's places");
+    }
+    press(US_PAD_UP); // from the first button up: the last one there, config (not Exit)
+    n = art_prims(items, xs, ys, 16);
+    US_TEST_CHECK(n == 5u && us_ui_menuart_item(items[4])->role == R(TITLE_CONFIG) &&
+                  us_ui_menuart_item(items[4])->state == 1u && "the selection wraps to config");
+    s_no_exit = false;
+}
+
+static void check_no_exit_menu(void) {
+    s_no_exit = true;
+    with_art();
+    s_h.sessions_left = 1;
+    US_TEST_CHECK(boot_as(true, false) == US_OK);
+    (void)frames_until(in_play, 200);
+    press(US_PAD_START);
+    for (uint32_t n = 0; n < 5u; n++) {
+        US_TEST_CHECK(frame() == US_APP_CONTINUE);
+    }
+    US_TEST_CHECK(us_ui_screen() == US_UI_SCREEN_MENU);
+    uint32_t items[16];
+    int32_t xs[16];
+    int32_t ys[16];
+    const uint32_t n = art_prims(items, xs, ys, 16);
+    US_TEST_CHECK(n == 11u && "eleven rows drawn from the art, no Exit");
+    US_TEST_CHECK(n == 11u && us_ui_menuart_item(items[10])->role == R(MENU_TITLE) && ys[10] == 10 + 10 * COL_STEP);
+    s_no_exit = false;
+}
+
 // A screen whose picture the cache refuses (an item naming a ui asset the package lacks): its provisional list, frame
 // after frame, and no art.
 static void check_refused(void) {
@@ -480,5 +530,7 @@ int main(void) {
     child(check_config_speakers, "the config's speakers from the art");
     child(check_save_art, "the save screen from its art");
     child(check_refused, "a screen whose picture the cache refuses");
+    child(check_no_exit_art, "the title from art without its Exit");
+    child(check_no_exit_menu, "the in-game menu from art without its Exit");
     return us_test_result("test_ui_art_screens");
 }

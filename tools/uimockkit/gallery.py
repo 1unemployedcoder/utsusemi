@@ -35,6 +35,7 @@ from .built import (
     _screen,
     _text,
     extra_order,
+    offered,
     pack_asset,
     panel,
     title_order,
@@ -197,7 +198,7 @@ def screens(package: Path, b: Built) -> list[Screen]:
     if g is None:
         raise art.ArtError("the package's layout names no gallery")
     hd, sb = g.head, b.seen_bits
-    order = title_order(False, True)
+    order = offered(b, title_order(False, True))
     cs = cells(g, False)
     picks = []  # every other entry that can be unlocked, of the first page and of the second
     for page in (0, 1):

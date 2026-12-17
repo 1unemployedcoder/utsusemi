@@ -445,6 +445,22 @@ def test_names_write_check_and_name(
     assert gn.main(["name", "zqentry", *args]) == 2
 
 
+def test_names_writes_only_the_table_declared_its_own(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Ruling LR-366: names.json is declared gamenames' (profile_schema.TABLES) and its --check is the table's one
+    check; declared another writer's, `names` refuses before it reads or writes anything (exit 1)."""
+    assert profile_schema.owned(profile_schema.GAMENAMES, (gn.NAMES_REL,)) == []
+    data, kohd = _copies(tmp_path)
+    monkeypatch.setattr(profile, "PROFILE_DIR", tmp_path / "profile")
+    tables = dict(profile_schema.TABLES)
+    tables[gn.NAMES_REL] = profile_schema.Table(profile_schema.validate_names, profile_schema.ALIGN)
+    monkeypatch.setattr(profile_schema, "TABLES", tables)
+    assert gn.main(["names", "--write", "--data", str(data), "--kohd", str(kohd)]) == 1
+    assert "names.json: its declared writer is align, not gamenames" in capsys.readouterr().err
+    assert not (tmp_path / "profile" / "names.json").exists()
+
+
 def test_names_write_makes_the_key_once_private_and_never_prints_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

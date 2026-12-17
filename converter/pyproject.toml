@@ -45,8 +45,8 @@ include = ["utsusemi*"]
 "utsusemi.bgi" = ["_native.pyi"]
 "utsusemi.psp" = ["_native.pyi"]
 "utsusemi.bgi.profiles.subahibi" = ["*.json", "alignment/*.json", "alignment/*/*.json"]
-# the frame-review page's text (Russian: the owner reads it)
-"utsusemi.cli" = ["review_strings.json"]
+# the frame-review and menu-review pages' text (Russian: the owner reads it)
+"utsusemi.cli" = ["review_strings.json", "menureview_strings.json"]
 
 [tool.uv]
 # every locked package, the transitive ones included, is at least two weeks old on the pin date

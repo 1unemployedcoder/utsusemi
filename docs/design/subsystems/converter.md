@@ -462,8 +462,9 @@ that an asset's encoding does not reach keeps its file. The packs are written on
   `--version` differs. The tools this repository builds itself (the OpenBGI tools and the reference
   player) are checked by the commit and the binary SHA-256 their build stamp records.
 - Check: `make data-check` converts twice, with different `PYTHONHASHSEED` values, into two
-  folders and compares every pack byte for byte (`testing.md` T-REPRO) — hash-seed changes expose
-  any set-iteration order that reaches an output; the gate does the same on the synthetic package
+  folders and compares every file they write byte for byte, the IR documents with the packs
+  (`testing.md` T-REPRO) — hash-seed changes expose any set-iteration order that reaches an output;
+  the gate does the same on the synthetic package and on the middle's passes over synthetic units
   (T-REPRO-SYNTH). The manifest records everything needed to reproduce.
 
 ## 6. Data rule

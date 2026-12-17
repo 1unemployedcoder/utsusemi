@@ -121,3 +121,101 @@ def test_outputs_are_byte_identical_whatever_the_hash_seed(tmp_path: Path) -> No
     assert len(json.loads(files1["profile/pictures.json"])["rows"]) >= 3
     assert [k for k in files1 if files1[k] != files2[k]] == []
     assert out1 == out2
+
+
+# The middle's order-sensitive passes on synthetic units, in a fresh interpreter per hash seed (what `convert
+# --synthetic` above never runs: its script is built by hand, not lowered): pass 9's sessions, the remainder's from
+# the replay's entry states, the placements, releases and inserted `PRELOAD`s (`cli.preload._plan`, `ir.preload`;
+# preload.json's rows and counts) and pass 10's verdicts by site where hardware runs measured the frames
+# (`ir.pricing.finish`, cost.json's `measured`). Prints one JSON document.
+MIDDLE = """
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from fractions import Fraction
+from types import SimpleNamespace
+from pinsets import BG, FRAMES, TABLE, TILES, A, B, M, obj_set, unit
+from test_cost import COSTS
+from utsusemi.cli import preload as cp
+from utsusemi.cli import preload_facts as cpf
+from utsusemi.cli import timeline as clt
+from utsusemi.gen import ops as g
+from utsusemi.ir import cost, preload, pricing, residency, span
+from utsusemi.ir import model as ir
+from utsusemi.ir import timeline as tl
+
+# pass 9: paths a flag decides, each showing other pictures, entered by the replay in several states (sets of
+# assets, uses and states are what the plan walks)
+clt.seen_reads = lambda game, layouts: {}
+flag = lambda k: ir.Val(g.ValKind.GFLAG, k)
+body = []
+for k, (one, two) in enumerate(((A, B), (BG, M), (B, A), (M, BG))):
+    n = 10 * k
+    body += [ir.op("JUMP_IF", n + 1, a=flag(k), cmp=int(g.Cmp.EQ), b=ir.imm(1), target=ir.LabelRef(f"b{k}")),
+             obj_set(n + 2, one), obj_set(n + 3, two, obj=1), ir.op("JUMP", n + 4, target=ir.LabelRef(f"e{k}")),
+             ir.Label(f"b{k}"), obj_set(n + 5, two), obj_set(n + 6, one, obj=1), ir.Label(f"e{k}"),
+             ir.op("WAIT", n + 7, time=10, flags=0)]
+# then a diffusion at full level over three shown pictures: one item pins their three variants at once
+on = ir.op("DIFFUSE", 50, step=0, level=256, time=0, strength=64, flags=0)
+body += [obj_set(47, B), obj_set(48, M, obj=1), obj_set(49, A, obj=2), on,
+         ir.op("DIFFUSE_OFF", 51, time=0, lead=0, tail=0), ir.op("WAIT_FX", 52, target=0x113, flags=0)]
+variants = {"main": {(p.identity, 0): "diffuse:7,6,0:" + p.identity for p in (A, B, M)}}
+units = {"main": unit(*body)}
+used = frozenset({("main", 10 * k + j, a.identity) for k in range(4) for j in (5, 6) for a in (A, B, BG, M)})
+states = frozenset({(((int(g.ValKind.GFLAG), k), 1),) for k in range(4)} | {()})
+game = SimpleNamespace(menus={}, reach=SimpleNamespace(entries={"main": states}, reached={}))
+pins = residency.Pins({"main": units["main"].body}, {}, variants, [residency.Sizes(FRAMES, TABLE, TILES)],
+                      clock=span.Clock({}))
+plan, sessions, starts, doc = cp._plan(units, (game, {}), pins, tl.Pacing({}, Fraction(45)),
+                                       (cp._Played({}, {}, {}), used))
+placed = preload.at_command_starts(plan.placements.values(), units)
+released = preload.releases(placed, units)
+rewritten, _ = preload.insert(units, preload.at_items([*placed, *released]))
+pass9 = {"rows": cpf.rows([*placed, *released]), "coverage": doc, "starts": [[repr(m) for m in s] for s in starts],
+         "body": [repr(it) for it in rewritten["main"].body]}
+
+# per site two frames the model prices over the budget, one drawing a class-C pair that a run drew in class X: that
+# run measured the frame without it alone, so each frame has its own measured time and the site one verdict
+sites = [("main", k) for k in range(16)]
+at, pairs, moved = {}, {}, set()
+for unit, k in sites:
+    layer = cost.Layer("background", f"bg{k}", 2_000_000)
+    fade = cost.Fade(unit, f"old{k}", f"new{k}", 100_000, 400)
+    at[(unit, k)] = {cost.Stack((layer,), (fade,), ()), cost.Stack((layer,), (), ())}
+    pairs.setdefault(unit, {})[(fade.old, fade.new)] = SimpleNamespace(method=cost.C)
+    moved.add((unit, fade.old, fade.new))
+c = SimpleNamespace(at=at, pairs=pairs, costs=COSTS, culled=lambda st, site: [cost.bound(st)], geos={},
+                    bounds={"lights": {}, "streaks": {}}, unsized=set())
+runs = (pricing.Run(dict.fromkeys(sites, 4.7), frozenset(moved), frozenset()),
+        pricing.Run(dict.fromkeys(sites, 4.6), frozenset(), frozenset()))
+res = pricing.finish(c, measured=pricing.Measured(runs))
+print(json.dumps({"preload": pass9, "measured": [[list(site), p] for site, p in res.measured.items()]}))
+"""
+
+
+def test_the_middle_passes_are_byte_identical_whatever_the_hash_seed() -> None:
+    """INV-CONV-1 over the lowering's middle (T-REPRO-SYNTH's half that `convert --synthetic` cannot reach): the
+    passes whose sets of frames, sites and assets decide what they write run on the same synthetic units under two
+    hash seeds and print the same bytes. Pass 9: the plan's sessions with the remainder's, its placements, releases and
+    inserted ops (a set of assets or entry states walked in its own order would differ). Pass 10: a site the PSP
+    measured within the budget whose frames the runs
+    measured at different times (a run that drew one frame's pair in class X measured only the other) records one
+    measured time, whichever frame its set of frames yields first (ruling LR-368: two `lower` runs on the same inputs
+    recorded different PSP p99s at sites of cost.json)."""
+    outs = []
+    for seed in SEEDS:
+        env = dict(os.environ, PYTHONHASHSEED=seed)
+        p = subprocess.run(
+            [sys.executable, "-I", "-B", "-c", MIDDLE, str(Path(__file__).parent)],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert p.returncode == 0, p.stderr[-2000:]
+        outs.append(p.stdout)
+    doc1, doc2 = (json.loads(o) for o in outs)
+    assert len(doc1["measured"]) == 16, "every site measured within the budget is listed"
+    assert doc1["preload"]["rows"] and doc1["preload"]["coverage"]["remainder_sessions_kept"], "pass 9 placed loads"
+    assert doc1["preload"] == doc2["preload"], "pass 9: the same sessions, placements and inserted ops"
+    assert [r for r in doc1["measured"] if r not in doc2["measured"]] == [], "the same measured time at every site"
+    assert outs[0] == outs[1]

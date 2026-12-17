@@ -65,6 +65,43 @@ def test_every_profile_table_is_valid_and_canonical() -> None:
     assert seen >= 1
 
 
+def test_every_profile_table_has_one_declared_writer_that_writes_exactly_its_own() -> None:
+    """Ruling LR-366: every file of the profile has a declared writer (profile_schema.TABLES), and each writer writes
+    exactly the tables declared its own - align (the alignment tables by their pattern, the others by name), the
+    frame-review and menu-review pages here, steamprofile, gamenames and shipmeasured in tools/tests - so each table is
+    compared by one check; a wrong writer, an undeclared table and a declared one the writer does not write are
+    named."""
+    from utsusemi.bgi import decisions, dispatch
+    from utsusemi.cli import data, menuart
+    from utsusemi.ir import menupos
+
+    rels = [str(p.relative_to(profile.PROFILE_DIR)) for p in profile.files() if p.suffix == ".json"]
+    assert [rel for rel in rels if profile_schema.writer(rel) is None] == [] and len(rels) >= 1
+    assert {t.writer for t in profile_schema.TABLES.values()} == set(profile_schema.WRITERS)
+    align_tables = (
+        "alignment/summary.json",
+        "ui.json",
+        "pictures.json",
+        data.DECODE_TABLE,
+        data.HINTS_TABLE,
+        dispatch.FILE,
+    )
+    assert profile_schema.owned(profile_schema.ALIGN, align_tables) == []
+    assert profile_schema.writer("alignment/kohd/0123456789abcdef.json") == profile_schema.ALIGN
+    assert profile_schema.owned(profile_schema.FRAME_REVIEW, (decisions.TABLE,)) == []
+    assert profile_schema.owned(profile_schema.MENU_REVIEW, (menupos.TABLE,)) == []
+    menuart.own()
+    assert profile_schema.owned(profile_schema.ALIGN, ("ui.json", "framing-steam.json", "stray.json")) == [
+        "framing-steam.json: its declared writer is steamprofile, not align",
+        "stray.json: its declared writer is none, not align",
+        "alignment/summary.json: declared align's, but align does not write it",
+        "decode.json: declared align's, but align does not write it",
+        "dispatch.json: declared align's, but align does not write it",
+        "hints.json: declared align's, but align does not write it",
+        "pictures.json: declared align's, but align does not write it",
+    ]
+
+
 def test_judgement_strings_are_not_hashed_texts(tmp_path: Path) -> None:
     """INV-DATA-4, profile.md section 2: a string of the profile's sources whose keyed hash a table holds is a
     quotation. The judgements are ASCII; the search itself is proven on a synthetic profile (the real one

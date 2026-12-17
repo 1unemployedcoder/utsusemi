@@ -1,0 +1,22 @@
+{
+ "format": "utsusemi-menu-offsets/1",
+ "sources": {
+  "jp": {
+   "title": {
+    "group": [
+     -1,
+     33
+    ],
+    "removed": [
+     "title_exit"
+    ]
+   },
+   "title_extra": {
+    "group": [
+     0,
+     40
+    ]
+   }
+  }
+ }
+}

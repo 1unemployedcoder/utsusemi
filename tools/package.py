@@ -99,6 +99,10 @@ SHARED = (
     "tools/patches/openbgi",
     "converter/src/utsusemi/bgi/profiles",
 )
+# files under SHARED no input step's output depends on: the owner's places of the menus' buttons (ruling LR-356), which
+# only `convert` reads (`ir.menupos`; its schema holds no string but its own enumerations, so align's search of the
+# profile's strings finds nothing new in it); saving them on the menu-review page leaves the inputs' stamp as it was
+UNSHARED = ("converter/src/utsusemi/bgi/profiles/subahibi/menu_offsets.json",)
 PACKAGE = "converter/src/utsusemi"
 # the inputs' folders under a DATA_OUT (the conversion's arguments; the traces copied, never stale: measured once)
 FOLDERS = ("jp/census", "jp/inventory", "en/inventory", "align", "channels")
@@ -192,11 +196,12 @@ def roots(pkg: Path, rel: str, func: str) -> list[codedigest.Root]:
     return sorted(uses.out)
 
 
-def _bytes(root: Path, rels: list[str]) -> str:
+def _bytes(root: Path, rels: list[str], skip: tuple[str, ...] = ()) -> str:
     lines = sorted(
         f"{f.relative_to(root).as_posix()}\0{hashlib.sha256(f.read_bytes()).hexdigest()}"
         for rel in rels
         for f in _files(root, rel)
+        if f.relative_to(root).as_posix() not in skip
     )
     return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
 
@@ -206,7 +211,7 @@ def digests(root: Path) -> dict[str, str]:
     command reaches beyond the command line (`roots`, the converter's reach digest), the command line's files, the
     shared files and the interpreter."""
     pkg, setup = root / PACKAGE, root / "converter" / "setup.py"
-    shared = f"{_bytes(root, list(SHARED))}\n{sys.version}"
+    shared = f"{_bytes(root, list(SHARED), UNSHARED)}\n{sys.version}"
     out = {}
     for step, (rel, func) in INPUTS.items():
         code = codedigest.digest(roots(pkg, rel, func), root=pkg, setup=setup)

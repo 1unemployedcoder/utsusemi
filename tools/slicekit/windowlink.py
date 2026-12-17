@@ -51,7 +51,7 @@ def run(
         if time.monotonic() > deadline:
             return {"run": folder.name, "ran": False, "ok": False, "error": "PSPLink does not answer"}
         time.sleep(2.0)
-    staged = lk.stage(eboot, lk.LINK_ROOT, link.package, time.strftime("%Y%m%d-%H%M%S") + f"-w{folder.name}")
+    staged = lk.stage(eboot, lk.LINK_ROOT, link.package, f"-w{folder.name}")
     held.note(run=str(staged.folder))
     (staged.folder / "pad.txt").write_text((folder / "pad.txt").read_text(encoding="utf-8"), encoding="utf-8")
     outs = [lk._connect(link.port + lk.STDOUT), lk._connect(link.port + lk.STDERR)]  # before the start: all of it

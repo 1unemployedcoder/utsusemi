@@ -1,0 +1,79 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "menu-review.json",
+ "title": "utsusemi menu-review --json",
+ "description": "The menus' button placement page served on 127.0.0.1 until stopped (Ctrl-C); the owner's offsets of the menus' buttons written into the profile's menu_offsets.json. The document comes when the server stops.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "command",
+  "ok",
+  "exit"
+ ],
+ "allOf": [
+  {
+   "$ref": "common.json#/$defs/outcome"
+  }
+ ],
+ "properties": {
+  "command": {
+   "const": "menu-review"
+  },
+  "ok": {
+   "type": "boolean",
+   "description": "true exactly when exit is 0"
+  },
+  "exit": {
+   "$ref": "common.json#/$defs/exit"
+  },
+  "error": {
+   "$ref": "common.json#/$defs/error"
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "buttons",
+    "profile",
+    "saves",
+    "screens",
+    "screens_moved",
+    "source",
+    "url"
+   ],
+   "properties": {
+    "url": {
+     "type": "string",
+     "description": "where the page was served (127.0.0.1 only)"
+    },
+    "source": {
+     "enum": [
+      "jp",
+      "en"
+     ],
+     "description": "the package's menus: the full set's (the JP copy's) or the EN-only mode's"
+    },
+    "screens": {
+     "$ref": "common.json#/$defs/count",
+     "description": "menu screens the page showed"
+    },
+    "buttons": {
+     "$ref": "common.json#/$defs/count",
+     "description": "their buttons (a gallery page's entries by slot among them)"
+    },
+    "saves": {
+     "$ref": "common.json#/$defs/count",
+     "description": "offsets saved into the profile's table"
+    },
+    "screens_moved": {
+     "$ref": "common.json#/$defs/count",
+     "description": "screens of this source the table moves when the server stops"
+    },
+    "profile": {
+     "type": "string",
+     "description": "the game profile folder whose menu_offsets.json the page writes"
+    }
+   }
+  }
+ }
+}

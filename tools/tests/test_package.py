@@ -97,6 +97,18 @@ def test_the_command_lines_own_file_stamps_its_steps(tmp_path: Path) -> None:
     assert sorted(s for s in pk.INPUTS if after[s] != before[s]) == ["align", "channels"]
 
 
+def test_the_menus_offsets_leave_the_stamp_and_another_profile_table_moves_it(tmp_path: Path) -> None:
+    """Ruling LR-356: the owner's places of the menus' buttons, which only `convert` reads, saved on the menu-review
+    page leave every input step's stamp as it was; any other table of the profile still moves them all."""
+    root = _tree(tmp_path)
+    before = pk.digests(root)
+    profile = root / "converter" / "src" / "utsusemi" / "bgi" / "profiles" / "subahibi"
+    (profile / "menu_offsets.json").write_text('{"format": "utsusemi-menu-offsets/1", "sources": {}}\n', "ascii")
+    assert pk.digests(root) == before, "the menus' offsets moved an input step's stamp"
+    (profile / "framing.json").write_text("{}\n", encoding="ascii")
+    assert all(v != before[s] for s, v in pk.digests(root).items()), "a profile table left a step's stamp"
+
+
 def test_a_stale_or_missing_stamp_refuses_the_inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     data = tmp_path / "data"
     data.mkdir()

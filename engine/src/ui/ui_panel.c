@@ -13,7 +13,9 @@
 // (ui.md section 2 Gallery). The in-game menu's auto shows auto mode's state (ON or OFF) in the provisional list and
 // sets the other. A save is offered only at a resumable wait the script allows (INV-SCR-5's runtime side), a load only
 // where the script allows one, the backlog only with entries; a button that cannot be taken keeps its place dimmed and
-// the selection passes over it. The provisional backdrop, the dim and the dimmed level are runtime.ui.params.menu.
+// the selection passes over it. Exit, the title's and the menu's, is there unless the package's art leaves it out
+// (ruling LR-360: the PSP's HOME menu leaves the game). The provisional backdrop, the dim and the dimmed level are
+// runtime.ui.params.menu.
 
 #include "base/us_assert.h"
 #include "ui/ui_int.h"
@@ -72,8 +74,13 @@ static const item_t k_extra[] = {
     {US_UI_TEXT_BACK, US_UI_ACT_BACK, ROLE(TITLE_BACK)},
 };
 
-// Whether button `it` is there at all under `a`.
-static bool there(const item_t *it, const us_ui_able_t *a) {
+// Whether button `it` of a panel whose first button's role is `first` is there at all under `a`. Exit (the title's,
+// the in-game menu's) only where the package's art holds it or holds no button of its panel: the owner may leave it
+// out of the art (the PSP's HOME menu leaves the game; ruling LR-360), and the provisional list keeps it.
+static bool there(const item_t *it, uint32_t first, const us_ui_able_t *a) {
+    if (it->act == US_UI_ACT_EXIT) {
+        return us_ui_menuart_find(it->role, 0u) >= 0 || us_ui_menuart_find(first, 0u) < 0;
+    }
     if (it->act == US_UI_ACT_EXTRA) {
         return a->extra;
     }
@@ -86,7 +93,7 @@ static bool there(const item_t *it, const us_ui_able_t *a) {
     return it->act != US_UI_ACT_MUSIC || a->music;
 }
 
-// The buttons of the title's columns there now (main thread: items' callers use them at once).
+// The buttons of the title's columns and the in-game menu there now (main thread: items' callers use them at once).
 static item_t s_shown[US_UI_ITEMS];
 
 // Panel `p`'s buttons under `a` and their number in *n.
@@ -95,16 +102,13 @@ static const item_t *items(us_ui_panel_t p, const us_ui_able_t *a, uint32_t *n) 
         *n = (uint32_t)(sizeof k_quick / sizeof k_quick[0]);
         return k_quick;
     }
-    if (p == US_UI_PANEL_MENU) {
-        *n = (uint32_t)(sizeof k_menu / sizeof k_menu[0]);
-        return k_menu;
-    }
-    const item_t *all = p == US_UI_PANEL_TITLE ? k_title : k_extra;
-    const uint32_t count = p == US_UI_PANEL_TITLE ? (uint32_t)(sizeof k_title / sizeof k_title[0])
-                                                  : (uint32_t)(sizeof k_extra / sizeof k_extra[0]);
+    const item_t *all = p == US_UI_PANEL_MENU ? k_menu : p == US_UI_PANEL_TITLE ? k_title : k_extra;
+    const uint32_t count = p == US_UI_PANEL_MENU    ? (uint32_t)(sizeof k_menu / sizeof k_menu[0])
+                           : p == US_UI_PANEL_TITLE ? (uint32_t)(sizeof k_title / sizeof k_title[0])
+                                                    : (uint32_t)(sizeof k_extra / sizeof k_extra[0]);
     *n = 0;
     for (uint32_t i = 0; i < count; i++) {
-        if (there(&all[i], a)) {
+        if (there(&all[i], all[0].role, a)) {
             s_shown[(*n)++] = all[i];
         }
     }

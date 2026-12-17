@@ -65,7 +65,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from utsusemi.bgi import arc, profile
+from utsusemi.bgi import arc, profile, profile_schema
 from utsusemi.bgi.profile_schema import HASH_BYTES
 from utsusemi.common import JsonObject, JsonValue
 
@@ -508,6 +508,10 @@ def _scan_command(opts: Options, data_out: Path, copies: tuple[Path, ...]) -> in
 
 def _names_command(opts: Options, data_out: Path, copies: tuple[Path, ...]) -> int:
     assert opts.kohd is not None
+    owned = profile_schema.owned(profile_schema.GAMENAMES, (NAMES_REL,))
+    if owned:  # the profile's declared writers (ruling LR-366): names --write writes the tables declared its own
+        print(f"gamenames: the profile's declared writers: {owned}", file=sys.stderr)
+        return 1
     r = names_command(data_out, Path(opts.kohd).expanduser(), copies, opts.write)
     if opts.json:
         doc = {

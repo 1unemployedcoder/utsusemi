@@ -223,6 +223,23 @@ def test_the_built_menus_follow_ui_s_rules_the_column_the_cursor_the_hint() -> N
     assert any(it[0] == run.FILL and it[3] == 58 for it in sc.items), "the cursor's band under the window's row"
 
 
+def test_the_built_menus_offer_an_exit_only_where_the_art_holds_it() -> None:
+    """Ruling LR-360 (ui_panel.c there()): a package whose art leaves out the title's and the menu's Exit offers neither
+    (the mirror's orders end before them); one whose art holds them offers both."""
+    from dataclasses import replace
+
+    from utsusemi.psp import uimenu
+
+    b = _built()
+    assert built.offered(b, built.title_order(False))[-1] == "title_exit"
+    assert built.offered(b, built.MENU_ORDER) == list(built.MENU_ORDER)
+    exits = {uimenu.ROLES["title_exit"], uimenu.ROLES["menu_exit"]}
+    gone = replace(b, items=[it for it in b.items if it.role not in exits])
+    assert built.offered(gone, built.title_order(False)) == list(built.title_order(False))[:-1]
+    assert built.offered(gone, built.MENU_ORDER) == list(built.MENU_ORDER)[:-1]
+    assert built.menu_able(True, True, built.offered(gone, built.MENU_ORDER)) == [True] * 5 + [False] + [True] * 5
+
+
 def test_the_save_screen_follows_ui_s_rules_the_page_the_rows_the_panel() -> None:
     """The save screen's mirror (ui_save.c): saving's background, the page's tab in its second state, each row's plate
     and date, the cursor's band on the selected row, the panel of a used slot with its snapshot (a loose region at its

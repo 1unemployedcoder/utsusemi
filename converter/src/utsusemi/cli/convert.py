@@ -139,11 +139,13 @@ def _copies(a: argparse.Namespace, out: Path, fonts: dict[Face, Path]) -> Report
         {r: (p.rgba, p.stretch, p.text) for r, p in interface.pieces(Path(a.en_game)).items()}
     )
     # the menus' art after the pieces (ruling LR-261): the full set's from the JP copy (rulings LR-330, LR-336), with
-    # the gallery's when the copy has one (ADR-0076)
+    # the gallery's when the copy has one (ADR-0076); its buttons where the owner placed them (ruling LR-356: the
+    # profile's menu offsets, the record of those applied beside the IR for the menu-review page)
     game_jp = None if a.steam else Path(a.game)  # the Steam mode: the EN copy's menus (menuart's EN set), no gallery
-    menus = menuart.build(Path(a.en_game), fonts, 1 + len(pieces), plan.gallery, game_jp=game_jp)
+    moves = menuart.offsets(PROFILE_DIR, ir_out, game_jp)
+    menus = menuart.build(Path(a.en_game), fonts, 1 + len(pieces), plan.gallery, game_jp=game_jp, offsets=moves)
     first_sheet = 1 + len(pieces) + len(menus.pictures)
-    gal = menuart.gallery_art(game_jp, copies.picture, plan.gallery, first_sheet)
+    gal = menuart.gallery_art(game_jp, copies.picture, plan.gallery, first_sheet, moves.get("jp", {}))
     ui = pk.Interface(
         uiart.with_art(layout, menus.items, gal.index if gal is not None else 0),
         pieces,

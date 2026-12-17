@@ -511,13 +511,22 @@ def _matching_prx(pbp: Path, psp: bytes) -> Path | None:
     return next((p for p in sorted(pbp.parent.glob("*.prx")) if p.read_bytes() == psp), None)
 
 
-def stage(program: Path, root: Path = LINK_ROOT, package: str | None = None, stamp: str | None = None) -> Run:
-    """A run folder under `root` (host0:): the program's PRX (an EBOOT.PBP's own program, or a .prx), the package as
-    its argv[1] (a PSP path given as it is; a Mac folder linked into the run folder and named by its host0: path) and
-    run.json (the PRX's and the ELF's SHA-256: an exception is mapped only with the ELF the PRX came from)."""
-    stamp = stamp or time.strftime("%Y%m%d-%H%M%S")
-    folder = root / stamp
+def _fresh(root: Path, suffix: str) -> Path:
+    """A new run folder under `root`, named by the date and time it is made (to the second) and `suffix`: a name a
+    run made in the same second holds waits for the next second, so each name is its own run's time."""
+    while (folder := root / (time.strftime("%Y%m%d-%H%M%S") + suffix)).exists():
+        time.sleep(0.05)
     folder.mkdir(parents=True, exist_ok=False)
+    return folder
+
+
+def stage(program: Path, root: Path = LINK_ROOT, package: str | None = None, suffix: str = "") -> Run:
+    """A run folder under `root` (host0:; `_fresh`, `suffix`: a session window's `-w<name>`): the program's PRX (an
+    EBOOT.PBP's own program, or a .prx), the package as its argv[1] (a PSP path given as it is; a Mac folder linked
+    into the run folder and named by its host0: path) and run.json (the PRX's and the ELF's SHA-256: an exception is
+    mapped only with the ELF the PRX came from)."""
+    folder = _fresh(root, suffix)
+    stamp = folder.name
     data = program.read_bytes()
     if program.suffix.upper() == ".PBP":
         psp = pbp_psp(data)

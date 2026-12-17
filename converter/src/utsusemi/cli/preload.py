@@ -424,10 +424,8 @@ def _plan(
     the load of a use beyond it), and each unit calling it, run again from every state the replay enters it with
     (`ir.replay.Reach.entries`), a session kept where it plans an uncovered use or where the plan so far leaves a use on
     its path without its load (INV-IO-1 on its path from its own start load: a load another path holds for the same use
-    does not serve it, ruling LR-109); its counts (units, sessions run and kept, those kept for an unserved use, the
-    time they took)."""
-    import time
-
+    does not serve it, ruling LR-109); its counts (units, sessions run and kept, those kept for an unserved use; no
+    time: preload.json is the same bytes on every run, INV-CONV-1)."""
     from ..ir import blocks, model, preload
     from ..ir import timeline as tl
     from .timeline import seen_reads
@@ -459,7 +457,6 @@ def _plan(
         for chooser in cover.choosers():
             keep(_session(units, (clock, pins, sounds), name, chooser))
     plan.uncovered += cover.uncovered()
-    t0 = time.monotonic()
     ran_items = {(pt.unit, pt.index) for points in sessions for pt in points}
     left = {x for x in set(replayed) - _planned(sessions) if x[:2] not in ran_items}
     entries = game.reach.entries if game.reach is not None else {}
@@ -505,7 +502,6 @@ def _plan(
         "remainder_sessions_kept": kept,
         "remainder_sessions_kept_for_a_load": for_load,
         "calls_no_session_runs": len(calls_left),
-        "remainder_seconds": round(time.monotonic() - t0, 1),
     }
     return plan, sessions, starts, doc
 

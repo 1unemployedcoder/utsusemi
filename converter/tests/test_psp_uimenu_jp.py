@@ -293,7 +293,7 @@ def test_the_conversions_mode_picks_the_menus_source(monkeypatch: pytest.MonkeyP
         seen.append(f"en:{game}")
         raise TookEnError
 
-    def jp(game_jp: Path, fonts: object, first: int, gallery: object) -> uimenu.Sheets:
+    def jp(game_jp: Path, fonts: object, first: int, gallery: object, moves: object = None) -> uimenu.Sheets:
         seen.append(f"jp:{game_jp}:{first}")
         return uimenu.Sheets((b"jp",), ())
 

@@ -417,3 +417,16 @@ def test_slice_hw_says_a_fatal_stop_at_once_and_keeps_the_end_record(
     doc = json.loads((run / "hw.json").read_text())
     assert not doc["ok"] and doc["frames"]["stops"] == ["US_E_VM_BAD_OP -:0"]
     assert doc["perf"]["end"] == "fatal" and doc["perf"]["error"] == "US_E_VM_BAD_OP" and doc["perf"]["unit"] == "3"
+
+
+def test_two_runs_staged_in_one_second_get_their_own_folders(tmp_path: Path) -> None:
+    """A run folder is named by the second it is made and its suffix (a session window's `-w<name>`): a second run of
+    the same window staged in that second waits for the next one instead of failing on the taken name (the window
+    batch's re-run, test_window), and each name stays its run's own time."""
+    prx = tmp_path / "program.prx"
+    prx.write_bytes(b"\x7fELF")
+    first = lk.stage(prx, tmp_path / "link", None, "-w1")
+    second = lk.stage(prx, tmp_path / "link", None, "-w1")
+    assert first.folder != second.folder and first.folder.is_dir() and second.folder.is_dir()
+    assert first.folder.name.endswith("-w1") and second.folder.name.endswith("-w1")
+    assert first.folder.name < second.folder.name and second.prx == f"host0:/{second.folder.name}/program.prx"

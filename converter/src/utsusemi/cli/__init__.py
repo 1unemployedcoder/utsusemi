@@ -2,7 +2,7 @@
 # Copyright (c) 2026 The Utsusemi Authors
 # Own work.
 """`utsusemi` command line: list, extract, inventory, census, play, trace, playthrough, evidence,
-coverage, commands, align, budget, lower, convert, frame-review.
+coverage, commands, align, budget, lower, convert, frame-review, menu-review.
 
 Every command takes --json and then prints exactly one JSON document (common.json_dump; schema
 spec/schemas/cli/<command>.json) instead of prose - for a usage error, a missing or unreadable input
@@ -26,7 +26,7 @@ from collections.abc import Sequence
 from typing import NoReturn
 
 from .. import common
-from . import convert, data, front, ir, makepsp, oracle, review
+from . import convert, data, front, ir, makepsp, menureview, oracle, review
 from .report import Parser, Report, UsageError
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_MISSING = 0, 1, 2, 3
@@ -48,6 +48,7 @@ ADDERS = (
     convert.add_convert,
     makepsp.add_make_psp,
     review.add_frame_review,
+    menureview.add_menu_review,
 )
 
 

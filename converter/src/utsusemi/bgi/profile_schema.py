@@ -6,10 +6,12 @@ its own enumerated, typed schema with no field a text or a piece of the profile 
 is an enum value, the FNV-1a 64 of a game name or of a source asset key (ruling LR-77), a keyed hash of exactly
 the published width or a SHA-256; a number is a bounded count or a short decimal. `validate` finds a
 file's schema by its path in the profile folder and refuses a path no schema covers. The tables
-(profiles/subahibi/, written by `utsusemi align` through utsusemi.bgi.profile.write, but framing.json):
+(profiles/subahibi/), each with its schema and its one declared writer (TABLES, ruling LR-366: `writer`; align
+compares and removes only its own; a file no writer declares fails every writer's check):
 
 - alignment/en/<the hash of a file's name>.json, alignment/kohd/<the hash>.json (`validate_alignment`) and
-  alignment/summary.json (SUMMARY): the EN <-> JP alignment of every text unit and its coverage;
+  alignment/summary.json (SUMMARY), like ui.json, pictures.json, decode.json and hints.json written by `utsusemi align`
+  through utsusemi.bgi.profile.write: the EN <-> JP alignment of every text unit and its coverage;
 - ui.json (UI): the UI-visible strings and pictures the port must render;
 - pictures.json (`validate_pictures`, ADR-0088): the class, source copy and review reason of every picture
   that differs between the copies;
@@ -18,28 +20,51 @@ file's schema by its path in the profile folder and refuses a path no schema cov
 - hints.json (HINTS, decisions D2 and D3 of wave 4): per picture the timeline shows, by its key hash, the copy shown,
   its size, its face boxes and its text regions (utsusemi.bgi.hints);
 - framing.json (FRAMING, decision D5 of wave 4): per shot, the owner's camera, written by the frame-review page
-  (utsusemi.bgi.decisions), one of the two tables align does not write;
+  (utsusemi.bgi.decisions);
 - names.json (NAMES, G-DATA-2, the owner's decisions of 2026-12-12 and 2026-12-13): the keyed hash of every game name
   the gate's search must find (HMAC-SHA-256 under the names key, which lives only on the owner's Mac;
-  tools/lintkit/names.py) and the key's check value, written from the copies by tools/gamenames.py names, the other one;
+  tools/lintkit/names.py) and the key's check value, written from the copies by tools/gamenames.py names;
 - hints-steam.json and framing-steam.json (HINTS and FRAMING, ruling LR-336): the Steam mode's, the EN copy alone
   (`utsusemi.bgi.copyset`): the hints of the EN pictures its timeline shows that hints.json holds no row of, and the
   owner's cameras of framing.json carried to the EN copy's shots where they show the same pictures (`bgi.steammap`),
   written from both copies by tools/steamprofile.py.
+- menu_offsets.json (utsusemi.ir.menupos, ruling LR-356): per conversion source and menu screen, the owner's offsets
+  of its buttons (screen and role names, setting, value, page, row and slot numbers, px), written by the menu-review
+  page;
+- dispatch.json (DISPATCH, utsusemi.bgi.dispatch, lane PUBLISH): per copy, the dispatch facts of the reference's scan,
+  written by `utsusemi align` (a check with --profile-dispatch reads them back and never rewrites them);
+- measured.json (MEASURED, lane PUBLISH): the PSP runs' GE times by site the package's cost pass takes, written by
+  tools/shipmeasured.py (its --check).
 
 The writer, the key of the text hashes and the searches behind the schemas (a leaked secret, a quoted game
-text) are utsusemi.bgi.profile.
+text) are utsusemi.bgi.profile; the schema nodes the schemas are built of, utsusemi.bgi.schemakit.
 """
 
 from __future__ import annotations
 
-import math
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
+from typing import NamedTuple
 
 from ..common import ConverterError
 from ..gen.params import CONVERTER_BGI_PARAMS_PROFILE_HASH_BITS
 from .faces import DETECTOR
+from .schemakit import (
+    NAME,
+    Check,
+    array,
+    boolean,
+    count,
+    decimal,
+    enum,
+    fixed,
+    is_count,
+    mapping,
+    nullable,
+    obj,
+    pattern,
+    run,
+)
 
 if CONVERTER_BGI_PARAMS_PROFILE_HASH_BITS % 8:
     raise ConverterError("spec/modules.toml converter.bgi.params.profile_hash_bits is not a whole number of bytes")
@@ -49,9 +74,6 @@ SHA256 = re.compile(r"^[0-9a-f]{64}$")  # a SHA-256: a scenario file's (jp_sha25
 
 
 IDENT = re.compile(r"^[A-Za-z0-9_\-]{1,40}$")  # a picture name a label may carry as it is (else x-<keyed hash>)
-# a game file's, archive's, lookup group's, voice's or picture's name, a name prefix or a source asset key, as the
-# tables keep it: its FNV-1a 64 (utsusemi.common.name_hash, key_hash; ruling LR-77: names are game data)
-NAME = re.compile(r"^[0-9a-f]{16}$")
 FILE_CLASS = re.compile(r"^(?:debug|[0-9a-f]{16})$")  # a developer's file, or the hash of its archive's name
 TOKEN = re.compile(r"^0x[0-9a-f]{3,4}$")  # a scenario command's token
 KINDS = ("msg", "backlog", "ruby", "scene_name", "save_comment", "choice")
@@ -62,7 +84,6 @@ ALIGNMENT_FORMAT = "utsusemi-alignment/3"  # /2: the translated side's cursor pl
 CURSOR_UNITS = (0, 1)  # a cursor placement's unit: character cells, pixels (0x146, 0x147)
 COUNTS = (*CLASSES, "jp_units", "en_units", "jp_units_1:1", "jp_units_n:m", "en_units_n:m", "merges", "splits")
 COUNTS_ALL = (*COUNTS, "n:n", "conf>=0.9", "conf>=0.5", "conf<0.5")  # utsusemi.bgi.align.counts
-COUNT_MAX = 2**32 - 1  # a count of the game's things; a wider number could carry a secret
 UI_NEEDS = ("en_picture", "jp_picture", "jp_text", "render_en_text", "render_text")  # utsusemi.bgi.ui.NEEDS
 UI_STATUS = ("identical", "en_own", "en_missing", "jp_missing", "en_picture_named_otherwise")
 PICTURE_CATEGORIES = (  # utsusemi.bgi.inventory.classify_picture
@@ -77,105 +98,6 @@ PICTURE_CATEGORIES = (  # utsusemi.bgi.inventory.classify_picture
     "sprite",
     "ui",
 )
-
-Check = Callable[[object, str, list[str]], None]  # a schema node: appends `<path>: <what is wrong>`
-
-
-def _is_count(v: object) -> bool:
-    return isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= COUNT_MAX
-
-
-def count(v: object, at: str, bad: list[str]) -> None:
-    if not _is_count(v):
-        bad.append(f"{at}: not a count")
-
-
-def boolean(v: object, at: str, bad: list[str]) -> None:
-    if not isinstance(v, bool):
-        bad.append(f"{at}: not a boolean")
-
-
-def decimal(places: int) -> Check:
-    """A number of at most `places` decimals, |v| <= 10**6 (a measured ratio, a model parameter)."""
-
-    def check(v: object, at: str, bad: list[str]) -> None:
-        x = float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else math.nan
-        if not (math.isfinite(x) and abs(x) <= 10**6 and round(x, places) == x):
-            bad.append(f"{at}: not a number of at most {places} decimals")
-
-    return check
-
-
-def pattern(rx: re.Pattern[str]) -> Check:
-    def check(v: object, at: str, bad: list[str]) -> None:
-        if not (isinstance(v, str) and rx.match(v)):
-            bad.append(f"{at}: {v!r:.60} is not {rx.pattern}")
-
-    return check
-
-
-def enum(*values: object) -> Check:
-    def check(v: object, at: str, bad: list[str]) -> None:
-        if not any(v == x and type(v) is type(x) for x in values):
-            bad.append(f"{at}: {v!r:.60} is not one of {list(values)}")
-
-    return check
-
-
-def nullable(c: Check) -> Check:
-    def check(v: object, at: str, bad: list[str]) -> None:
-        if v is not None:
-            c(v, at, bad)
-
-    return check
-
-
-def array(item: Check) -> Check:
-    def check(v: object, at: str, bad: list[str]) -> None:
-        if not isinstance(v, list):
-            bad.append(f"{at}: not an array")
-            return
-        for i, x in enumerate(v):
-            item(x, f"{at}[{i}]", bad)
-
-    return check
-
-
-def mapping(name: Check, value: Check) -> Check:
-    """An object whose every key passes `name` and every value `value`."""
-
-    def check(v: object, at: str, bad: list[str]) -> None:
-        if not isinstance(v, dict):
-            bad.append(f"{at}: not an object")
-            return
-        for k, x in v.items():
-            name(k, f"{at} key", bad)
-            value(x, f"{at}.{k}", bad)
-
-    return check
-
-
-def obj(required: Mapping[str, Check], optional: Mapping[str, Check] | None = None, rest: Check | None = None) -> Check:
-    """An object with exactly the `required` keys, any of the `optional` ones and, with `rest`, further
-    keys that are the hashes of scenario files' names whose values pass `rest`."""
-    opt = dict(optional or {})
-
-    def check(v: object, at: str, bad: list[str]) -> None:
-        if not isinstance(v, dict):
-            bad.append(f"{at}: not an object")
-            return
-        bad += [f"{at}: missing {k}" for k in required if k not in v]
-        for k, x in v.items():
-            c = required.get(k) or opt.get(k)
-            if c is None and rest is not None and isinstance(k, str) and NAME.match(k):
-                c = rest
-            if c is None:
-                bad.append(f"{at}: unexpected {k!r:.60}")
-            else:
-                c(x, f"{at}.{k}", bad)
-
-    return check
-
 
 hash_, file_ = pattern(HASH), pattern(NAME)
 ROW_COUNTS = mapping(enum(*COUNTS_ALL), count)
@@ -302,24 +224,18 @@ UI = obj(
 )
 
 
-def _run(schema: Check, doc: object) -> list[str]:
-    bad: list[str] = []
-    schema(doc, "$", bad)
-    return bad
-
-
 def validate_summary(doc: object) -> list[str]:
     """Errors of alignment/summary.json against SUMMARY (empty: valid)."""
-    return _run(SUMMARY, doc)
+    return run(SUMMARY, doc)
 
 
 def validate_ui(doc: object) -> list[str]:
     """Errors of ui.json against UI (empty: valid)."""
-    return _run(UI, doc)
+    return run(UI, doc)
 
 
 def _offsets(v: object) -> bool:
-    return isinstance(v, list) and all(_is_count(x) for x in v)
+    return isinstance(v, list) and all(is_count(x) for x in v)
 
 
 def _coordinate(v: object) -> bool:
@@ -506,20 +422,7 @@ DECODE = obj(
 
 def validate_decode(doc: object) -> list[str]:
     """Errors of decode.json against DECODE (empty: valid)."""
-    return _run(DECODE, doc)
-
-
-def fixed(*items: Check) -> Check:
-    """An array of exactly these items, in order."""
-
-    def check(v: object, at: str, bad: list[str]) -> None:
-        if not isinstance(v, list) or len(v) != len(items):
-            bad.append(f"{at}: not an array of {len(items)}")
-            return
-        for i, (c, x) in enumerate(zip(items, v, strict=True)):
-            c(x, f"{at}[{i}]", bad)
-
-    return check
+    return run(DECODE, doc)
 
 
 # hints.json (utsusemi.bgi.hints): rows of key hash, copy shown, width, height, face boxes, text regions; a box is
@@ -539,7 +442,7 @@ HINTS = obj(
 
 def validate_hints(doc: object) -> list[str]:
     """Errors of hints.json against HINTS (empty: valid), its rows in key order without a repeat."""
-    bad = _run(HINTS, doc)
+    bad = run(HINTS, doc)
     rows = doc.get("rows") if isinstance(doc, dict) else None
     if not bad and isinstance(rows, list):
         keys = [r[0] for r in rows]
@@ -586,7 +489,7 @@ def validate_framing(doc: object) -> list[str]:
     offsets within the canvas; movies in hash order without a repeat, each an aspect the encoder can make."""
     from ..ir.plan import Aspect
 
-    bad = _run(FRAMING, doc)
+    bad = run(FRAMING, doc)
     rows = doc.get("rows") if isinstance(doc, dict) else None
     if bad or not isinstance(rows, list):
         return bad
@@ -625,7 +528,7 @@ NAMES = obj(
 
 def validate_names(doc: object) -> list[str]:
     """Errors of names.json against NAMES (empty: valid): its hashes sorted without a repeat, its bounds a name's."""
-    bad = _run(NAMES, doc)
+    bad = run(NAMES, doc)
     if bad or not isinstance(doc, dict):
         return bad
     names = doc["names"]
@@ -636,8 +539,15 @@ def validate_names(doc: object) -> list[str]:
     return bad
 
 
-TABLE = re.compile(r"^alignment/(en|kohd)/([0-9a-f]{16})\.json$")
+def validate_menu_offsets(doc: object) -> list[str]:
+    """Errors of menu_offsets.json (empty: valid): the schema of `utsusemi.ir.menupos.problems`, enumerated (a
+    string is a source's, screen's or button key's of its own, a number an offset within the screen's size)."""
+    from ..ir import menupos
 
+    return menupos.problems(doc)
+
+
+TABLE = re.compile(r"^alignment/(en|kohd)/([0-9a-f]{16})\.json$")
 
 # dispatch.json (utsusemi.bgi.dispatch): per copy, rows of token, module (the FNV-1a 64 of its name), the values its
 # handler pops and pushes; nothing else of the reference's scan (no address, no parameter, no label)
@@ -668,7 +578,7 @@ DISPATCH = obj(
 
 def validate_dispatch(doc: object) -> list[str]:
     """Errors of dispatch.json against DISPATCH (empty: valid): each copy's rows by token, each token once."""
-    bad = _run(DISPATCH, doc)
+    bad = run(DISPATCH, doc)
     if bad or not isinstance(doc, dict):
         return bad
     for c in ("jp", "en"):
@@ -710,10 +620,71 @@ MEASURED = obj(
 
 def validate_measured(doc: object) -> list[str]:
     """Errors of measured.json against MEASURED (empty: valid): every row's run one of `runs`."""
-    bad = _run(MEASURED, doc)
+    bad = run(MEASURED, doc)
     if not bad and isinstance(doc, dict) and any(r[0] >= len(doc["runs"]) for r in doc["rows"]):
         bad.append("rows: a run index past `runs`")
     return bad
+
+
+# The writers of the profile's tables (ruling LR-366): each table has one, the command that writes it and whose own
+# check keeps it current, and no other command compares or removes it.
+ALIGN = "align"  # `utsusemi align`: its drift check (--check) and its removal of stale tables
+FRAME_REVIEW = "frame-review"  # the frame-review page (`utsusemi frame-review`, utsusemi.bgi.decisions)
+GAMENAMES = "gamenames"  # `tools/gamenames.py names --write` (its --check)
+STEAMPROFILE = "steamprofile"  # `tools/steamprofile.py write` (its regeneration check, --check)
+MENU_REVIEW = "menu-review"  # the menu-review page (`utsusemi menu-review`, utsusemi.ir.menupos and its validation)
+SHIPMEASURED = "shipmeasured"  # `tools/shipmeasured.py MEASURED` (its --check, data-check's form)
+WRITERS = (ALIGN, FRAME_REVIEW, GAMENAMES, STEAMPROFILE, MENU_REVIEW, SHIPMEASURED)
+
+
+class Table(NamedTuple):
+    """A profile table: its schema and its declared writer (one of WRITERS)."""
+
+    validate: Callable[[object], list[str]]
+    writer: str
+
+
+# Every table of the profile by its path, but the alignment tables (TABLE: align's, `validate_alignment`): its schema
+# and its writer, the one list of them.
+TABLES: Mapping[str, Table] = {
+    "alignment/summary.json": Table(validate_summary, ALIGN),
+    "ui.json": Table(validate_ui, ALIGN),
+    "pictures.json": Table(validate_pictures, ALIGN),
+    "decode.json": Table(validate_decode, ALIGN),
+    "hints.json": Table(validate_hints, ALIGN),
+    "framing.json": Table(validate_framing, FRAME_REVIEW),
+    "names.json": Table(validate_names, GAMENAMES),
+    # the Steam mode's (the EN copy alone, `bgi.copyset`): the EN pictures' hints and the owner's cameras carried
+    # to the EN copy's shots (`bgi.steammap`, ruling LR-336), of the same schemas
+    "hints-steam.json": Table(validate_hints, STEAMPROFILE),
+    "framing-steam.json": Table(validate_framing, STEAMPROFILE),
+    "menu_offsets.json": Table(validate_menu_offsets, MENU_REVIEW),
+    # lane PUBLISH: the dispatch facts of the reference's scan (align; a check with --profile-dispatch reads them back)
+    # and the PSP runs' measured times a player's conversion takes
+    "dispatch.json": Table(validate_dispatch, ALIGN),
+    "measured.json": Table(validate_measured, SHIPMEASURED),
+}
+
+
+def writer(rel: str) -> str | None:
+    """The declared writer of a profile file by its path (relative to the profile folder); None: no writer declares
+    it, a file every writer's check refuses."""
+    if TABLE.match(rel):
+        return ALIGN
+    t = TABLES.get(rel)
+    return t.writer if t else None
+
+
+def owned(name: str, rels: Collection[str]) -> list[str]:
+    """Problems of the tables a writer writes against the declared writers (empty: exactly the tables TABLES declares
+    `name`'s): one it writes that is declared another's or no one's, one declared its own that it does not write."""
+    bad = [
+        f"{rel}: its declared writer is {writer(rel) or 'none'}, not {name}"
+        for rel in sorted(rels)
+        if writer(rel) != name
+    ]
+    declared = {rel for rel, t in TABLES.items() if t.writer == name}
+    return bad + [f"{rel}: declared {name}'s, but {name} does not write it" for rel in sorted(declared - set(rels))]
 
 
 def validate(rel: str, doc: object) -> list[str]:
@@ -724,21 +695,6 @@ def validate(rel: str, doc: object) -> list[str]:
         if isinstance(doc, dict) and doc.get("file") != m.group(2):
             bad.append(f"file {doc.get('file')!r:.60} is not the table's name {m.group(2)}")
         return bad
-    by_name = {
-        "alignment/summary.json": validate_summary,
-        "ui.json": validate_ui,
-        "pictures.json": validate_pictures,
-        "decode.json": validate_decode,
-        "hints.json": validate_hints,
-        "framing.json": validate_framing,
-        "names.json": validate_names,
-        # the Steam mode's (the EN copy alone, `bgi.copyset`): the EN pictures' hints and the owner's cameras carried
-        # to the EN copy's shots (`bgi.steammap`, ruling LR-336), of the same schemas
-        "hints-steam.json": validate_hints,
-        "framing-steam.json": validate_framing,
-        "dispatch.json": validate_dispatch,
-        "measured.json": validate_measured,
-    }
-    if rel in by_name:
-        return by_name[rel](doc)
+    if rel in TABLES:
+        return TABLES[rel].validate(doc)
     return [f"{rel}: no schema (the profile holds no other table)"]

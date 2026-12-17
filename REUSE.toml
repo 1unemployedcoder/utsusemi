@@ -24,7 +24,7 @@ SPDX-FileCopyrightText = "2026 The Utsusemi Authors"
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
-path = ["converter/src/utsusemi/cli/review_strings.json"]
+path = ["converter/src/utsusemi/cli/review_strings.json", "converter/src/utsusemi/cli/menureview_strings.json"]
 SPDX-FileCopyrightText = "2026 The Utsusemi Authors"
 SPDX-License-Identifier = "MIT"
 

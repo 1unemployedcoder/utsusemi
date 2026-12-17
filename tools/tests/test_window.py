@@ -13,7 +13,6 @@ from __future__ import annotations
 import json
 import re
 import threading
-import time
 from fractions import Fraction
 from pathlib import Path
 from types import SimpleNamespace
@@ -665,7 +664,6 @@ def test_a_run_that_does_not_hand_the_psp_back_is_reported_and_its_module_refuse
     assert row["handover"].startswith("the program did not unload itself within 2 s") and doc["handovers"] == ["0"]
     assert json.loads((out / "runs" / "0" / "hw.json").read_text(encoding="utf-8"))["ok"] == row["ok"]
     assert not refused["ran"] and "is still loaded (it parked or hung)" in refused["error"] and doc["failed"] == ["1"]
-    time.sleep(1.1)  # the run folders are named by the second
     stub = Stub(root=link, rows=channel_rows())
     stub.mods = []  # after the owner's reset: nothing of the parked run left
     stub.exit_restart = (0.2, 0.2)  # a build that exits: PSPLink's prompt after its reset, no unload's line

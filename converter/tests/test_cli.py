@@ -488,6 +488,44 @@ def test_align_check_tells_a_wrong_copy_from_a_drift(
     )
 
 
+def test_align_checks_and_removes_only_its_own_tables(
+    copies: Copies, inventories: list[str], capfd: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """Ruling LR-366: every profile file has one declared writer (profile_schema.TABLES); align compares and removes
+    only its own, so the tables of steamprofile, the menu-review and frame-review pages, gamenames and shipmeasured
+    neither drift align --check nor vanish on a write; a file no writer declares fails both, and nothing is written
+    then."""
+    from utsusemi.bgi import decisions, hints
+    from utsusemi.ir import menupos
+
+    profile = tmp_path / "profile"
+    run_json(_align(copies, inventories, tmp_path / "a", profile), capfd, 0)
+    others = {
+        "hints-steam.json": hints.document([]),
+        "framing-steam.json": decisions.document({}),
+        "menu_offsets.json": menupos.document({}),
+        "framing.json": decisions.document({}),
+        "names.json": {"format": "utsusemi-names/1", "longest": 0, "wide_longest": 0, "names": []},
+        "measured.json": {"format": "utsusemi-measured/5"},
+    }
+    for rel, doc in others.items():
+        (profile / rel).write_text(json.dumps(doc), encoding="ascii")
+    doc = run_json(_align(copies, inventories, tmp_path / "a", profile, "--check"), capfd, 0)
+    assert doc["result"]["problems"] == []
+    run_json(_align(copies, inventories, tmp_path / "a", profile), capfd, 0)
+    assert all((profile / rel).is_file() for rel in others)
+    (profile / "stray.json").write_text("{}", encoding="ascii")
+    stray = ["stray.json: no declared writer (no command writes it; utsusemi.bgi.profile_schema.TABLES)"]
+    assert (
+        run_json(_align(copies, inventories, tmp_path / "a", profile, "--check"), capfd, 1)["result"]["problems"]
+        == stray
+    )
+    ui = (profile / "ui.json").read_bytes()
+    (profile / "ui.json").write_bytes(ui + b" ")
+    assert run_json(_align(copies, inventories, tmp_path / "a", profile), capfd, 1)["result"]["problems"] == stray
+    assert (profile / "stray.json").is_file() and (profile / "ui.json").read_bytes() == ui + b" "
+
+
 def test_channels(copies: Copies, capfd: pytest.CaptureFixture[str], tmp_path: Path) -> None:
     """The channel measurements of the copy's sounds (pass 7's input): written, reused from the file for the archives
     whose SHA-256 is unchanged, the usage and the missing inputs."""

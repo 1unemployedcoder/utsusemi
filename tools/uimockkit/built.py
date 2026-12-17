@@ -41,6 +41,7 @@ TITLE_ORDER = ("title_new_game", "title_continue", "title_load", "title_config",
 EXTRA_ORDER = ("title_cg", "title_replay", "title_music", "title_back")  # ui_panel.c k_extra
 MENU_ORDER = ("menu_save", "menu_load", "menu_quick_save", "menu_quick_load", "menu_last_choice", "menu_backlog",
               "menu_auto", "menu_skip", "menu_config", "menu_hide", "menu_title", "menu_exit")  # fmt: skip
+EXITS = frozenset({"title_exit", "menu_exit"})  # ui_panel.c there(): each only where the package's art holds it
 SAVES = frozenset({"menu_save", "menu_quick_save"})  # ui_panel.c able(): taken while a save may be
 LOADS = frozenset({"menu_load", "menu_quick_load", "menu_last_choice"})  # while a load may
 # uiscreen.c's SEC_UI commands and UI_FRAME's facts (us_ui_frame_t's fields of those names)
@@ -389,9 +390,16 @@ def extra_order(pictures: bool, music: bool) -> list[str]:
     return [r for r in EXTRA_ORDER if shown[r]]
 
 
-def menu_able(save_ok: bool, load_ok: bool) -> list[bool]:
+def offered(b: Built, order: Sequence[str]) -> list[str]:
+    """`order`'s buttons the package offers (ui_panel.c there()): an Exit only where its art holds it (ruling LR-360:
+    the owner may leave the title's and the menu's Exit out; the PSP's HOME menu leaves the game)."""
+    held = {it.role for it in b.items if it.state == 0}
+    return [r for r in order if r not in EXITS or uimenu.ROLES[r] in held]
+
+
+def menu_able(save_ok: bool, load_ok: bool, order: Sequence[str] = MENU_ORDER) -> list[bool]:
     """The in-game menu's buttons that may be taken (ui_panel.c able(): the backlog with entries, none here)."""
-    return [(r not in SAVES or save_ok) and (r not in LOADS or load_ok) and r != "menu_backlog" for r in MENU_ORDER]
+    return [(r not in SAVES or save_ok) and (r not in LOADS or load_ok) and r != "menu_backlog" for r in order]
 
 
 def ask(sc: Screen, b: Built, question: int, selected: int) -> None:
@@ -680,15 +688,16 @@ def screens(package: Path, b: Built, scene: Bytes) -> list[Screen]:
     for extra in (False, True):
         sc = _screen("30-title-extra" if extra else "30-title",
                      Scenario().frame(*(["extra"] if extra else [])).title().expect("title"))  # fmt: skip
-        panel(sc, b, title_order(extra), 0, [True] * len(title_order(extra)))
+        panel(sc, b, offered(b, title_order(extra)), 0, [True] * len(offered(b, title_order(extra))))
         out.append(sc)
     sc = _screen(
         "31-start", Scenario().backdrop(0).frame("session", "save_ok", "load_ok").press("start").expect("menu")
     )
     sc.backdrop(scene)
-    panel(sc, b, MENU_ORDER, 0, menu_able(True, True))
+    menu_order = offered(b, MENU_ORDER)
+    panel(sc, b, menu_order, 0, menu_able(True, True, menu_order))
     out.append(sc)
-    order = title_order(False)
+    order = offered(b, title_order(False))
     to_config = Scenario().frame().title().press("down", times=order.index("title_config")).press("confirm")
     sc = _screen("32-config", to_config.expect("config"))
     config(sc, b, first_boot(b), 0)
@@ -707,17 +716,19 @@ def screens(package: Path, b: Built, scene: Bytes) -> list[Screen]:
         out.append(sc)
     no = 1  # the question opens on No (ui.c ask)
     menu = Scenario().backdrop(0).frame("session", "save_ok", "load_ok").press("start")
-    up = len(MENU_ORDER) - MENU_ORDER.index("menu_title")  # up from the first wraps round to the last
+    up = len(menu_order) - menu_order.index("menu_title")  # up from the first wraps round to the last
     sc = _screen("35-confirm-title", menu.press("up", times=up).press("confirm").expect("confirm"))
     sc.backdrop(scene)
-    panel(sc, b, MENU_ORDER, MENU_ORDER.index("menu_title"), menu_able(True, True))
+    panel(sc, b, menu_order, menu_order.index("menu_title"), menu_able(True, True, menu_order))
     ask(sc, b, gf.TEXT_UI_IDS_ASK_TITLE, no)
     out.append(sc)
-    up = len(order) - order.index("title_exit")
-    sc = _screen("35-confirm-exit", Scenario().frame().title().press("up", times=up).press("confirm").expect("confirm"))
-    panel(sc, b, order, order.index("title_exit"), [True] * len(order))
-    ask(sc, b, gf.TEXT_UI_IDS_ASK_EXIT, no)
-    out.append(sc)
+    if "title_exit" in order:  # the title's Exit and its question, where the package offers it
+        up = len(order) - order.index("title_exit")
+        sc = _screen("35-confirm-exit",
+                     Scenario().frame().title().press("up", times=up).press("confirm").expect("confirm"))  # fmt: skip
+        panel(sc, b, order, order.index("title_exit"), [True] * len(order))
+        ask(sc, b, gf.TEXT_UI_IDS_ASK_EXIT, no)
+        out.append(sc)
     for name, presses, screen, loading in (
         ("36-save", (), "save", False),
         ("36-save-ask", ("confirm",), "confirm", False),  # Confirm on a slot that holds a save: the question

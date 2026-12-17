@@ -29,10 +29,6 @@ if TYPE_CHECKING:
 CHANNELS = "channels.json"  # the channel measurements of the copy's sounds (utsusemi.bgi.channels)
 DECODE_TABLE = "decode.json"  # the decode digests of the copies (utsusemi.bgi.decode_digest)
 HINTS_TABLE = "hints.json"  # the framing hints of the shown pictures (utsusemi.bgi.hints)
-# profile tables another command writes, which align neither writes, compares nor removes: the owner's framing
-# decisions (`utsusemi frame-review`, decision D5 of wave 4), the gate's denylist of game names (G-DATA-2,
-# `tools/gamenames.py names --write`) and the PSP's measured times a player's conversion takes (tools/shipmeasured.py)
-OTHERS = frozenset({"framing.json", "names.json", "measured.json"})
 
 
 def _skipped(root: Path, from_profile: bool, no_kohd: bool) -> frozenset[str]:
@@ -69,6 +65,26 @@ def _published_check(root: Path) -> str | None:
     return v if isinstance(v, str) else None
 
 
+def _own(tables: dict[str, common.JsonObject], root: Path) -> tuple[list[str], set[str]]:
+    """(problems, align's files there) of the tables of this alignment and the profile folder against the declared
+    writers (profile_schema.TABLES, ruling LR-366): a table align made that is declared another writer's, a file no
+    writer declares; the tables of other writers are theirs to compare and remove, never align's."""
+    from ..bgi import profile, profile_schema
+
+    bad = [
+        f"{rel}: align made it, but its declared writer is {profile_schema.writer(rel) or 'none'}"
+        for rel in sorted(tables)
+        if profile_schema.writer(rel) != profile_schema.ALIGN
+    ]
+    have = {p.relative_to(root).as_posix() for p in profile.files(root) if p.suffix == ".json"}  # on Windows too
+    bad += [
+        f"{rel}: no declared writer (no command writes it; utsusemi.bgi.profile_schema.TABLES)"
+        for rel in sorted(have)
+        if profile_schema.writer(rel) is None
+    ]
+    return bad, {rel for rel in have if profile_schema.writer(rel) == profile_schema.ALIGN}
+
+
 def _drift(
     tables: dict[str, common.JsonObject],
     root: Path,
@@ -89,8 +105,7 @@ def _drift(
             f"wrong copy: this JP copy's profile key check value is {key_check}, the profile's is "
             f"{have or 'missing'}; the profile was built from other scenario files, so no table is compared"
         ], "wrong_copy"
-    bad = []
-    have_files = {p.relative_to(root).as_posix() for p in profile.files(root) if p.suffix == ".json"} - OTHERS
+    bad, have_files = _own(tables, root)
     for rel, doc in sorted(tables.items()):
         p = root / rel
         if p.is_file() and p.read_text(encoding="ascii") == profile.dumps(doc):
@@ -172,16 +187,15 @@ def _publishable(tables: dict[str, common.JsonObject], root: Path, res: Result) 
     return bad, len(hits)
 
 
-def _write(tables: dict[str, common.JsonObject], root: Path) -> None:
-    """The tables into the profile folder (each validated again by the writer), stale tables removed."""
+def _write(tables: dict[str, common.JsonObject], root: Path, own: set[str]) -> None:
+    """The tables into the profile folder (each validated again by the writer), align's stale tables (`own`, of
+    `_own`: of files the copies no longer have) removed."""
     from ..bgi import profile
 
     for rel, doc in tables.items():
         profile.write(rel, doc, root)
-    for p in profile.files(root):  # tables of files the copies no longer have
-        rel = p.relative_to(root).as_posix()  # the tables' names (on Windows too: else every table is stale)
-        if p.suffix == ".json" and rel not in tables and rel not in OTHERS:
-            p.unlink()
+    for rel in sorted(own - set(tables)):
+        (root / rel).unlink()
 
 
 def _hints(
@@ -266,10 +280,11 @@ def cmd_align(a: argparse.Namespace) -> Report:
         if copy_check == "same_copy" and (root / "ui.json").is_file():  # every picture key: a loaded entry
             bad += ui.check_keys(json.loads((root / "ui.json").read_text(encoding="ascii")), jp_pics, en_pics)
     else:
-        bad += ui.check_keys(ui_doc, jp_pics, en_pics)
+        foreign, own = _own(tables, root)
+        bad += foreign + ui.check_keys(ui_doc, jp_pics, en_pics)
         bad += _decode_changes(root, digests, a.accept_decode_change)
         if not bad:
-            _write(tables, root)
+            _write(tables, root, own)
     _texts_out(out, res, ui_doc)
     (out / "pictures.md").write_text(picture_sources.review_markdown(sources), encoding="utf-8")
     if hint_counts is not None:  # the counts per picture category (data-check's facts; numbers only)

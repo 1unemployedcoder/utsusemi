@@ -10,19 +10,25 @@ conversion's mode picks the source: the full set (the JP, EN and KoHD copies) th
 
 `jp_source` is the relay's input another screen of the same art builds on (the gallery's: `uimenu_jp.Source.extra` holds
 the JP copy's title buttons the port's title does not show, by role, e.g. `title_gallery`; `Source.title_gallery` puts
-a button after the extra chapter)."""
+a button after the extra chapter).
+
+The owner's offsets (ruling LR-356; `ir.menupos`, the profile's menu_offsets.json, written by the menu-review page) move
+the buttons of each screen after the relay places them (`place`): the art items and the gallery's entries' places
+(`gallery_art`) alike, so the cursor's button and the drawn one move together; offsets that move a button off the
+screen or over another fail the conversion (`menupos.check`)."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
 import numpy.typing as npt
 
-from ..bgi import interface
+from ..bgi import interface, profile_schema
 from ..bgi.profiles.subahibi import interface as pi
+from ..ir import menupos
 from ..ir import plan as pl
 from ..ir.target import Face
 from ..psp import pack as pk
@@ -180,15 +186,123 @@ def gallery_source(game_jp: Path) -> uigallery.Source:
     )
 
 
+def source_name(game_jp: Path | None) -> str:
+    """The conversion's menus' source (`menupos.SOURCES`): the full set's (the JP copy given), the EN-only mode's."""
+    return "jp" if game_jp is not None else "en"
+
+
+def buttons(name: str, elements: Sequence[uimenu.Element]) -> list[menupos.Button]:
+    """Screen `name`'s buttons (`menupos.SCREENS`' roles) among its elements, as placed: each button's rectangle (a
+    slider's squares all) and its states' opaque box."""
+    out: dict[str, menupos.Button] = {}
+    for e in elements:
+        if e.role not in menupos.BY_NAME[name].roles:
+            continue
+        k = menupos.key(e.role, e.arg0, e.arg1)
+        h, w = e.rgba.shape[:2]
+        lit = np.nonzero(e.rgba[..., 3])
+        box = None if not lit[0].size else (int(lit[1].min()), int(lit[0].min()), int(lit[1].max()) + 1,
+                                              int(lit[0].max()) + 1)  # fmt: skip
+        if e.role == "config_slider":  # its squares, `n` of them `step` px apart (formats.toml [ui.art] arg1)
+            more = ((e.arg1 & 0xFF) - 1) * (e.arg1 >> 8)
+            w += more
+            box = None if box is None else (box[0], box[1], box[2] + more, box[3])
+        was = out.get(k)
+        if was is not None:
+            if (was.x, was.y) != (e.x, e.y):
+                raise menupos.MenuPosError(f"menu {name}: {k}'s states at two places")
+            w, h = max(w, was.w), max(h, was.h)
+            if was.box is not None:
+                box = was.box if box is None else (min(box[0], was.box[0]), min(box[1], was.box[1]),
+                                                   max(box[2], was.box[2]), max(box[3], was.box[3]))  # fmt: skip
+        out[k] = menupos.Button(name, k, e.x, e.y, w, h, box)
+    return list(out.values())
+
+
+def slot_buttons(name: str, grid: uigallery.Grid) -> list[menupos.Button]:
+    """A gallery page screen's entries (`gallery`, `replay`) as buttons: each slot's frame at its place."""
+    role = f"{name}_slot"
+    w, h = grid.size
+    return [
+        menupos.Button(name, menupos.key(role, k), x, y, w, h, (0, 0, w, h)) for k, (x, y) in enumerate(grid.places)
+    ]
+
+
+def moved_grid(name: str, grid: uigallery.Grid, offsets: menupos.Offsets) -> uigallery.Grid:
+    """A gallery page screen's entries' places with the offsets (`gallery_art`)."""
+    places = []
+    for k, (x, y) in enumerate(grid.places):
+        dx, dy = menupos.offset(offsets, menupos.key(f"{name}_slot", k))
+        places.append((x + dx, y + dy))
+    return uigallery.Grid(tuple(places), grid.size)
+
+
+def place(
+    screens: Sequence[tuple[str, Sequence[uimenu.Element]]],
+    offsets: menupos.Offsets,
+    slots: Sequence[menupos.Button] = (),
+) -> list[list[uimenu.Element]]:
+    """Each named screen's elements with the offsets added to its buttons' places (`menupos`) and its buttons the
+    offsets leave out left out (ruling LR-360: each its column's last, so the others keep their places), after
+    `menupos.check` of them on the screens' buttons (and the gallery's entries, `slots`); any problem fails."""
+    placed = [b for name, es in screens for b in buttons(name, es)] + list(slots)
+    bad = menupos.check(placed, offsets)
+    for name, es in screens:  # a button left out: its column's last (the runtime offers what the art holds)
+        order = list(dict.fromkeys(e.role for e in es if e.role in menupos.BY_NAME[name].roles))
+        gone = [r for r in order if r in menupos.removed(offsets, name)]
+        if gone and order[-len(gone) :] != gone:
+            bad.append(f"menu {name}: {', '.join(gone)} not its column's last buttons")
+    if bad:
+        raise menupos.MenuPosError(f"the profile's {menupos.TABLE}: " + "; ".join(bad))
+    out = []
+    for name, es in screens:
+        row = []
+        for e in es:
+            if e.role in menupos.removed(offsets, name):
+                continue
+            dx, dy = (
+                menupos.offset(offsets, menupos.key(e.role, e.arg0, e.arg1)) if e.role in menupos.SCREEN_OF else (0, 0)
+            )
+            row.append(replace(e, x=e.x + dx, y=e.y + dy) if (dx, dy) != (0, 0) else e)
+        out.append(row)
+    return out
+
+
+def own() -> None:
+    """The profile's declared writers (profile_schema.TABLES, ruling LR-366): the offsets table is the menu-review
+    page's alone, which this validation checks (align neither compares nor removes it)."""
+    bad = profile_schema.owned(profile_schema.MENU_REVIEW, (menupos.TABLE,))
+    if bad:
+        raise menupos.MenuPosError(f"the profile's declared writers: {bad}")
+
+
+def offsets(root: Path, ir_out: Path, game_jp: Path | None) -> dict[str, menupos.Offsets]:
+    """The profile's offsets (folder `root`) by source, the conversion's source's recorded in `ir_out` for the
+    menu-review page (`menupos.applied`); the table must be declared the menu-review page's (`own`)."""
+    own()
+    moves = menupos.read(root)
+    source = source_name(game_jp)
+    record = menupos.applied(source, moves.get(source, menupos.NONE))
+    (ir_out / menupos.TABLE).write_text(menupos.dumps(record), encoding="ascii")
+    return dict(moves)
+
+
 def build(
-    game: Path, fonts: Mapping[Face, Path], first: int, gallery: pl.Gallery | None = None, game_jp: Path | None = None
+    game: Path,
+    fonts: Mapping[Face, Path],
+    first: int,
+    gallery: pl.Gallery | None = None,
+    game_jp: Path | None = None,
+    offsets: Mapping[str, menupos.Offsets] | None = None,
 ) -> uimenu.Sheets:
     """The menus' art pictures and items, the first picture the ui class's asset `first`: the full set's from the JP
     copy (its folder `game_jp`; rulings LR-330, LR-336), with `gallery` the title's Extra button, the column it opens
     and the gallery's screens too; the EN-only mode's (no JP copy) from the EN copy's folder `game`, without the
-    gallery (the EN copy's own gallery: lane ENONLY's follow-up)."""
+    gallery (the EN copy's own gallery: lane ENONLY's follow-up). The buttons moved by `offsets` (by source: the
+    profile's menu_offsets.json, `menupos.read`), the source's of this mode (`source_name`; ruling LR-356)."""
+    moves = (offsets or {}).get(source_name(game_jp), menupos.NONE)
     if game_jp is not None:
-        return _jp(game_jp, fonts, first, gallery)
+        return _jp(game_jp, fonts, first, gallery, moves)
     src = source(game)
     labels = {
         "menu_quick_save": uitext.LABELS["quick_save"],
@@ -198,16 +312,22 @@ def build(
     title = {"title_continue": uitext.LABELS["continue"], "title_extra": uitext.LABELS["extra"]}
     ask = {"confirm_yes": uitext.LABELS["yes"], "confirm_no": uitext.LABELS["no"]}
     screens = [
-        uimenu.title(src, title, fonts),
-        uimenu.menu(src, labels, fonts),
-        uimenu.config(src),
-        uimenu.confirm(src, ask, fonts),
-        uimenu.save(src),
+        ("title", uimenu.title(src, title, fonts)),
+        ("menu", uimenu.menu(src, labels, fonts)),
+        ("config", uimenu.config(src)),
+        ("confirm", uimenu.confirm(src, ask, fonts)),
+        ("save", uimenu.save(src)),
     ]
-    return uimenu.sheets(screens, first)
+    return uimenu.sheets(place(screens, moves), first)
 
 
-def _jp(game_jp: Path, fonts: Mapping[Face, Path], first: int, gallery: pl.Gallery | None) -> uimenu.Sheets:
+def _jp(
+    game_jp: Path,
+    fonts: Mapping[Face, Path],
+    first: int,
+    gallery: pl.Gallery | None,
+    moves: menupos.Offsets = menupos.NONE,
+) -> uimenu.Sheets:
     """The full set's menus' art from the JP copy (see `build`)."""
     src = jp_source(game_jp, fonts)
     g = gallery_source(game_jp) if gallery is not None else None
@@ -216,19 +336,21 @@ def _jp(game_jp: Path, fonts: Mapping[Face, Path], first: int, gallery: pl.Galle
     labels = {"menu_quick_save": uitext.LABELS["quick_save"], "menu_last_choice": uitext.LABELS["last_choice"]}
     ask = {"confirm_yes": uitext.LABELS["yes"], "confirm_no": uitext.LABELS["no"]}
     column = uimenu_jp.title(src, {"title_continue": uitext.LABELS["continue"]}, fonts)
-    screens = [
-        column,
-        uimenu_jp.menu(src, labels, fonts),
-        uimenu_jp.config(src, fonts),
-        uimenu_jp.confirm(src, ask, fonts),
-        uimenu_jp.save(src),
+    screens: list[tuple[str, Sequence[uimenu.Element]]] = [
+        ("title", column),
+        ("menu", uimenu_jp.menu(src, labels, fonts)),
+        ("config", uimenu_jp.config(src, fonts)),
+        ("confirm", uimenu_jp.confirm(src, ask, fonts)),
+        ("save", uimenu_jp.save(src)),
     ]
+    slots: list[menupos.Button] = []
     if gallery is not None and g is not None:
         pages = 1 + max((e.page for e in gallery.entries), default=-1)
         replay_pages = 1 + max((r.page for r in gallery.replays), default=-1)
-        screens.append(uigallery.title_elements(g, column))
-        screens += uigallery.screens(g, pages, replay_pages)
-    return uimenu.sheets(screens, first)
+        screens.append(("title_extra", uigallery.title_elements(g, column)))
+        screens += zip(("gallery", "replay", "music"), uigallery.screens(g, pages, replay_pages), strict=True)
+        slots = slot_buttons("gallery", uigallery.cg_grid(g)) + slot_buttons("replay", uigallery.replay_grid(g))
+    return uimenu.sheets(place(screens, moves, slots), first)
 
 
 @dataclass(frozen=True)
@@ -242,10 +364,15 @@ class GalleryArt:
 
 
 def gallery_art(
-    game_jp: Path | None, thumb: Callable[[str], Bytes], g: pl.Gallery | None, first_sheet: int
+    game_jp: Path | None,
+    thumb: Callable[[str], Bytes],
+    g: pl.Gallery | None,
+    first_sheet: int,
+    offsets: menupos.Offsets = menupos.NONE,
 ) -> GalleryArt | None:
     """The thumbnails (each by its source key through `thumb`: the JP copy's) on per-page sheets from the ui class's
-    asset `first_sheet` on, and the definition's maker; None without a gallery or the JP copy (`build`'s)."""
+    asset `first_sheet` on, and the definition's maker, the entries at their slots' places moved by `offsets` (the full
+    set's, `build`'s check of them); None without a gallery or the JP copy (`build`'s)."""
     if g is None or game_jp is None:
         return None
     src = gallery_source(game_jp)
@@ -257,7 +384,10 @@ def gallery_art(
         replay_pages.setdefault(r.page, []).append(thumb(r.thumb))
     cg = uigallery.thumbs([pages[k] for k in sorted(pages)], src.cg_frame, src.inset)
     rp = uigallery.thumbs([replay_pages[k] for k in sorted(replay_pages)], src.replay_frame, src.inset)
-    grids = (uigallery.cg_grid(src), uigallery.replay_grid(src))
+    grids = (
+        moved_grid("gallery", uigallery.cg_grid(src), offsets),
+        moved_grid("replay", uigallery.replay_grid(src), offsets),
+    )
     make = uigallery.definition(g, cg, rp, first_sheet, grids, uigallery.music_tracks(src))
     pictures = cg.pictures + rp.pictures
     return GalleryArt(pictures, make, first_sheet + len(pictures))

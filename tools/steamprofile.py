@@ -17,12 +17,13 @@ same size and a thumbnail measure within THUMB_LIMIT), the movies' aspects to th
 picture the Steam run shows that hints.json holds no row of a row of its own (the JP row of the same content where one
 exists, its text regions included, else the face detector on the EN picture): framing-steam.json and hints-steam.json,
 through the profile's validating writer. With `--check` it writes nothing and fails when a table differs from the
-profile's. `identify` (data-check.sh's Steam mode) refuses a copy that is not the EN copy the profile knows (its
-scenario files, `copyset.identify`) and, with its inventory folder, an inventory whose pictures are not that copy's
-(`copyset.check_decode`) or whose failures are other than the copy's own broken voices (`steam.BROKEN_VOICES`: the
-inventory fails on them, the Steam mode leaves their lines silent). `write`'s report counts the shots carried and those
-left to the default rule by reason, with their names (hashes and offsets only: a shot name is a unit's file hash and an
-offset). Nothing printed names game data. Exit 0 ok, 1 a check failed, 2 usage, 3 a missing input."""
+profile's: the one check of the two tables, declared its own (`profile_schema.TABLES`, ruling LR-366; align neither
+compares nor removes them). `identify` (data-check.sh's Steam mode) refuses a copy that is not the EN copy the profile
+knows (its scenario files, `copyset.identify`) and, with its inventory folder, an inventory whose pictures are not that
+copy's (`copyset.check_decode`) or whose failures are other than the copy's own broken voices (`steam.BROKEN_VOICES`:
+the inventory fails on them, the Steam mode leaves their lines silent). `write`'s report counts the shots carried and
+those left to the default rule by reason, with their names (hashes and offsets only: a shot name is a unit's file hash
+and an offset). Nothing printed names game data. Exit 0 ok, 1 a check failed, 2 usage, 3 a missing input."""
 
 from __future__ import annotations
 
@@ -36,7 +37,7 @@ from pathlib import Path
 from typing import Any
 
 from utsusemi import common
-from utsusemi.bgi import census, copyset, decisions, hints, profile, scenario, steammap
+from utsusemi.bgi import census, copyset, decisions, hints, profile, profile_schema, scenario, steammap
 from utsusemi.bgi.assets import KEY
 from utsusemi.bgi.profiles.subahibi import steam
 from utsusemi.ir.plan import Aspect
@@ -192,6 +193,9 @@ def _movies(jp_rows: Mapping[str, Row], en_rows: Mapping[str, Row]) -> dict[str,
 def _write(a: argparse.Namespace) -> dict[str, Any]:
     from utsusemi.ir.framing import Camera
 
+    owned = profile_schema.owned(profile_schema.STEAMPROFILE, (STEAM_FRAMING, STEAM_HINTS))
+    if owned:  # the profile's declared writers (ruling LR-366): this check covers exactly the tables declared its own
+        raise FailedError(f"the profile's declared writers: {owned}")
     jp, en = (common.existing(p, "copy", folder=True) for p in (a.jp, a.en))
     if copyset.mode(jp, en) is not copyset.Mode.HD:
         raise SystemExit("steamprofile write: --jp the JP copy, --en the EN copy")

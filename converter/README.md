@@ -729,6 +729,31 @@ serve the framing review page on 127.0.0.1 (the owner's cameras and movie aspect
 | `movies` | count | the JP copy's movies the page lists (ADR-0035, ruling LR-144) |
 | `movies_decided` | count | movies with the owner's aspect in framing.json when the server stopped (the others: the middle band's crop) |
 | `profile` | string | the profile folder framing.json is in |
+
+### `utsusemi menu-review`
+
+serve the menus' button placement page on 127.0.0.1 (the owner's offsets into the profile's menu_offsets.json).
+
+    uv run utsusemi menu-review --package PACKAGE [--port PORT] [--profile PROFILE] [--json]
+
+| argument | meaning | default |
+|---|---|---|
+| `--package PACKAGE` | a package's pack folder (`convert --out`: its ui packs, ir/) |  |
+| `--port PORT` | the port on 127.0.0.1 (0: a free one) |  |
+| `--profile PROFILE` | the game profile folder (default: utsusemi/bgi/profiles/subahibi/) |  |
+| `--json` | print one JSON document (spec/schemas/cli/) instead of prose |  |
+
+`--json`: The menus' button placement page served on 127.0.0.1 until stopped (Ctrl-C); the owner's offsets of the menus' buttons written into the profile's menu_offsets.json. The document comes when the server stops. The `result` (`spec/schemas/cli/menu-review.json`):
+
+| field | type | meaning |
+|---|---|---|
+| `url` | string | where the page was served (127.0.0.1 only) |
+| `source` | `jp` / `en` | the package's menus: the full set's (the JP copy's) or the EN-only mode's |
+| `screens` | count | menu screens the page showed |
+| `buttons` | count | their buttons (a gallery page's entries by slot among them) |
+| `saves` | count | offsets saved into the profile's table |
+| `screens_moved` | count | screens of this source the table moves when the server stops |
+| `profile` | string | the game profile folder whose menu_offsets.json the page writes |
 <!-- /gen:cli -->
 
 - `extract`: entries with their DSC/BSE layers removed; `--convert` writes pictures as PNG, BW

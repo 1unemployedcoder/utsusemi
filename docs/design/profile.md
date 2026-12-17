@@ -9,12 +9,17 @@ the decode digests of the copies, and (later) the framing decisions, face hints 
 choices of the conversion. It lives in the repository
 (`converter/src/utsusemi/bgi/profiles/subahibi/`; the machinery that writes it is
 `utsusemi.bgi.profile`, the schemas of its tables `utsusemi.bgi.profile_schema`) and is published
-with the code. One command writes its tables: `utsusemi align`, which validates every table against
-its schema and searches it for the key's secrets (§3) before writing anything; the two exceptions are the owner's
-framing decisions, `framing.json`, which the frame-review page writes (`utsusemi frame-review`, decision D5 of wave
-4), validated against its schema and written atomically, and the gate's denylist of game names, `names.json`, which
-`tools/gamenames.py names --write` writes through the same validating writer; align neither writes, compares nor
-removes them.
+with the code. Every table has one declared writer, beside its schema in one table
+(`profile_schema.TABLES`, ruling LR-366), and only that writer's own check compares it: `utsusemi align` writes the
+alignment tables, `ui.json`, `pictures.json`, `decode.json`, `hints.json` and `dispatch.json`, validating every table against its schema
+and searching it for the key's secrets (§3) before writing anything, and its drift check (`--check`) and its removal of
+stale tables touch only those; the frame-review page (`utsusemi frame-review`, decision D5 of wave 4) writes the owner's
+framing decisions, `framing.json`, validated and written atomically; `tools/gamenames.py names --write` writes the
+gate's denylist of game names, `names.json`, through the same validating writer (its `--check`);
+`tools/steamprofile.py write` writes `hints-steam.json` and `framing-steam.json` (its `--check`, the regeneration
+check); the menu-review page (`utsusemi menu-review`) writes `menu_offsets.json` (`utsusemi.ir.menupos`'s validation);
+`tools/shipmeasured.py` writes `measured.json` (its `--check`).
+A file no writer declares fails every one of these checks.
 
 | Table | What | Written from |
 |---|---|---|
@@ -26,6 +31,9 @@ removes them.
 | `framing.json` | per shot, by its stable name (its unit's file hash and the source offset of its transition's command, or of the last source-command op before a transition no command made with its ordinal after it; `utsusemi.ir.framing.names`, ruling W4-R5): the owner's camera, its mode and offsets, and whether he decided it for that shot alone over its review group's decision (decision D5 of wave 4; `utsusemi.bgi.decisions`); per movie, by the FNV-1a 64 of its source key, the owner's aspect: the crop of a band (its first source row; none: the middle), a stretch or a fit with bars (ADR-0035, ruling LR-144) | the owner, through the frame-review page |
 | `names.json` | the gate's denylist of game names ([G-DATA-2](style.md#g-data-2)): the keyed hash (HMAC-SHA-256 under the names key, which lives only on the owner's Mac; its check value beside) of every name of the copies its token search must find (none holding another listed name or the game's voice-id form, no English word bare) and the search's bounds, the longest ASCII and the longest wide name in characters (`tools/lintkit/names.py`) | the copies' inventories, archives and the KoHD folder, through `tools/gamenames.py names --write` (data-check: `names --check`) |
 | `hints-steam.json`, `framing-steam.json` | the Steam mode's (the EN copy alone, ruling LR-336; `utsusemi.bgi.copyset`): the hints of the EN pictures its timeline shows that `hints.json` has no row of, and the owner's cameras of `framing.json` carried to the EN copy's shots that show the same pictures (`utsusemi.bgi.steammap`), with the movies' aspects; same schemas as `hints.json` and `framing.json` | both copies, through `tools/steamprofile.py write` |
+| `menu_offsets.json` | per conversion source and menu screen, the owner's offsets of its buttons (ruling LR-356; `utsusemi.ir.menupos`: screen and role names, setting, value, page, row and slot numbers, px) | the owner, through the menu-review page |
+| `dispatch.json` | per copy, the dispatch facts of the reference's scan (lane PUBLISH; `utsusemi.bgi.dispatch`: per token its module's name hash and the values its handler pops and pushes), so that a player's conversion needs no reference | the copies, through `utsusemi align` (a check with `--profile-dispatch` reads them back) |
+| `measured.json` | the PSP runs' GE times by site the package's cost pass takes (lane PUBLISH, `utsusemi-measured/5`: hashes and numbers), so that a player's conversion takes the same remedies | the owner's PSP runs, through `tools/shipmeasured.py` |
 | `judgements/`, `archives.py`, `steam.py` | the commands' meanings; the archive precedence (ADR-0090); what the Steam mode knows of the EN copy beyond its files (its movie archive, its broken voice, the skip pacing it takes) | written by hand |
 
 ## 1. The rule

@@ -428,8 +428,12 @@ def serve(review: Review, port: int = 0) -> ThreadingHTTPServer:
 
 
 def cmd_frame_review(a: argparse.Namespace) -> Report:
-    from ..bgi import hints, profile
+    from ..bgi import decisions, hints, profile, profile_schema
     from . import review_movies
+
+    owned = profile_schema.owned(profile_schema.FRAME_REVIEW, (decisions.TABLE,))
+    if owned:  # the profile's declared writers (ruling LR-366): the page writes the tables declared its own
+        raise ReviewError(f"the profile's declared writers: {owned}")
 
     ir_dir = common.existing(a.ir, "the IR folder of `utsusemi lower --traces`", folder=True)
     shots, groups = read_shots(common.existing(ir_dir / "shots.json", "shots.json of `utsusemi lower --traces`"))

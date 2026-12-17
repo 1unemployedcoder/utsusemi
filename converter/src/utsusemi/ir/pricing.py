@@ -335,7 +335,11 @@ def finish(
     pricing.targets = {f: worst_over[f[0]][0] * budget / worst_over[f[0]][1] for f in pricing.watched}
     verdicts = {f: band(measured, frame_class(f[1]), pricing.price(f[1], f[0]).ge, budget) for f in frames}
     priced_over = {f for f in frames if pricing.price(f[1], f[0]).ge > budget}
-    ruled = {f: max(x[0] for x in times[f]) for f in within if f in priced_over}
+    # per site the most a run measured any of its ruled frames at (each frame: the runs that drew it as priced), so the
+    # site's one reason is the same whatever order its set of frames comes in (INV-CONV-1, ruling LR-368)
+    ruled: dict[Site, float] = {}
+    for site, st in sorted(within & priced_over, key=lambda f: (f[0], reprs[f[1]])):
+        ruled[site] = max(ruled.get(site, 0.0), *(x[0] for x in times[(site, st)]))
     # a remedy only where the verdict is certain: a run measured the frame over the budget, or no run decided it and the
     # model is over it whatever its class's error (ruling LR-200)
     certain = {f for f in frames if beyond[f] or (f not in within and verdicts[f][0] == "over")}
@@ -387,7 +391,7 @@ def finish(
         worst, moved, failed, over, len(stacks), len(cost.unsized), cost.bounds, causes, pricing.factors, culled,
         frozenset(failing), pricing.moved_at,
         {at: f for at, f in pricing.factor_frames.items() if at in pricing.factors},
-        {site: p for (site, _), p in sorted(ruled.items(), key=lambda kv: kv[0][0])},
+        ruled,
         _site_bands(worst, verdicts, beyond, within),
         accepted,
         frozenset(pricing.kept - set(pricing.moved)),
