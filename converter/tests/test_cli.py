@@ -512,7 +512,7 @@ def test_convert(capfd: pytest.CaptureFixture[str], tmp_path: Path) -> None:
         and result["classes"]["script"]["assets"] == 3
     )
     assert json.loads((tmp_path / "package" / "manifest.json").read_text())["package_id"] == result["package_id"]
-    usage = "--synthetic, or the copies' inputs"
+    usage = "--synthetic, or the HD mode's inputs"
     assert usage in run_json(["convert", "--out", str(tmp_path / "copy")], capfd, 2)["error"]["message"]
     half = ["convert", "--game", str(tmp_path), "--out", str(tmp_path / "copy")]  # some copies' inputs, not all
     assert usage in run_json(half, capfd, 2)["error"]["message"]

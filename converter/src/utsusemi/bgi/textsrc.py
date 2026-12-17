@@ -185,6 +185,16 @@ def sources(texts: Sequence[TextUnit]) -> list[tx.Source]:
     return [tx.Source(t.id, t.kind, t.text, t.speaker) for t in texts]
 
 
+def own_rows(sources: Sequence[tx.Source]) -> list[tx.Row]:
+    """The Steam mode's rows (`bgi.copyset`, ruling LR-336): the lowered copy is the English release, so every text unit
+    shows its own text, one to one, with the release's custom characters as the profile adopted them (`_custom`);
+    its cursor placements are its own directives (`directives` with the copy "en"), so no row carries one."""
+    return [
+        tx.Row("en", "1:1", (s.id,), (tx.Translated(_custom(s.text), _custom(s.speaker)),), "own", s.kind)
+        for s in sources
+    ]
+
+
 def rubies(unit: ir.Unit, folded: Sequence[Folded], file_rows: FileRows | None) -> list[tx.Ruby]:
     """Each 0x14b of the unit as the ruby of the next message in its body, with the translation's ruby where the
     fan translation gives one."""
@@ -274,10 +284,12 @@ def directives(
     unit: ir.Unit | None = None,
     texts: tx.Texts | None = None,
     sources: Mapping[int, str] | None = None,
+    copy: str = "jp",
 ) -> tuple[list[lay.Directive], list[tuple[int, str]]]:
     """The layout directives of a unit's folded commands, and the sites pending (see the module text); with the
     unit, its texts and its messages' source text, an `indent` for each message whose backlog line opens with one
-    of INDENT_OPENERS in the text shown (the original's prefixed byte, counted by auto mode: ruling W3-R15 (6))."""
+    of INDENT_OPENERS in the text shown (the original's prefixed byte, counted by auto mode: ruling W3-R15 (6));
+    `copy` the copy lowered (`bgi.copyset`), whose text area its cursor placements are in."""
     out: list[lay.Directive] = []
     pending: list[tuple[int, str]] = []
     flood = unit is not None and unit.file_hash == proc.TEXT_FLOOD_FILE
@@ -298,7 +310,7 @@ def directives(
             pending.append((f.src, "text-flood"))
         elif f.token in (0x146, 0x147):
             a = [v if isinstance(v, int) else None for v in f.args]
-            cur = place("jp", 0, a[0], a[1]) if f.token == 0x146 else place("jp", a[0], a[1], a[2])
+            cur = place(copy, 0, a[0], a[1]) if f.token == 0x146 else place(copy, a[0], a[1], a[2])
             out.append(lay.Directive(f.at, f.src, "cursor", place=cur))
         elif f.token == 0x14C:
             size, weight = f.args[1], f.args[2] if len(f.args) > 2 else 0
@@ -306,7 +318,7 @@ def directives(
             out.append(lay.Directive(f.at, f.src, "font", size_class(size), bold=weight == 1))
     if flood:
         assert unit is not None
-        out.append(text_flood(unit, texts))
+        out.append(text_flood(unit, texts, copy))
     return sorted(out, key=lambda d: d.at), pending
 
 
@@ -322,18 +334,14 @@ def _splitmix(seed: int) -> Iterator[int]:
         yield z ^ (z >> 31)
 
 
-def _flood_loop(unit: ir.Unit) -> tuple[int, str, ir.Val, ir.Val]:
+def _flood_loop(unit: ir.Unit, src: int) -> tuple[int, str, ir.Val, ir.Val]:
     """(the message's body index, the loop head's label, the size counter, the loop's pass count) of the
-    text-flood, as the lowered unit shows them (see the module text): the count is what the loop's exit test
-    compares with 0 and the loop decrements."""
+    text-flood whose message is at source offset `src`, as the lowered unit shows them (see the module text): the count
+    is what the loop's exit test compares with 0 and the loop decrements."""
     body = unit.body
-    msg = [
-        k for k, it in enumerate(body) if isinstance(it, ir.Op) and it.name == "MSG" and it.src == proc.TEXT_FLOOD_MSG
-    ]
+    msg = [k for k, it in enumerate(body) if isinstance(it, ir.Op) and it.name == "MSG" and it.src == src]
     if len(msg) != 1:
-        raise TextSourceError(
-            f"unit {unit.file_hash:016x}: the text-flood's message {proc.TEXT_FLOOD_MSG:#x} is not one MSG"
-        )
+        raise TextSourceError(f"unit {unit.file_hash:016x}: the text-flood's message {src:#x} is not one MSG")
     at = msg[0]
     back = {
         it["target"].name
@@ -381,13 +389,15 @@ def _flood_loop(unit: ir.Unit) -> tuple[int, str, ir.Val, ir.Val]:
     return at, label.name, counter, count
 
 
-def text_flood(unit: ir.Unit, texts: tx.Texts | None) -> lay.Directive:
-    """The text-flood's directive (see the module text)."""
-    at, head, counter, count = _flood_loop(unit)
-    tid = f"{unit.file_hash:016x}:{proc.TEXT_FLOOD_MSG:x}"
+def text_flood(unit: ir.Unit, texts: tx.Texts | None, lowered: str = "jp") -> lay.Directive:
+    """The text-flood's directive (see the module text); `lowered` the copy the unit was lowered from (`bgi.copyset`),
+    whose message offset the profile gives."""
+    src = proc.TEXT_FLOOD_MSG[lowered]
+    at, head, counter, count = _flood_loop(unit, src)
+    tid = f"{unit.file_hash:016x}:{src:x}"
     t = texts.by_id.get(tid) if texts is not None else None
     copy = "en" if t is not None and t.origin == "en" else "jp"
-    key = ir.SiteKey(unit.file_hash, unit.revision, proc.TEXT_FLOOD_MSG, ir.SITE_KINDS["MSG"])
+    key = ir.SiteKey(unit.file_hash, unit.revision, src, ir.SITE_KINDS["MSG"])
     rnd = _splitmix(fnv1a64(f"text-flood:{key.file:016x}:{key.revision}:{key.src:x}:{key.kind}".encode("ascii")))
     base, span = proc.TEXT_FLOOD_X[copy]
     font = proc.TEXT_AREAS[copy]["adv"].cell
@@ -402,4 +412,4 @@ def text_flood(unit: ir.Unit, texts: tx.Texts | None) -> lay.Directive:
         assert pl is not None
         places.append(pl)
     flood = lay.Flood(tuple(sizes), tuple(places), counter, proc.TEXT_FLOOD_SIZE_FIRST, head, count)
-    return lay.Directive(at, proc.TEXT_FLOOD_MSG, "flood", flood=flood)
+    return lay.Directive(at, src, "flood", flood=flood)

@@ -133,9 +133,9 @@ outside the repository).
 | `0x168` | slct_168 | op | `CHOICE`, `CHOICE_PICTURE` |  |
 | `0x16c` | slct_16c | op | `MODE` |  |
 | `0x169` | slct_169 | op | `WINDOW_HIDE`, `MUS_PLAY`, `MENU`, `MUS_STOP` |  |
-| `0x139` | sys_139 | data | registers CG gallery thumbnails in 803a0b6401936de5 (run by the title's gallery): the converter runs that unit statically and emits the gallery definition into the UI pack (ADR-0076) |  |
-| `0x13a` | sys_13a | data | registers scene-replay thumbnails in 66b7594e6fdace7a: emitted as the replay definition in the UI pack (ADR-0076) |  |
-| `0x13c` | sys_13c | data | computes which gallery contents were seen: the runtime gallery reads the seen-CG registry of the system save directly (ADR-0075, ADR-0076) |  |
+| `0x139` | sys_139 | data | registers CG gallery thumbnails in 803a0b6401936de5 (run by the title's gallery): the converter evaluates that unit statically and writes the gallery's definition into the ui class ([ui.gallery], `bgi.gallery`, ADR-0076) |  |
+| `0x13a` | sys_13a | data | registers scene-replay thumbnails in 66b7594e6fdace7a: the definition's replays, each its unit and global flag ([ui.gallery], ADR-0076) |  |
+| `0x13c` | sys_13c | data | computes which gallery contents were seen (their names in the seen-graphics registry, which every command loading a picture fills): the runtime gallery reads the seen registry's bits of the commands that show each picture, which the definition lists (ADR-0075, ADR-0076) |  |
 | `0x081` | memclr | refused | debug: used only by the 2e9216696d8447f0 position tool |  |
 | `0x090` | strcpy | refused | debug: used only by the 2e9216696d8447f0 position tool |  |
 | `0x091` | strcat | refused | debug: used only by the 2e9216696d8447f0 position tool |  |

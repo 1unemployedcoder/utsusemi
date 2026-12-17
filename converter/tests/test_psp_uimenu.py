@@ -186,10 +186,11 @@ def test_sheets_hold_every_rectangle_once_and_the_layout_carries_the_items() -> 
     once = uimenu.sheets(screens[:1], 3).pictures
     twice = uimenu.sheets([[*screens[0], screens[0][0]]], 3).pictures  # the background named twice
     assert [len(b) for b in twice] == [len(b) for b in once], "an identical picture held twice in the sheets"
-    layout = uiart.with_art(gf.UiLayout(count=0, art=0).pack(), sh.items)
-    assert gf.UiLayout.unpack(layout).art == len(sh.items) and len(layout) == 4 + 24 * len(sh.items)
+    layout = uiart.with_art(gf.UiLayout(count=0, art=0, gallery=0).pack(), sh.items)
+    head = gf.UiLayout.FORMAT.size
+    assert gf.UiLayout.unpack(layout).art == len(sh.items) and len(layout) == head + 24 * len(sh.items)
     with pytest.raises(uimenu.UiMenuError, match="art items"):
-        uimenu.sheets([screens[1]] * 5, 3)
+        uimenu.sheets([screens[1]] * (gf.UI_ART_MAX // len(screens[1]) + 1), 3)
 
 
 def test_the_question_has_yes_and_no_on_the_menus_plate_centred_under_its_line() -> None:

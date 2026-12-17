@@ -3,9 +3,13 @@
 // Own work.
 // The backlog view (text.md section 6, ADR-0049, ui.md section 2): text's backlog ring shown newest at the bottom of
 // the view's text area, older entries above, each its name plate's row over its line's rows as the converter laid
-// them out for the window (their glyph records, copied into the backlog's page store when the line ended); the
-// selection moves entry by entry or a page at a time, the view scrolling to keep it shown, and Confirm on an entry
-// with a voice replays that voice (INV-TXT-1: every entry replays exactly its own voice, by the key text keeps).
+// them out for the window (their glyph records, copied into the backlog's page store when the line ended). As in the
+// original's backlog (census 3bff02683e192e35, the owner's decision of 2026-12-13): only an entry with a voice can be
+// chosen (:298-302, :453), and choosing it replays its voices, every one its line's messages took, in turn, the next
+// replay_gap_frames after the one before has ended (:100-116; INV-TXT-1: exactly its own voices, by the keys text
+// keeps); it does not go back to the line. The cursor moves over the entries with a voice the view shows, the view
+// scrolling an entry at a time where none is left that way (the original's arrows, :156-161), so the entries without
+// one are read on the way, or a page at a time (its page buttons, :177-191).
 // An entry's rows are placed by their baselines: its first baseline runtime.ui.params.backlog.baseline below the
 // entry's top, its height from its first baseline to its last plus a row, the row being the view's text height over
 // its lines (runtime.text.params.window.backlog); an entry taller than the view shows its rows that fit, so what the
@@ -80,32 +84,111 @@ static uint32_t shown(const us_text_t *t, uint32_t bottom) {
 }
 
 void us_ui_backlog_open(us_ui_backlog_t *v) {
-    *v = (us_ui_backlog_t){0};
+    *v = (us_ui_backlog_t){.selected = US_UI_BACKLOG_NONE, .playing = US_UI_BACKLOG_NONE};
 }
 
-// Replays voice `voice` (an asset id) from audio's replay slot on the backlog's voice channel (us_audio_replay;
-// audio.md section 7) and records it; an entry whose voice is not a voice clip of the package is logged and replays
-// nothing.
-static void replay(us_ui_backlog_t *v, uint32_t voice) {
+// Whether entry `back` has a voice to replay.
+static bool voiced(const us_text_t *t, uint32_t back) {
+    us_text_entry_t e;
+    return us_text_backlog_entry(t, back, &e) && e.voices > 0u;
+}
+
+// The view's lowest entry at its oldest: the first from which it shows the oldest entry.
+static uint32_t oldest_bottom(const us_text_t *t, uint32_t count) {
+    uint32_t b = count - 1u;
+    while (b > 0u && b - 1u + shown(t, b - 1u) >= count) {
+        b--;
+    }
+    return b;
+}
+
+// The cursor after the view moved: on the entry it was on while the view shows that one, else on the entry with a
+// voice the view shows nearest it (nearest the lowest entry when it was on none; a tie the newer), else on none.
+static void settle(us_ui_backlog_t *v, const us_text_t *t) {
+    const uint32_t n = shown(t, v->bottom);
+    const uint32_t at = v->selected != US_UI_BACKLOG_NONE ? v->selected : v->bottom;
+    if (v->selected != US_UI_BACKLOG_NONE && v->selected >= v->bottom && v->selected - v->bottom < n) {
+        return;
+    }
+    uint32_t best = US_UI_BACKLOG_NONE;
+    uint32_t far = UINT32_MAX;
+    for (uint32_t b = v->bottom; b < v->bottom + n; b++) {
+        const uint32_t d = b > at ? b - at : at - b;
+        if (d < far && voiced(t, b)) {
+            best = b;
+            far = d;
+        }
+    }
+    v->selected = best;
+}
+
+// The entry with a voice the view shows next to the cursor's, older (`step` 1) or newer (UINT32_MAX, -1); none past
+// the view's ends.
+static uint32_t next_voiced(const us_ui_backlog_t *v, const us_text_t *t, uint32_t step) {
+    const uint32_t n = shown(t, v->bottom);
+    for (uint32_t b = v->selected + step; b >= v->bottom && b < v->bottom + n; b += step) {
+        if (voiced(t, b)) {
+            return b;
+        }
+    }
+    return US_UI_BACKLOG_NONE;
+}
+
+// An up (`step` 1) or a down (UINT32_MAX) that fired over `count` entries: the cursor to the next entry with a voice
+// the view shows that way, else the view an entry that way (at its ends it stays).
+static void move(us_ui_backlog_t *v, const us_text_t *t, uint32_t step, uint32_t count) {
+    const uint32_t to = v->selected != US_UI_BACKLOG_NONE ? next_voiced(v, t, step) : US_UI_BACKLOG_NONE;
+    if (to != US_UI_BACKLOG_NONE) {
+        v->selected = to;
+    } else if (step == 1u && v->bottom < oldest_bottom(t, count)) {
+        v->bottom++;
+    } else if (step != 1u && v->bottom > 0u) {
+        v->bottom--;
+    }
+}
+
+// Asks voice `voice` (an asset id) of audio's replay (us_audio_replay; audio.md section 7) and records it; a voice
+// that is not a voice clip of the package is logged and has ended at once.
+static void ask(us_ui_backlog_t *v, uint32_t voice) {
     v->replay = voice;
+    v->asked++;
     const us_err_t err = us_audio_replay(voice);
     if (err != US_OK) {
         us_diag_log("ui: backlog voice replay", err, (int32_t)voice);
     }
+    v->sounding = err == US_OK;
+    v->wait = v->sounding ? 0u : US_BUDGET_UI_BACKLOG_REPLAY_GAP_FRAMES;
 }
 
-// Scrolls the view so that the selected entry is shown.
-static void follow(us_ui_backlog_t *v, const us_text_t *t) {
-    if (v->selected < v->bottom) {
-        v->bottom = v->selected;
+// The frame's step of the entry's voices replaying in turn (the original's, 3bff02683e192e35:100-116): once the voice
+// asked last has ended, the next replay_gap_frames later (the original's 250 ms, :108), until the entry has none more.
+static void replaying(us_ui_backlog_t *v, const us_text_t *t) {
+    if (v->playing == US_UI_BACKLOG_NONE) {
+        return;
     }
-    while (v->bottom < v->selected && shown(t, v->bottom) <= v->selected - v->bottom) {
-        v->bottom++;
+    if (v->sounding) {
+        v->sounding = us_audio_replay_sounding();
+        v->wait = v->sounding ? 0u : US_BUDGET_UI_BACKLOG_REPLAY_GAP_FRAMES;
+        return;
     }
+    if (v->wait > 0u) {
+        v->wait--;
+        if (v->wait > 0u) {
+            return;
+        }
+    }
+    us_text_entry_t e;
+    if (!us_text_backlog_entry(t, v->playing, &e) || v->next >= e.voices) {
+        v->playing = US_UI_BACKLOG_NONE;
+        return;
+    }
+    ask(v, us_text_backlog_voice(t, &e, v->next++).id);
 }
 
 bool us_ui_backlog_input(us_ui_backlog_t *v, const us_text_t *t, const us_ui_keys_t *k) {
     if ((k->pressed & (US_PAD_CANCEL | US_PAD_SQUARE)) != 0u) {
+        v->playing = US_UI_BACKLOG_NONE;
+        us_audio_replay_stop(); // the original stops its voices as its view closes (3bff02683e192e35:217)
         return true;
     }
     const uint32_t count = us_text_backlog_count(t);
@@ -113,24 +196,29 @@ bool us_ui_backlog_input(us_ui_backlog_t *v, const us_text_t *t, const us_ui_key
     if (count == 0u || us_text_backlog_unresolved(t, &pending)) {
         return false; // nothing to move over yet
     }
+    settle(v, t);
+    if ((k->fired & US_PAD_UP) != 0u) {
+        move(v, t, 1u, count);
+    }
+    if ((k->fired & US_PAD_DOWN) != 0u) {
+        move(v, t, UINT32_MAX, count);
+    }
     const uint32_t page = shown(t, v->bottom);
-    if ((k->fired & US_PAD_UP) != 0u && v->selected + 1u < count) {
-        v->selected++;
-    }
-    if ((k->fired & US_PAD_DOWN) != 0u && v->selected > 0u) {
-        v->selected--;
-    }
     if ((k->fired & US_PAD_L) != 0u) {
-        v->selected = v->selected + page < count ? v->selected + page : count - 1u;
+        const uint32_t top = oldest_bottom(t, count);
+        v->bottom = v->bottom + page < top ? v->bottom + page : top;
     }
     if ((k->fired & US_PAD_R) != 0u) {
-        v->selected = v->selected > page ? v->selected - page : 0u;
+        v->bottom = v->bottom > page ? v->bottom - page : 0u;
     }
-    follow(v, t);
-    us_text_entry_t e;
-    if ((k->pressed & US_PAD_CONFIRM) != 0u && us_text_backlog_entry(t, v->selected, &e) && e.voice != 0u) {
-        replay(v, e.voice);
+    settle(v, t);
+    if ((k->pressed & US_PAD_CONFIRM) != 0u && v->selected != US_UI_BACKLOG_NONE) {
+        v->playing = v->selected; // from its first voice, at once: a replay under way replaced (:173-175)
+        v->next = 0;
+        v->wait = 0;
+        v->sounding = false;
     }
+    replaying(v, t);
     return false;
 }
 

@@ -66,6 +66,9 @@ typedef enum us_ui_prim_kind_t {
     // copy's form YYYY/MM/DD  hh:mm:ss (a34e400c5c19a32d:236): `value` us_ui_date_pack's, 0 the empty slot's dashes
     US_UI_PRIM_DATE = 8,
     US_UI_PRIM_THUMB = 9, // the save screen's snapshot scaled into `r` (us_ui_save_thumb_draw)
+    // a rectangle `r` (x0, y0, x1, y1 of its full frame) of the gallery's picture `index` (an asset id: a thumbnail
+    // sheet or a viewer picture the gallery holds resident this frame) at (x, y), 1:1 (us_ui_gallery_draw)
+    US_UI_PRIM_GALLERY = 10,
 } us_ui_prim_kind_t;
 
 // One primitive of a frame, in screen pixels. A glyph run (every kind but a fill) draws at `opacity` (0 ...
@@ -131,12 +134,22 @@ typedef struct us_ui_script_t {
     uint8_t pad[3];
 } us_ui_script_t;
 
-// The backlog view (text.md section 6): the entry selected and the entry shown lowest, each counted back from the
-// newest (0), and the voice the last Confirm asked to replay.
+// No backlog entry (us_ui_backlog_t selected, playing).
+#define US_UI_BACKLOG_NONE UINT32_MAX
+
+// The backlog view (text.md section 6): the entry under the cursor (an entry with a voice the view shows; none while it
+// shows none) and the entry shown lowest, each counted back from the newest (0); the entry whose voices replay in turn,
+// the next of them and the frames until it is asked; the voice asked last and the voices asked since the view opened.
 typedef struct us_ui_backlog_t {
-    uint32_t selected;
+    uint32_t selected; // US_UI_BACKLOG_NONE: none
     uint32_t bottom;
-    uint32_t replay; // the asset id of that voice (0: none asked)
+    uint32_t playing; // US_UI_BACKLOG_NONE: none
+    uint32_t next;
+    uint32_t wait;
+    uint32_t replay; // an asset id (0: none asked)
+    uint32_t asked;
+    bool sounding; // the voice asked last has not ended (audio's us_audio_replay_sounding)
+    uint8_t pad[3];
 } us_ui_backlog_t;
 
 // The in-game menu, the quick save menu and the title (ui.md section 2).
@@ -144,6 +157,7 @@ typedef enum us_ui_panel_t {
     US_UI_PANEL_MENU = 0,
     US_UI_PANEL_QUICK = 1,
     US_UI_PANEL_TITLE = 2,
+    US_UI_PANEL_EXTRA = 3, // the title's second column, which its Extra button opens (ui.md section 2 Gallery)
 } us_ui_panel_t;
 
 // What a button of a panel does.
@@ -165,16 +179,25 @@ typedef enum us_ui_act_t {
     US_UI_ACT_EXTRA = 14,     // the title's extra chapter (ruling LR-210)
     US_UI_ACT_EXIT = 15,      // the title's and the in-game menu's exit (ruling LR-261)
     US_UI_ACT_OVERWRITE = 16, // the save screen's save over a slot that holds one (asked first)
+    US_UI_ACT_GALLERY = 17,   // the title's Extra: its second column (01b1723b5f91e89c:149, :155)
+    US_UI_ACT_CG = 18,        // the second column's CG pages
+    US_UI_ACT_REPLAY = 19,    // its scene replay's pages
+    US_UI_ACT_MUSIC = 20,     // its music room
+    US_UI_ACT_BACK = 21,      // its Back: the title's first column
 } us_ui_act_t;
 
 // What decides which panel buttons may be taken now, and what the in-game menu's auto shows.
 typedef struct us_ui_able_t {
-    bool save;    // us_ui_frame_t save_ok
-    bool load;    // load_ok
-    bool extra;   // the title's extra chapter is offered (us_ui_frame_t extra): its button is there at all
-    bool art;     // the panel is drawn from the menus' art (us_ui_menuart_frame: all its pictures resident)
-    bool backlog; // the backlog has entries
-    bool auto_on; // auto mode is on (us_ui_frame_t auto_mode): the auto button's value, ON or OFF
+    bool save;     // us_ui_frame_t save_ok
+    bool load;     // load_ok
+    bool extra;    // the title's extra chapter is offered (us_ui_frame_t extra): its button is there at all
+    bool gallery;  // the title's Extra button is there (the gallery's definition and either global flag)
+    bool music;    // the second column's music room button is there (either of its global flags)
+    bool pictures; // the second column's CG and scene replay buttons are there (the gallery's global flag)
+    bool replay;   // the session is the gallery's scene replay: no save or load (e3dd504bb9e48c4b:506-514)
+    bool art;      // the panel is drawn from the menus' art (us_ui_menuart_frame: all its pictures resident)
+    bool backlog;  // the backlog has entries
+    bool auto_on;  // auto mode is on (us_ui_frame_t auto_mode): the auto button's value, ON or OFF
 } us_ui_able_t;
 
 // ---- primitives (ui_draw.c) ----------------------------------------------------------------------------------------
@@ -198,6 +221,11 @@ us_ui_prim_t *us_ui_prims_run(us_ui_prims_t *l, us_ui_prim_kind_t kind, uint32_t
 US_THREADS(main)
 void us_ui_prims_art(us_ui_prims_t *l, uint32_t item, int32_t x, int32_t y, uint32_t opacity);
 
+// Appends the part (sx, sy, w, h) of art item `item`'s rectangle (from its top-left) drawn at (x, y) at `opacity`: a
+// track's button of the music room's list. Main.
+US_THREADS(main)
+void us_ui_prims_art_part(us_ui_prims_t *l, uint32_t item, us_gpu_rect_t part, int32_t x, int32_t y, uint32_t opacity);
+
 // Adds the low `digits` hex digits of `value` from (x, y) on, runtime.ui.params.error.digit_pitch apart.
 US_THREADS(main)
 void us_ui_prims_hex(us_ui_prims_t *l, uint64_t value, uint32_t digits, int32_t x, int32_t y);
@@ -207,6 +235,11 @@ void us_ui_prims_hex(us_ui_prims_t *l, uint64_t value, uint32_t digits, int32_t 
 US_THREADS(main)
 void us_ui_prims_run_in(us_ui_prims_t *l, us_ui_prim_kind_t kind, uint32_t index, uint64_t value, int32_t x, int32_t y,
                         uint32_t colour, uint32_t shadow);
+
+// Adds the mark of the mode that runs in the reading's corner (runtime.ui.params.mode) under frame `f`: Skip while skip
+// mode runs, else Auto while auto mode is on, else none.
+US_THREADS(main)
+void us_ui_mode_prims(const us_ui_frame_t *f, us_ui_prims_t *l);
 
 // Adds the save screen's snapshot scaled into `r`.
 US_THREADS(main)
@@ -335,9 +368,14 @@ void us_ui_script_prims(const us_ui_script_t *m, us_ui_prims_t *l);
 US_THREADS(main)
 void us_ui_backlog_open(us_ui_backlog_t *v);
 
-// The backlog's input of a frame over `t`'s entries: an up that fires selects the entry before (older), a down the
-// entry after, L and R a page of entries back and forth, Confirm replays the selected entry's voice (if it has one);
-// the view scrolls to keep the selection shown. True when Cancel or the square closed the view.
+// The backlog's frame over `t`'s entries, its input `k` (ui.md section 2; the original's backlog, census
+// 3bff02683e192e35): the cursor is only ever on an entry with a voice (the original lets only those be clicked,
+// :298-302, :453): an up that fires moves it to the nearest older one the view shows, or, with none, scrolls the view
+// one entry older (the original's arrow, :156-161); a down likewise newer; L and R scroll the view a page of entries
+// older and newer (its page buttons, :177-191), the cursor kept on the entry it was on while that one is shown, else on
+// the shown one with a voice nearest it; Confirm replays the cursor's entry's voices in turn, each the backlog
+// view's replay_gap_frames after the one before has ended (:100-116, :173-175: at once, a replay under way replaced);
+// Cancel and the square close the view, the replay stopped (:217). True when the view closed.
 US_THREADS(main)
 bool us_ui_backlog_input(us_ui_backlog_t *v, const us_text_t *t, const us_ui_keys_t *k);
 
@@ -378,13 +416,31 @@ void us_ui_panel_prims(us_ui_panel_t p, const us_ui_list_t *list, const bool *ab
 #define US_UI_ASK_YES     0u
 #define US_UI_ASK_NO      1u
 
-// Lays the question `question` (an interface text) out into `l` over the screen laid out before it: from the menus'
-// art where `art` (the screen it lies over drawn from its art) and the art has its buttons: the copy's dim over that
-// screen, the question's line centred above the buttons (runtime.ui.params.art ask_x, ask_gap), Yes and No at their
-// items' places, the selected one in its state under the cursor; else the provisional list's dim, Yes and No as its
-// buttons, the question a button's step above the first.
+// Opens the question before button `act` leaves the reading or the game (ruling LR-286 (a)), over screen `from`, No
+// selected. Main.
 US_THREADS(main)
-void us_ui_ask_prims(uint32_t question, const us_ui_list_t *list, bool art, us_ui_prims_t *l);
+void us_ui_ask_open(us_ui_act_t act, us_ui_screen_t from);
+
+// The button that asked the open question. Main.
+US_THREADS(main)
+us_ui_act_t us_ui_ask_act(void);
+
+// The screen the open question lies over. Main.
+US_THREADS(main)
+us_ui_screen_t us_ui_ask_from(void);
+
+// The question's input of a frame: Cancel answers No; up, down, left and right move between Yes and No; Confirm answers
+// the selected one. The answer (US_UI_ASK_YES or US_UI_ASK_NO), -1 while none. Main.
+US_THREADS(main)
+int32_t us_ui_ask_input(const us_ui_keys_t *k);
+
+// Lays the open question (its line the asking button's interface text) out into `l` over the screen laid out before
+// it: from the menus' art where `art` (the screen it lies over drawn from its art) and the art has its buttons: the
+// copy's dim over that screen, the question's line centred above the buttons (runtime.ui.params.art ask_x, ask_gap),
+// Yes and No at their items' places, the selected one in its state under the cursor; else the provisional list's dim,
+// Yes and No as its buttons, the question a button's step above the first.
+US_THREADS(main)
+void us_ui_ask_prims(bool art, us_ui_prims_t *l);
 
 // ---- the config (ui_config.c) --------------------------------------------------------------------------------------
 
@@ -568,6 +624,11 @@ void us_ui_menuart_close(void);
 US_THREADS(main)
 void us_ui_menuart_draw(uint32_t item, int32_t x, int32_t y, uint32_t level);
 
+// Draws the part `part` (x0, y0, x1, y1 from its rectangle's top-left) of art item `item` at (x, y), as
+// us_ui_menuart_draw. Main.
+US_THREADS(main)
+void us_ui_menuart_draw_part(uint32_t item, const us_gpu_rect_t *part, int32_t x, int32_t y, uint32_t level);
+
 // Draws the rectangle (sx, sy, w, h) of picture `pic`'s full frame (a cache picture: 8888 tiles of
 // formats.toml meta.tile_8888) at (x, y), 1:1, every channel at `level`, a sprite per tile it meets. Main.
 US_THREADS(main)
@@ -642,5 +703,7 @@ const us_text_t *us_ui_session_text(void);
 // the rows a save string's panel line takes. Main.
 US_THREADS(main)
 uint32_t us_ui_text_height(uint32_t id);
+
+#include "ui/ui_gallery_int.h" // the gallery's part (ui_gallery.c, ui_music.c)
 
 #endif // US_UI_INT_H

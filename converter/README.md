@@ -581,10 +581,10 @@ build a package with the back end into a folder outside the repository.
 |---|---|---|
 | `--synthetic` | the gate's synthetic package (T-SYNTH-PKG) |  |
 | `--shifted` | with --synthetic: its second picture set (cli.synthpkg SHIFTED_AFTER) |  |
-| `--game GAME` | the JP copy's folder |  |
-| `--en-game EN_GAME` | the EN copy's folder |  |
-| `--census-dir CENSUS_DIR` | the JP copy's census folder (census.json) |  |
-| `--inventory INVENTORY` | the JP copy's inventory entries.csv (inventory.json beside it) |  |
+| `--game GAME` | the JP copy's folder (the Steam mode: the EN copy's, given alone) |  |
+| `--en-game EN_GAME` | the EN copy's folder (the HD mode) |  |
+| `--census-dir CENSUS_DIR` | the JP copy's census folder (census.json; the Steam mode: the EN copy's) |  |
+| `--inventory INVENTORY` | the JP copy's inventory entries.csv (inventory.json beside it; the Steam mode: the EN copy's) |  |
 | `--en-inventory EN_INVENTORY` | the EN copy's inventory entries.csv (inventory.json beside it) |  |
 | `--align ALIGN` | the alignment folder (pairs.jsonl, cross-file.jsonl, summary.json) |  |
 | `--traces TRACES` | the JP copy's trace folder: the reference's skip traces' pacing, checked against the profile's (bgi.profiles.subahibi.pacing; without it the profile's value is taken as it is) |  |
@@ -656,6 +656,7 @@ build a package with the back end into a folder outside the repository.
 | `seconds.write` | count | the packs and the manifest written, read back and re-read |
 | `plan` | object | with the copies: the package plan's counts (cli.plan.facts: per class its assets per kind, the units, curve tables, characters, the pictures stored at canvas scale for want of a stored scale, the movies whose fit or crop is provisional, whether the unit-block preload plan is given, the saves: resumable and CALL sites and the keys the units add for them, the speed table's fades: the longest, the shortest interval of a fading speed, the most glyphs fading at once) |
 | `middle_failures` | count | with the copies: the failures of the middle's checks (printed one per line without --json) |
+| `findings` | array of string | with the copies: those failures, one line each as prose prints them (sites and assets as hashes) |
 | `unit_blocks` | object | with the copies: the unit blocks' PRELOADs priced at the final sizes (ir.blocks.Blocks.check): the CALL sites and uses pass 9's sessions run, the PRELOADs placed, the short uses and their sites (no lead-in point admits the callee's block), the residency stalls and their sites the replayed loader finds at a CALL, the blocks' reads late for their deadlines and the other reads they make late (INV-IO-1) |
 
 ### `utsusemi make-psp`
@@ -669,7 +670,7 @@ a player's conversion: his copies to the memory card's folder.
 | argument | meaning | default |
 |---|---|---|
 | `--version VERSION` | hd+steam (the JP HD copy and the EN Steam copy) or steam |  |
-| `--jp JP` | the JP HD copy's folder (hd+steam) |  |
+| `--jp JP` | the JP HD copy's folder (hd+steam only) |  |
 | `--en EN` | the EN Steam copy's folder |  |
 | `--kohd KOHD` | the KoHD patch folder (optional, hd+steam only) |  |
 | `--out OUT` | a new folder (outside the repository): OUT/PSP/GAME/utsusemi and OUT/work |  |
@@ -848,7 +849,7 @@ serve the framing review page on 127.0.0.1 (the owner's cameras and movie aspect
 
 From the repository root:
 
-    make data-check GAME_JP=<FANZA folder> GAME_EN=<Steam folder> KOHD=<fan patch folder> [DATA_OUT=<dir>] [ORACLE_FROM=<dir>]
+    make data-check GAME_JP=<the JP HD edition folder> GAME_EN=<Steam folder> KOHD=<fan patch folder> [DATA_OUT=<dir>] [ORACLE_FROM=<dir>]
 
 runs `inventory` and `census` on each copy into `DATA_OUT/<jp|en>/` (default
 `~/Projects/life/psp3000-data/out`) and fails on any undecoded entry. Each copy is checked for what the

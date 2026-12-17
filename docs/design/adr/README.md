@@ -87,7 +87,7 @@ the mechanism is fixed and the measurement selects the branch named in the desig
 | [0073](0073-no-double.md) | No double precision in the runtime | accepted | `style.md` C-FLT-1 |
 | [0074](0074-movie-player.md) | Movies played on the main thread, synced to the audio clock | accepted | `video`, op `MOVIE` |
 | [0075](0075-seen-registry.md) | Seen registry keyed by the original's commands and statements | accepted (amended by the main loop's ruling on the seen state: the original's granularity) | `save`, `play`, `vm`, `[save.system]`, `ir.timeline` |
-| [0076](0076-gallery-data.md) | Gallery and replay definitions extracted by the converter | accepted | `ui`, `bgi.lower` |
+| [0076](0076-gallery-data.md) | Gallery and replay definitions extracted by the converter | accepted (amended for the gallery's build: its unlocks read the seen registry's command bits) | `ui`, `bgi.lower`, `bgi.gallery`, `psp.uigallery` |
 | [0077](0077-debug-refused.md) | The developer's debug commands are not ported | accepted | `spec/bgi-coverage.toml` |
 | [0078](0078-layer-transforms.md) | Game pans and zooms as layer transforms, separate from the camera | accepted | `scene`, ops `XFORM`, `TINT`, `CAMERA` |
 | [0079](0079-motions.md) | Shakes, quakes and sways as the game's own waveforms from parameters | accepted (amended by analysis note A-9 and the main loop's ruling on the shakes) | `scene`, ops `SHAKE`, `SHAKE_STOP`, `QUAKE`, `SWAY` |

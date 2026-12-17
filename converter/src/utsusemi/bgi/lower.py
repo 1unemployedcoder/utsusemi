@@ -36,6 +36,7 @@ from ..gen import ops as g
 from ..ir import calls, replay
 from ..ir import model as ir
 from ..ir.timeline import TRANSITIONS
+from . import gallery as gallery_lists
 from . import lower_commands as cmd
 from . import lower_effects as fx
 from . import lower_objects as obj
@@ -591,6 +592,8 @@ class Game:
     flows: Mapping[str, seen.Flow] = field(default_factory=dict)
     entry: str = ""  # the new-game root ("": none named)
     extra: str = ""  # the title's extra chapter's root (procedures.TITLE_EXTRA_FILE's unit; "": the copy holds none)
+    gallery: gallery_lists.Lists = field(default_factory=gallery_lists.Lists)  # the gallery's lists (ADR-0076)
+    copy: str = "jp"  # the copy lowered (`bgi.copyset`): "jp" in the HD mode, "en" in the Steam mode
 
     def unsettled(self) -> list[tuple[str, Pending]]:
         """The sites still waiting after the replay (each fails the conversion; empty before it ran)."""
@@ -658,8 +661,16 @@ def lower_game(
     roots = tuple(sorted({ENTRY} | {n for n in spec if n not in called}))
     met = slots.replay(spec, list(roots))
     units = {n: lower_unit(n, revisions[n], items, resolver, met) for n, items in spec.items()}
+    found = gallery_lists.lists(progs)
     game = Game(
-        units, tuple(sorted(skipped)), tuple(sorted(anomalies)), roots, menus(), entry=ENTRY, extra=extra_root(units)
+        units,
+        tuple(sorted(skipped)),
+        tuple(sorted(anomalies)),
+        roots,
+        menus(),
+        entry=ENTRY,
+        extra=extra_root(units),
+        gallery=found,
     )
     if not settle:
         return game
@@ -694,7 +705,9 @@ def lower_game(
             shown.setdefault((u, c.offset), set()).update(isinstance(m, slots.Bust | slots.Sprite) for m in objs)
     met_shown = {k: frozenset(v) for k, v in shown.items()}
     flows = {n: seen.flow(p, sizes[n]) for n, p in progs.items()}
-    return Game(units, game.skipped, game.anomalies, roots, game.menus, final, met_shown, flows, ENTRY)
+    return Game(
+        units, game.skipped, game.anomalies, roots, game.menus, final, met_shown, flows, ENTRY, game.extra, found
+    )
 
 
 def _moved_at(index: list[int], at: int, size: int) -> int:

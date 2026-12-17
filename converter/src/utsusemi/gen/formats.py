@@ -91,7 +91,20 @@ UI_ART_ROLES_SAVE_SLOT = 27
 UI_ART_ROLES_SAVE_PANEL = 28
 UI_ART_ROLES_CONFIRM_YES = 29
 UI_ART_ROLES_CONFIRM_NO = 30
-UI_ART_MAX = 160
+UI_ART_ROLES_TITLE_GALLERY = 31
+UI_ART_ROLES_TITLE_CG = 32
+UI_ART_ROLES_TITLE_REPLAY = 33
+UI_ART_ROLES_TITLE_MUSIC = 34
+UI_ART_ROLES_TITLE_BACK = 35
+UI_ART_ROLES_GALLERY_BG = 36
+UI_ART_ROLES_GALLERY_TAB = 37
+UI_ART_ROLES_GALLERY_FRAME = 38
+UI_ART_ROLES_REPLAY_BG = 39
+UI_ART_ROLES_REPLAY_TAB = 40
+UI_ART_ROLES_REPLAY_FRAME = 41
+UI_ART_ROLES_MUSIC_BG = 42
+UI_ART_ROLES_MUSIC_LIST = 43
+UI_ART_MAX = 256
 UI_ART_SETTINGS_TEXT_SPEED = 0
 UI_ART_SETTINGS_AUTO_WAIT = 1
 UI_ART_SETTINGS_WINDOW = 2
@@ -163,6 +176,14 @@ TEXT_UI_IDS_HINT_PAGE = 58
 TEXT_UI_IDS_SLASH = 59
 TEXT_UI_IDS_COLON = 60
 TEXT_UI_IDS_DASH = 61
+TEXT_UI_IDS_GALLERY = 62
+TEXT_UI_IDS_CG = 63
+TEXT_UI_IDS_REPLAY = 64
+TEXT_UI_IDS_MUSIC_ROOM = 65
+TEXT_UI_IDS_BACK = 66
+TEXT_UI_IDS_HINT_GALLERY = 67
+TEXT_UI_IDS_HINT_REPLAY = 69
+TEXT_UI_IDS_HINT_MUSIC = 71
 TEXT_UI_TWO_LAYOUTS: tuple[str, ...] = (
     "quit",
     "retry",
@@ -173,10 +194,13 @@ TEXT_UI_TWO_LAYOUTS: tuple[str, ...] = (
     "hint_save",
     "hint_load",
     "hint_back",
+    "hint_gallery",
+    "hint_replay",
+    "hint_music",
 )
-TEXT_UI_DIGITS = 62
-TEXT_UI_ERRORS = 78
-TEXT_UI_CHARACTERS = 590
+TEXT_UI_DIGITS = 73
+TEXT_UI_ERRORS = 89
+TEXT_UI_CHARACTERS = 601
 SAVE_GAME_MAX_SIZE = 32768
 SAVE_SYSTEM_MAX_SIZE = 32768
 
@@ -731,24 +755,27 @@ class AssetMenuItem:
 
 @dataclass(frozen=True, kw_only=True)
 class UiLayout:
-    """spec/formats.toml [ui.layout]: 4 bytes."""
+    """spec/formats.toml [ui.layout]: 8 bytes."""
 
-    FORMAT: ClassVar[struct.Struct] = struct.Struct("<HH")
+    FORMAT: ClassVar[struct.Struct] = struct.Struct("<HHHH")
     count: int
     art: int
+    gallery: int
+    pad: int = 0
 
     def check(self) -> None:
         """The zero pads and fixed values (spec: checked)."""
-        return
+        if self.pad != 0:
+            raise FormatsError("ui.layout.pad is not 0")
 
     def pack(self) -> bytes:
         self.check()
-        return self.FORMAT.pack(self.count, self.art)
+        return self.FORMAT.pack(self.count, self.art, self.gallery, self.pad)
 
     @classmethod
     def unpack(cls, data: bytes, offset: int = 0) -> UiLayout:
         v = cls.FORMAT.unpack_from(data, offset)
-        obj = cls(count=v[0], art=v[1])
+        obj = cls(count=v[0], art=v[1], gallery=v[2], pad=v[3])
         obj.check()
         return obj
 
@@ -815,6 +842,196 @@ class UiArt:
         obj = cls(
             role=v[0], state=v[1], asset=v[2], x=v[3], y=v[4], sx=v[5], sy=v[6], w=v[7], h=v[8], arg0=v[9], arg1=v[10]
         )
+        obj.check()
+        return obj
+
+
+@dataclass(frozen=True, kw_only=True)
+class UiGallery:
+    """spec/formats.toml [ui.gallery]: 32 bytes."""
+
+    FORMAT: ClassVar[struct.Struct] = struct.Struct("<HHHHIBBBBBBHHH8s")
+    entries: int
+    replays: int
+    contents: int
+    tracks: int
+    bits: int
+    pages: int
+    replay_pages: int
+    thumb_w: int
+    thumb_h: int
+    replay_w: int
+    replay_h: int
+    open_flag: int
+    music_flag: int
+    music_flag2: int
+    pad: bytes = bytes(8)
+
+    def check(self) -> None:
+        """The zero pads and fixed values (spec: checked)."""
+        if self.pad != bytes(8):
+            raise FormatsError("ui.gallery.pad is not bytes(8)")
+
+    def pack(self) -> bytes:
+        self.check()
+        return self.FORMAT.pack(
+            self.entries,
+            self.replays,
+            self.contents,
+            self.tracks,
+            self.bits,
+            self.pages,
+            self.replay_pages,
+            self.thumb_w,
+            self.thumb_h,
+            self.replay_w,
+            self.replay_h,
+            self.open_flag,
+            self.music_flag,
+            self.music_flag2,
+            self.pad,
+        )
+
+    @classmethod
+    def unpack(cls, data: bytes, offset: int = 0) -> UiGallery:
+        v = cls.FORMAT.unpack_from(data, offset)
+        obj = cls(
+            entries=v[0],
+            replays=v[1],
+            contents=v[2],
+            tracks=v[3],
+            bits=v[4],
+            pages=v[5],
+            replay_pages=v[6],
+            thumb_w=v[7],
+            thumb_h=v[8],
+            replay_w=v[9],
+            replay_h=v[10],
+            open_flag=v[11],
+            music_flag=v[12],
+            music_flag2=v[13],
+            pad=v[14],
+        )
+        obj.check()
+        return obj
+
+
+@dataclass(frozen=True, kw_only=True)
+class UiGalleryEntry:
+    """spec/formats.toml [ui.gallery_entry]: 16 bytes."""
+
+    FORMAT: ClassVar[struct.Struct] = struct.Struct("<BBHHHHHhh")
+    page: int
+    slot: int
+    contents: int
+    first: int
+    sheet: int
+    sx: int
+    sy: int
+    x: int
+    y: int
+
+    def check(self) -> None:
+        """The zero pads and fixed values (spec: checked)."""
+        return
+
+    def pack(self) -> bytes:
+        self.check()
+        return self.FORMAT.pack(
+            self.page, self.slot, self.contents, self.first, self.sheet, self.sx, self.sy, self.x, self.y
+        )
+
+    @classmethod
+    def unpack(cls, data: bytes, offset: int = 0) -> UiGalleryEntry:
+        v = cls.FORMAT.unpack_from(data, offset)
+        obj = cls(page=v[0], slot=v[1], contents=v[2], first=v[3], sheet=v[4], sx=v[5], sy=v[6], x=v[7], y=v[8])
+        obj.check()
+        return obj
+
+
+@dataclass(frozen=True, kw_only=True)
+class UiGalleryContent:
+    """spec/formats.toml [ui.gallery_content]: 12 bytes."""
+
+    FORMAT: ClassVar[struct.Struct] = struct.Struct("<IIHH")
+    picture: int
+    first_bit: int
+    bit_count: int
+    pad: int = 0
+
+    def check(self) -> None:
+        """The zero pads and fixed values (spec: checked)."""
+        if self.pad != 0:
+            raise FormatsError("ui.gallery_content.pad is not 0")
+
+    def pack(self) -> bytes:
+        self.check()
+        return self.FORMAT.pack(self.picture, self.first_bit, self.bit_count, self.pad)
+
+    @classmethod
+    def unpack(cls, data: bytes, offset: int = 0) -> UiGalleryContent:
+        v = cls.FORMAT.unpack_from(data, offset)
+        obj = cls(picture=v[0], first_bit=v[1], bit_count=v[2], pad=v[3])
+        obj.check()
+        return obj
+
+
+@dataclass(frozen=True, kw_only=True)
+class UiGalleryReplay:
+    """spec/formats.toml [ui.gallery_replay]: 16 bytes."""
+
+    FORMAT: ClassVar[struct.Struct] = struct.Struct("<BBHHHHHhh")
+    page: int
+    slot: int
+    gflag: int
+    unit: int
+    sheet: int
+    sx: int
+    sy: int
+    x: int
+    y: int
+
+    def check(self) -> None:
+        """The zero pads and fixed values (spec: checked)."""
+        return
+
+    def pack(self) -> bytes:
+        self.check()
+        return self.FORMAT.pack(
+            self.page, self.slot, self.gflag, self.unit, self.sheet, self.sx, self.sy, self.x, self.y
+        )
+
+    @classmethod
+    def unpack(cls, data: bytes, offset: int = 0) -> UiGalleryReplay:
+        v = cls.FORMAT.unpack_from(data, offset)
+        obj = cls(page=v[0], slot=v[1], gflag=v[2], unit=v[3], sheet=v[4], sx=v[5], sy=v[6], x=v[7], y=v[8])
+        obj.check()
+        return obj
+
+
+@dataclass(frozen=True, kw_only=True)
+class UiGalleryTrack:
+    """spec/formats.toml [ui.gallery_track]: 12 bytes."""
+
+    FORMAT: ClassVar[struct.Struct] = struct.Struct("<IHHHH")
+    stream: int
+    sx: int
+    sy: int
+    w: int
+    h: int
+
+    def check(self) -> None:
+        """The zero pads and fixed values (spec: checked)."""
+        return
+
+    def pack(self) -> bytes:
+        self.check()
+        return self.FORMAT.pack(self.stream, self.sx, self.sy, self.w, self.h)
+
+    @classmethod
+    def unpack(cls, data: bytes, offset: int = 0) -> UiGalleryTrack:
+        v = cls.FORMAT.unpack_from(data, offset)
+        obj = cls(stream=v[0], sx=v[1], sy=v[2], w=v[3], h=v[4])
         obj.check()
         return obj
 
@@ -1428,6 +1645,11 @@ STRUCTS: dict[
         | UiLayout
         | UiLayoutItem
         | UiArt
+        | UiGallery
+        | UiGalleryEntry
+        | UiGalleryContent
+        | UiGalleryReplay
+        | UiGalleryTrack
         | ScriptHeader
         | ScriptFile
         | ScriptCurve
@@ -1464,6 +1686,11 @@ STRUCTS: dict[
     "ui.layout": UiLayout,
     "ui.layout.item": UiLayoutItem,
     "ui.art": UiArt,
+    "ui.gallery": UiGallery,
+    "ui.gallery_entry": UiGalleryEntry,
+    "ui.gallery_content": UiGalleryContent,
+    "ui.gallery_replay": UiGalleryReplay,
+    "ui.gallery_track": UiGalleryTrack,
     "script.header": ScriptHeader,
     "script.file": ScriptFile,
     "script.curve": ScriptCurve,

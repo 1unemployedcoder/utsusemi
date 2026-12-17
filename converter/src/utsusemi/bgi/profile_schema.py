@@ -21,7 +21,11 @@ file's schema by its path in the profile folder and refuses a path no schema cov
   (utsusemi.bgi.decisions), one of the two tables align does not write;
 - names.json (NAMES, G-DATA-2, the owner's decisions of 2026-12-12 and 2026-12-13): the keyed hash of every game name
   the gate's search must find (HMAC-SHA-256 under the names key, which lives only on the owner's Mac;
-  tools/lintkit/names.py) and the key's check value, written from the copies by tools/gamenames.py names, the other one.
+  tools/lintkit/names.py) and the key's check value, written from the copies by tools/gamenames.py names, the other one;
+- hints-steam.json and framing-steam.json (HINTS and FRAMING, ruling LR-336): the Steam mode's, the EN copy alone
+  (`utsusemi.bgi.copyset`): the hints of the EN pictures its timeline shows that hints.json holds no row of, and the
+  owner's cameras of framing.json carried to the EN copy's shots where they show the same pictures (`bgi.steammap`),
+  written from both copies by tools/steamprofile.py.
 
 The writer, the key of the text hashes and the searches behind the schemas (a leaked secret, a quoted game
 text) are utsusemi.bgi.profile.
@@ -728,6 +732,10 @@ def validate(rel: str, doc: object) -> list[str]:
         "hints.json": validate_hints,
         "framing.json": validate_framing,
         "names.json": validate_names,
+        # the Steam mode's (the EN copy alone, `bgi.copyset`): the EN pictures' hints and the owner's cameras carried
+        # to the EN copy's shots (`bgi.steammap`, ruling LR-336), of the same schemas
+        "hints-steam.json": validate_hints,
+        "framing-steam.json": validate_framing,
         "dispatch.json": validate_dispatch,
         "measured.json": validate_measured,
     }

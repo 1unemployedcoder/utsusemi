@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The Utsusemi Authors
 # Own work.
-"""The copy's own interface art (ui.md section 2): the pictures the game profile names (`profiles/subahibi/interface`)
-found in the EN copy by the hashes of their names and decoded, each cut to the rectangle the original shows, with the
-band of rows that stretches when the port relays it (`utsusemi.psp.uiart`). Only this front end knows the copy: the
-back end gets straight RGBA and rows."""
+"""The copies' own interface art (ui.md section 2): the pictures the game profile names (`profiles/subahibi/interface`)
+found by the hashes of their names and decoded: the EN copy's pieces, each cut to the rectangle the original shows, with
+the band of rows that stretches when the port relays it (`utsusemi.psp.uiart`), and its menus' pictures (the EN-only
+mode's: ruling LR-336); the JP copy's menus' pictures (the full set's: rulings LR-330, LR-336). Only this front end
+knows the copies: the back end gets straight RGBA and rows."""
 
 from __future__ import annotations
 
@@ -86,10 +87,36 @@ def menu_names() -> list[str]:
 def menu_pictures(game: Path, archive: str = SYSTEM_ARCHIVE) -> dict[str, Bytes]:
     """The menus' pictures (`menu_names`) from the EN copy's system archive, straight RGBA by name hash; a picture the
     archive lacks fails."""
+    return _pictures(game, set(menu_names()), archive)
+
+
+def jp_menu_names() -> list[str]:
+    """Every picture of the JP copy's menus' art the profile names (its `JP_` facts), by its name's hash."""
+    from .profiles.subahibi import interface as pi
+
+    names = {pi.JP_TITLE_BACKGROUND, *pi.JP_TITLE_SIBLINGS, *pi.JP_TITLE_BUTTONS.values(), *pi.JP_MENU_SIBLINGS}
+    names |= {pi.JP_CONFIG_BACKGROUND, pi.JP_CONFIG_SQUARE, *pi.JP_CONFIG_SPEAKERS}
+    names |= {b[0] for buttons in pi.JP_CONFIG_CHOICES.values() for b in buttons}
+    names |= {*pi.JP_SAVE_BACKGROUNDS, *pi.JP_SAVE_TAB_SHEETS, pi.JP_SAVE_ROW, pi.JP_SAVE_PANEL}
+    return sorted(names)
+
+
+def jp_menu_pictures(game: Path, archive: str = SYSTEM_ARCHIVE) -> dict[str, Bytes]:
+    """The JP copy's menus' pictures (`jp_menu_names`) from its system archive (folder `game`), straight RGBA by name
+    hash; a picture the archive lacks fails."""
+    return _pictures(game, set(jp_menu_names()), archive)
+
+
+def pictures(game: Path, names: list[str], archive: str = SYSTEM_ARCHIVE) -> dict[str, Bytes]:
+    """The pictures of name hashes `names` from a copy's system archive (either copy's: the gallery's are the JP
+    copy's, ruling LR-330), straight RGBA by name hash; a picture the archive lacks fails."""
+    return _pictures(game, set(names), archive)
+
+
+def _pictures(game: Path, want: set[str], archive: str) -> dict[str, Bytes]:
     archives = [p for p in sorted(Path(game).iterdir()) if name_hash(p.name) == archive]
     if len(archives) != 1 or sniff(archives[0]) not in ("ARC20", "PackFile"):
         raise InterfaceError(f"the copy holds {len(archives)} archives of the system pictures' name hash")
-    want = set(menu_names())
     found: dict[str, Bytes] = {}
     with Archive(archives[0]) as a:
         for e in a.entries:
@@ -99,5 +126,5 @@ def menu_pictures(game: Path, archive: str = SYSTEM_ARCHIVE) -> dict[str, Bytes]
                 found[h] = picture.decode(data).rgba
     missing = sorted(want - set(found))
     if missing:
-        raise InterfaceError(f"the system archive lacks the menu pictures {', '.join(missing)}")
+        raise InterfaceError(f"the system archive lacks the pictures {', '.join(missing)}")
     return found

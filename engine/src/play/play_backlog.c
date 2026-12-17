@@ -36,7 +36,7 @@ static bool known(void *ctx, const us_key_site_t *site) {
 
 us_err_t us_play_backlog_read(us_serial_t *r, bool apply, void *ctx) {
     us_play_t *p = ctx;
-    return us_text_backlog_load(&p->text, r, apply, known, p);
+    return us_text_backlog_load(&p->text, r, us_save_read_version(), apply, known, p);
 }
 
 // ---- a line found again ---------------------------------------------------------------------------------------------
@@ -143,14 +143,12 @@ static void resolve(us_play_t *p, const us_text_entry_t *e, uint32_t unit, uint3
             }
         }
     }
-    uint32_t voice = 0;
-    if (w.n > 0u && e->voice_key != 0u && !us_text_asset_id(&b, e->voice_key, &voice)) {
-        us_diag_log("play: a loaded backlog voice not in its unit", US_E_SAVE_REVISION, (int32_t)e->site.src);
-        voice = 0; // its line shows; no voice replays (the unit no longer keys it)
-    }
-    if (w.n == 0u || us_text_backlog_resolve(&p->text, &b, w.part, w.n, voice) != US_OK) {
+    uint32_t dropped = 0;
+    if (w.n == 0u || us_text_backlog_resolve(&p->text, &b, w.part, w.n, &dropped) != US_OK) {
         us_diag_log("play: a loaded backlog entry not found again", US_E_SAVE_REVISION, (int32_t)e->site.src);
         us_text_backlog_drop_unresolved(&p->text);
+    } else if (dropped > 0u) { // its line shows; those voices do not replay (the unit no longer keys them)
+        us_diag_log("play: a loaded backlog voice not in its unit", US_E_SAVE_REVISION, (int32_t)e->site.src);
     }
 }
 

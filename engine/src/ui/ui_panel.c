@@ -8,11 +8,12 @@
 // its pictures still loading) as ui_list.c's provisional text buttons over the dimmed scene or the title's backdrop.
 // The in-game menu: save, load, quick save, quick load, back to the last choice, backlog, auto, skip, config, hide the
 // window, title, exit; the quick save menu (SELECT): quick save, quick load; the title: new game, continue (the newest
-// quick save), load, the extra chapter (once its flag is set), config, exit. The in-game menu's auto shows auto mode's
-// state (ON or OFF) in the provisional list and sets the other. A save is offered only at a resumable wait the script
-// allows (INV-SCR-5's runtime side), a load only where the script allows one, the backlog only with entries; a button
-// that cannot be taken keeps its place dimmed and the selection passes over it. The provisional backdrop, the dim and
-// the dimmed level are runtime.ui.params.menu.
+// quick save), load, the extra chapter (once its flag is set), Extra (the gallery's, once its flag is set), config,
+// exit, and the second column Extra opens in its place: CG, scene replay, music room (once its flag is set), back
+// (ui.md section 2 Gallery). The in-game menu's auto shows auto mode's state (ON or OFF) in the provisional list and
+// sets the other. A save is offered only at a resumable wait the script allows (INV-SCR-5's runtime side), a load only
+// where the script allows one, the backlog only with entries; a button that cannot be taken keeps its place dimmed and
+// the selection passes over it. The provisional backdrop, the dim and the dimmed level are runtime.ui.params.menu.
 
 #include "base/us_assert.h"
 #include "ui/ui_int.h"
@@ -48,24 +49,45 @@ static const item_t k_quick[] = {
     {US_UI_TEXT_QUICK_LOAD, US_UI_ACT_QUICK_LOAD, ROLE(MENU_QUICK_LOAD)},
 };
 
-// The title: the copy's (new game, load, config, exit) with ours (continue after new game; ruling LR-261).
+// The title's column: the copy's (new game, load, Extra, config, exit) with ours (continue after new game, ruling
+// LR-261; the extra chapter after load, as the JP copy's title has it, ruling LR-210), each there while the title
+// offers it: the extra chapter once its flag is set, Extra (the gallery's) once its flag is set
+// (01b1723b5f91e89c:355-366).
 static const item_t k_title[] = {
     {US_UI_TEXT_NEW_GAME, US_UI_ACT_NEW_GAME, ROLE(TITLE_NEW_GAME)},
     {US_UI_TEXT_CONTINUE, US_UI_ACT_CONTINUE, ROLE(TITLE_CONTINUE)},
     {US_UI_TEXT_LOAD, US_UI_ACT_LOAD, ROLE(TITLE_LOAD)},
+    {US_UI_TEXT_EXTRA, US_UI_ACT_EXTRA, ROLE(TITLE_EXTRA)},
+    {US_UI_TEXT_GALLERY, US_UI_ACT_GALLERY, ROLE(TITLE_GALLERY)},
     {US_UI_TEXT_CONFIG, US_UI_ACT_CONFIG, ROLE(TITLE_CONFIG)},
     {US_UI_TEXT_EXIT, US_UI_ACT_EXIT, ROLE(TITLE_EXIT)},
 };
 
-// The title with its extra chapter, a button after Load as the JP copy's title has it (ruling LR-210).
-static const item_t k_title_extra[] = {
-    {US_UI_TEXT_NEW_GAME, US_UI_ACT_NEW_GAME, ROLE(TITLE_NEW_GAME)},
-    {US_UI_TEXT_CONTINUE, US_UI_ACT_CONTINUE, ROLE(TITLE_CONTINUE)},
-    {US_UI_TEXT_LOAD, US_UI_ACT_LOAD, ROLE(TITLE_LOAD)},
-    {US_UI_TEXT_EXTRA, US_UI_ACT_EXTRA, ROLE(TITLE_EXTRA)},
-    {US_UI_TEXT_CONFIG, US_UI_ACT_CONFIG, ROLE(TITLE_CONFIG)},
-    {US_UI_TEXT_EXIT, US_UI_ACT_EXIT, ROLE(TITLE_EXIT)},
+// The title's second column, which Extra opens (01b1723b5f91e89c:389-446): the CG pages, the scene replay, the music
+// room (once either of its flags is set: :412-424) and Back.
+static const item_t k_extra[] = {
+    {US_UI_TEXT_CG, US_UI_ACT_CG, ROLE(TITLE_CG)},
+    {US_UI_TEXT_REPLAY, US_UI_ACT_REPLAY, ROLE(TITLE_REPLAY)},
+    {US_UI_TEXT_MUSIC_ROOM, US_UI_ACT_MUSIC, ROLE(TITLE_MUSIC)},
+    {US_UI_TEXT_BACK, US_UI_ACT_BACK, ROLE(TITLE_BACK)},
 };
+
+// Whether button `it` is there at all under `a`.
+static bool there(const item_t *it, const us_ui_able_t *a) {
+    if (it->act == US_UI_ACT_EXTRA) {
+        return a->extra;
+    }
+    if (it->act == US_UI_ACT_GALLERY) {
+        return a->gallery;
+    }
+    if (it->act == US_UI_ACT_CG || it->act == US_UI_ACT_REPLAY) {
+        return a->pictures;
+    }
+    return it->act != US_UI_ACT_MUSIC || a->music;
+}
+
+// The buttons of the title's columns there now (main thread: items' callers use them at once).
+static item_t s_shown[US_UI_ITEMS];
 
 // Panel `p`'s buttons under `a` and their number in *n.
 static const item_t *items(us_ui_panel_t p, const us_ui_able_t *a, uint32_t *n) {
@@ -73,16 +95,20 @@ static const item_t *items(us_ui_panel_t p, const us_ui_able_t *a, uint32_t *n) 
         *n = (uint32_t)(sizeof k_quick / sizeof k_quick[0]);
         return k_quick;
     }
-    if (p == US_UI_PANEL_TITLE && a->extra) {
-        *n = (uint32_t)(sizeof k_title_extra / sizeof k_title_extra[0]);
-        return k_title_extra;
+    if (p == US_UI_PANEL_MENU) {
+        *n = (uint32_t)(sizeof k_menu / sizeof k_menu[0]);
+        return k_menu;
     }
-    if (p == US_UI_PANEL_TITLE) {
-        *n = (uint32_t)(sizeof k_title / sizeof k_title[0]);
-        return k_title;
+    const item_t *all = p == US_UI_PANEL_TITLE ? k_title : k_extra;
+    const uint32_t count = p == US_UI_PANEL_TITLE ? (uint32_t)(sizeof k_title / sizeof k_title[0])
+                                                  : (uint32_t)(sizeof k_extra / sizeof k_extra[0]);
+    *n = 0;
+    for (uint32_t i = 0; i < count; i++) {
+        if (there(&all[i], a)) {
+            s_shown[(*n)++] = all[i];
+        }
     }
-    *n = (uint32_t)(sizeof k_menu / sizeof k_menu[0]);
-    return k_menu;
+    return s_shown;
 }
 
 uint32_t us_ui_panel_items(us_ui_panel_t p, const us_ui_able_t *a) {
@@ -132,7 +158,7 @@ static bool art_prims(us_ui_panel_t p, const us_ui_list_t *list, const bool *ok,
     }
     const us_ui_art_t *a0 = us_ui_menuart_item((uint32_t)first);
     const int32_t step = us_ui_menuart_item((uint32_t)second)->y - a0->y;
-    if (p == US_UI_PANEL_TITLE) {
+    if (p == US_UI_PANEL_TITLE || p == US_UI_PANEL_EXTRA) {
         const int32_t bg = us_ui_menuart_find(US_FORMATS_UI_ART_ROLES_TITLE_BG, 0u);
         if (bg < 0) {
             return false;
@@ -152,7 +178,7 @@ static bool art_prims(us_ui_panel_t p, const us_ui_list_t *list, const bool *ok,
         us_ui_prims_art(l, (uint32_t)k, b->x, a0->y + step * (int32_t)i,
                         ok[i] ? US_UI_FULL : US_BUDGET_UI_MENU_DISABLED_LEVEL);
     }
-    if (p != US_UI_PANEL_TITLE) { // the PSP's buttons at the screen's bottom right (ruling LR-261)
+    if (p != US_UI_PANEL_TITLE && p != US_UI_PANEL_EXTRA) { // the PSP's buttons at the bottom right (ruling LR-261)
         (void)us_ui_prims_run(l, US_UI_PRIM_TEXT, US_UI_TEXT_HINT_MENU + (us_ui_cross() ? 1u : 0u),
                               US_BUDGET_UI_ART_HINT_X, US_BUDGET_UI_ART_HINT_Y, US_UI_FULL);
     }
@@ -169,7 +195,8 @@ void us_ui_panel_prims(us_ui_panel_t p, const us_ui_list_t *list, const bool *ok
     }
     l->n = mark; // an item without its art: the provisional list
     const us_gpu_rect_t screen = {0, 0, (int16_t)US_VRAM_SCREEN_W, (int16_t)US_VRAM_SCREEN_H};
-    us_ui_prims_fill(l, screen, p == US_UI_PANEL_TITLE ? US_BUDGET_UI_MENU_BACKDROP : US_BUDGET_UI_MENU_DIM);
+    const bool title = p == US_UI_PANEL_TITLE || p == US_UI_PANEL_EXTRA;
+    us_ui_prims_fill(l, screen, title ? US_BUDGET_UI_MENU_BACKDROP : US_BUDGET_UI_MENU_DIM);
     const uint32_t shown = us_ui_list_shown(list);
     for (uint32_t i = 0; i < shown; i++) {
         const uint32_t item = list->first + i;
@@ -207,7 +234,44 @@ static bool ask_art(uint32_t question, const us_ui_list_t *list, us_ui_prims_t *
     return true;
 }
 
-void us_ui_ask_prims(uint32_t question, const us_ui_list_t *list, bool art, us_ui_prims_t *l) {
+// The question before leaving: the button that asked it, the screen it lies over, Yes and No.
+static struct {
+    us_ui_act_t act;
+    us_ui_screen_t from;
+    us_ui_list_t list;
+} s_ask;
+
+void us_ui_ask_open(us_ui_act_t act, us_ui_screen_t from) {
+    s_ask.act = act;
+    s_ask.from = from;
+    us_ui_list_start(&s_ask.list, US_UI_ASK_BUTTONS, NULL);
+    s_ask.list.selected = US_UI_ASK_NO;
+}
+
+us_ui_act_t us_ui_ask_act(void) {
+    return s_ask.act;
+}
+
+us_ui_screen_t us_ui_ask_from(void) {
+    return s_ask.from;
+}
+
+int32_t us_ui_ask_input(const us_ui_keys_t *k) {
+    if ((k->pressed & US_PAD_CANCEL) != 0u) {
+        return (int32_t)US_UI_ASK_NO;
+    }
+    us_ui_list_input(&s_ask.list, k, NULL);
+    if ((k->fired & (US_PAD_LEFT | US_PAD_RIGHT)) != 0u) {
+        s_ask.list.selected = US_UI_ASK_BUTTONS - 1u - s_ask.list.selected;
+    }
+    return (k->pressed & US_PAD_CONFIRM) != 0u ? (int32_t)s_ask.list.selected : -1;
+}
+
+void us_ui_ask_prims(bool art, us_ui_prims_t *l) {
+    const uint32_t question = s_ask.act == US_UI_ACT_TITLE  ? US_UI_TEXT_ASK_TITLE
+                              : s_ask.act == US_UI_ACT_EXIT ? US_UI_TEXT_ASK_EXIT
+                                                            : US_UI_TEXT_ASK_OVERWRITE;
+    const us_ui_list_t *list = &s_ask.list;
     static const uint32_t k_labels[US_UI_ASK_BUTTONS] = {US_UI_TEXT_YES, US_UI_TEXT_NO};
     const uint32_t mark = l->n;
     if (art && ask_art(question, list, l)) {

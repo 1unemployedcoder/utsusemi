@@ -18,7 +18,16 @@ the manifest names the copies' archives by the FNV-1a 64 of their names with the
 command, which still writes and re-reads the package (testing.md T-REPRO converts twice under two hash seeds and
 compares the packs byte for byte). `--middle FILE` keeps the middle's lowered game, layouts, resolver and plan,
 pickled, in FILE outside the repository: the tools' timeline of the package (tools/slicekit/expect.py) reads them there
-instead of running the middle a second time (tools/package.py)."""
+instead of running the middle a second time (tools/package.py).
+
+The copies make the mode (`bgi.copyset`, ruling LR-336), told by the game profile's hashes before any work: the HD mode
+takes the JP copy with the EN copy (every input above); the Steam mode the EN copy alone (`--game`, `--census-dir`,
+`--inventory` and `--channels` of the EN copy), whose own scenes, text, pictures, sound and movies the package is made
+of: its texts are its own (`textlayout.run_text` without an alignment), the owner's cameras and the pictures' hints its
+own profile tables (framing-steam.json, hints-steam.json; a shot no camera reaches keeps the default rule, listed in
+`ir/timeline` facts), the skip pacing the JP reference's (`profiles.subahibi.steam`), and no KoHD chapter (the copy has
+none: no title entry). A copy the profile does not know, a set of copies that makes no mode, or an inventory whose
+pictures are not its copy's is refused (exit 1)."""
 
 from __future__ import annotations
 
@@ -32,6 +41,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .. import common
+from ..common import JsonValue
 from .report import Report, UsageError, add_json, path_text
 
 if TYPE_CHECKING:
@@ -48,6 +58,8 @@ if TYPE_CHECKING:
 
 FONTS = common.REPO_ROOT / ".tools" / "fonts"
 COPY_ARGS = ("game", "en_game", "census_dir", "inventory", "en_inventory", "align", "channels")
+# the Steam mode's inputs (the EN copy alone, `bgi.copyset`): its folder, census, inventory and channels
+STEAM_ARGS = ("game", "census_dir", "inventory", "channels")
 
 
 def cmd_convert(a: argparse.Namespace) -> Report:
@@ -56,18 +68,40 @@ def cmd_convert(a: argparse.Namespace) -> Report:
     from . import synthpkg
 
     given = [k for k in COPY_ARGS if getattr(a, k) is not None]
-    if a.synthetic == bool(given) or (given and len(given) != len(COPY_ARGS)):
-        raise UsageError(f"convert: --synthetic, or the copies' inputs ({', '.join('--' + k for k in COPY_ARGS)})")
+    if a.synthetic == bool(given) or (given and sorted(given) not in (sorted(COPY_ARGS), sorted(STEAM_ARGS))):
+        raise UsageError(
+            f"convert: --synthetic, or the HD mode's inputs ({', '.join('--' + k for k in COPY_ARGS)}), or the Steam "
+            f"mode's ({', '.join('--' + k for k in STEAM_ARGS)})"
+        )
     if a.shifted and not a.synthetic:
         raise UsageError("convert: --shifted only with --synthetic")
     out = common.outside_repo(a.out)
     fonts = tg.verified_fonts(common.existing(a.fonts, "pinned fonts' folder", folder=True))
     if not a.synthetic:
+        _mode(a)
         return _copies(a, out, fonts)
     out.mkdir(parents=True, exist_ok=True)
     package = synthpkg.build(fonts, a.shifted)
     doc, classes = manifest.write(out, package, {}, manifest.converter_digest())
     return _report(out, doc, package, classes, {}, ())
+
+
+def _mode(a: argparse.Namespace) -> None:
+    """The mode of the copies given, told by the profile's hashes before any work (`bgi.copyset`: a copy it does not
+    know, a set that makes no mode, or an inventory whose pictures are not the copy's, is refused): `a.steam` true in
+    the Steam mode, where the EN copy stands in both
+    places the HD mode gives its two copies (its folder and inventory as `en_game` and `en_inventory`: every picture,
+    sound and movie the port takes is the EN copy's)."""
+    from ..bgi import copyset
+
+    game = common.existing(a.game, "game copy", folder=True)
+    en = common.existing(a.en_game, "EN copy", folder=True) if a.en_game is not None else None
+    a.steam = copyset.mode(game, en) is copyset.Mode.STEAM
+    if a.steam:
+        a.en_game, a.en_inventory = a.game, a.inventory
+    inventories = (("en", a.inventory),) if a.steam else (("jp", a.inventory), ("en", a.en_inventory))
+    for label, entries in inventories:  # the pictures too (a folder of mixed archives)
+        copyset.check_decode(label, common.existing(entries, "inventory entries").with_name("inventory.json"))
 
 
 def _copies(a: argparse.Namespace, out: Path, fonts: dict[Face, Path]) -> Report:
@@ -104,9 +138,19 @@ def _copies(a: argparse.Namespace, out: Path, fonts: dict[Face, Path]) -> Report
     layout, pieces = uiart.assets(
         {r: (p.rgba, p.stretch, p.text) for r, p in interface.pieces(Path(a.en_game)).items()}
     )
-    menus = menuart.build(Path(a.en_game), fonts, 1 + len(pieces))  # the menus' art after the pieces (ruling LR-261)
-    art = (uiart.with_art(layout, menus.items), pieces)
-    pkg = pk.build(s, f, built, texts=texts, strings=package.strings(plan), interface=art, sheets=menus.pictures)
+    # the menus' art after the pieces (ruling LR-261): the full set's from the JP copy (rulings LR-330, LR-336), with
+    # the gallery's when the copy has one (ADR-0076)
+    game_jp = None if a.steam else Path(a.game)  # the Steam mode: the EN copy's menus (menuart's EN set), no gallery
+    menus = menuart.build(Path(a.en_game), fonts, 1 + len(pieces), plan.gallery, game_jp=game_jp)
+    first_sheet = 1 + len(pieces) + len(menus.pictures)
+    gal = menuart.gallery_art(game_jp, copies.picture, plan.gallery, first_sheet)
+    ui = pk.Interface(
+        uiart.with_art(layout, menus.items, gal.index if gal is not None else 0),
+        pieces,
+        menus.pictures + (gal.pictures if gal is not None else ()),
+        gal.make if gal is not None else None,
+    )
+    pkg = pk.build(s, f, built, texts=texts, strings=package.strings(plan), interface=ui)
     bad = [*bad, *framelist.failures(package.frames(plan, s.units, pages))]
     blocks: common.JsonObject = {}
     if plan.blocks is not None:  # the unit blocks' reads priced at the final sizes (`ir.blocks`)
@@ -116,7 +160,7 @@ def _copies(a: argparse.Namespace, out: Path, fonts: dict[Face, Path]) -> Report
         if isinstance(made, int) and made < least:  # its producer is the unit blocks' plan (decision D7 of wave 3)
             bad.append(f"preload: PRELOAD_FOR used {made} times, below its use_min {least}")
     t3 = time.monotonic()
-    inputs = _inputs(Path(a.inventory), Path(a.en_inventory))
+    inputs = _inputs(Path(a.inventory), None if a.steam else Path(a.en_inventory))
     doc, classes = manifest.write(out, pkg, inputs, manifest.converter_digest())
     with manifest.mapped(out, pkg.parts) as files:  # the packs as written, in place
         tables, bad6 = budget.measure(files, pkg, plan, sizes)
@@ -146,7 +190,7 @@ def middle(
     layouts, the resolver: `--middle`)."""
     from ..bgi import resolve, tracecheck
     from ..bgi.profiles.subahibi import interface as pi
-    from ..bgi.profiles.subahibi import pacing
+    from ..bgi.profiles.subahibi import pacing, steam
     from ..ir import residency
     from ..psp import target
     from . import plan, preload, textlayout, timeline
@@ -160,18 +204,21 @@ def middle(
     if no_kohd:  # the KoHD chapter without its entry (ruling LR-348)
         game = without_kohd(game)
     bad = [f"lower: unit {common.fnv1a64(n.encode()):016x} site {p.src:#x}: {p.what}" for n, p in game.unsettled()]
-    texts, _, bad2 = textlayout.run_text(game, common.existing(a.align, "alignment folder", folder=True), not no_kohd)
+    align = None if a.steam else common.existing(a.align, "alignment folder", folder=True)
+    texts, _, bad2 = textlayout.run_text(game, align, not no_kohd)
     layouts, _, bad3 = textlayout.run_layout(game, texts, Path(a.fonts))
-    en = resolve.read_inventory(en_entries, pi.SPEAKERS)
+    en = resolver if a.steam else resolve.read_inventory(en_entries, pi.SPEAKERS)
     copies = (game_dir, common.existing(a.en_game, "EN copy", folder=True))
-    inputs = (Path(a.channels), _pictures(copies, (entries, en_entries)))
+    inputs = (Path(a.channels), _pictures(copies, (entries, en_entries), a.steam))
     facts = target.psp_target(Path(a.fonts))
     measured = common.existing(a.measured, "measured times") if getattr(a, "measured", None) else None
     layouts, _, bad4, (stored, routes, lists, blocks) = timeline.passes_5_10(
         game, layouts, (resolver, en), ir_out, facts, inputs, measured=measured
     )
-    frames = pacing.SKIP_FRAMES_PER_PAGE  # the profile's (a player's conversion has no reference traces)
-    if getattr(a, "traces", None):  # the reference's skip traces must keep the same pacing
+    # the profile's pacing (a player's conversion has no reference traces; the Steam mode takes the JP reference's,
+    # `profiles.subahibi.steam`); the HD mode's reference skip traces, when given, must keep the same
+    frames = steam.SKIP_FRAMES_PER_PAGE if a.steam else pacing.SKIP_FRAMES_PER_PAGE
+    if not a.steam and getattr(a, "traces", None):
         traces = common.existing(a.traces, "traces folder", folder=True)
         kept = tracecheck.skip_pacing(tracecheck.trace_files(traces, "skip"))["skip_frames_per_page"]
         if kept != frames:
@@ -183,10 +230,11 @@ def middle(
     return planned, bad + bad2 + bad3 + bad4 + bad5, sizes, (game, layouts, resolver)
 
 
-def _inputs(jp: Path, en: Path) -> dict[str, str]:
-    """The copies' archives by the FNV-1a 64 of their names, with their SHA-256 (the inventories')."""
+def _inputs(primary: Path, en: Path | None) -> dict[str, str]:
+    """The copies' archives by the FNV-1a 64 of their names, with their SHA-256 (the inventories'): the JP and the EN
+    copy's in the HD mode, the EN copy's alone in the Steam mode (`en` None, `primary` the EN copy's)."""
     out: dict[str, str] = {}
-    for which, entries in (("jp", jp), ("en", en)):
+    for which, entries in (("jp", primary), ("en", en)) if en is not None else (("en", primary),):
         doc = json.loads(entries.with_name("inventory.json").read_text(encoding="utf-8"))
         for x in doc["archives"]:
             if x.get("sha256"):
@@ -221,6 +269,7 @@ def _report(
     }
     if plan is not None:
         result |= {"seconds": dict(seconds), "plan": cplan.facts(plan), "middle_failures": len(bad)}
+        result["findings"] = list[JsonValue](bad)  # the failed checks' lines (sites as hashes), as prose prints them
     total = sum(b for _, b in classes.values())
     lines = (
         f"convert: {sum(n for n, _ in classes.values())} assets, {total} bytes in {packs} packs, "
@@ -238,10 +287,13 @@ def add_convert(sub: Sub) -> None:
     s.add_argument(
         "--shifted", action="store_true", help="with --synthetic: its second picture set (cli.synthpkg SHIFTED_AFTER)"
     )
-    s.add_argument("--game", help="the JP copy's folder")
-    s.add_argument("--en-game", help="the EN copy's folder")
-    s.add_argument("--census-dir", help="the JP copy's census folder (census.json)")
-    s.add_argument("--inventory", help="the JP copy's inventory entries.csv (inventory.json beside it)")
+    s.add_argument("--game", help="the JP copy's folder (the Steam mode: the EN copy's, given alone)")
+    s.add_argument("--en-game", help="the EN copy's folder (the HD mode)")
+    s.add_argument("--census-dir", help="the JP copy's census folder (census.json; the Steam mode: the EN copy's)")
+    s.add_argument(
+        "--inventory",
+        help="the JP copy's inventory entries.csv (inventory.json beside it; the Steam mode: the EN copy's)",
+    )
     s.add_argument("--en-inventory", help="the EN copy's inventory entries.csv (inventory.json beside it)")
     s.add_argument("--align", help="the alignment folder (pairs.jsonl, cross-file.jsonl, summary.json)")
     s.add_argument(

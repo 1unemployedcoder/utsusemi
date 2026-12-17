@@ -258,12 +258,15 @@ static us_err_t text_asset(uint32_t index, us_dma_buf_t *dst, uint32_t *bytes) {
 
 // The interface pieces (ui.md section 2): the ui class's asset 0, the layout, and its pieces' pictures (its assets 1
 // to the layout's count) read into ui's arena and set as the window's panel pictures (us_ui_art, us_text_set_panel);
-// nothing when the package's ui class holds no asset (a test package). Errors: ui_asset's; US_E_VM_BAD_HEADER for an
-// asset 0 that is no layout (its bytes not its head and its count's items, a count past formats ui.layout.pieces_max),
-// found before any piece is read; us_ui_art's (US_E_VM_BAD_HEADER).
+// nothing when the package's ui class holds no asset (a test package); then the gallery's definition the layout names,
+// read into ui's arena too. Errors: ui_asset's; US_E_VM_BAD_HEADER for an asset 0 that is no layout (its bytes not its
+// head and its count's items, a count past formats ui.layout.pieces_max), found before any piece is read; us_ui_art's
+// (US_E_VM_BAD_HEADER).
 static us_err_t art(void) {
     s.layout = NULL;
     s.layout_bytes = 0;
+    s.gallery = NULL;
+    s.gallery_bytes = 0;
     if (us_pack_count(US_ASSET_CLASS_UI) == 0u) {
         return US_OK;
     }
@@ -292,6 +295,11 @@ static us_err_t art(void) {
     if (err == US_OK) { // its menus' art items: ui keeps them (us_ui_setup_t layout)
         s.layout = (const uint8_t *)layout.ptr;
         s.layout_bytes = bytes;
+    }
+    if (err == US_OK && head.gallery != 0u) { // the gallery's definition, resident (us_ui_setup_t gallery)
+        us_dma_buf_t gallery = {NULL, 0};
+        err = ui_asset(US_ASSET_CLASS_UI, head.gallery, &gallery, &s.gallery_bytes);
+        s.gallery = err == US_OK ? (const uint8_t *)gallery.ptr : NULL;
     }
     return err;
 }
@@ -336,7 +344,9 @@ static us_err_t ui(void) {
                                  .strings_bytes = s.strings_bytes,
                                  .cross_confirms = us_pad_cross_confirms(),
                                  .layout = s.layout,
-                                 .layout_bytes = s.layout_bytes};
+                                 .layout_bytes = s.layout_bytes,
+                                 .gallery = s.gallery,
+                                 .gallery_bytes = s.gallery_bytes};
     err = us_ui_init(&setup, &s.arena[US_APP_ARENA_UI]);
     s.ui_up = err == US_OK;
     return err;

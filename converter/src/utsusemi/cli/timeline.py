@@ -336,6 +336,7 @@ def passes_5_10(
     lists (`cli.cost`) and pass 9's unit-block plan (`ir.blocks`); `inputs` the copy's channel measurements and the
     decoded pictures the port shows by source key; `measured` a hardware run's GE times by site (pass 10, ruling
     LR-193); the placement check's misfits to `out/placements.json`."""
+    from ..bgi.profiles.subahibi import interface
     from . import framing, masks, xfade
     from .placement import choice_places
 
@@ -348,7 +349,7 @@ def passes_5_10(
     got, memory, bad4, tables = memory_passes(game, layouts, resolvers, out, (target, foreseen, channels), measured)
     doc.update(memory)
     doc["batch"], bad5 = batch_check(game, got)
-    got, doc["choices"], bad6 = choice_places(got, resolvers)
+    got, doc["choices"], bad6 = choice_places(got, resolvers, interface.CROPPED_CHOICES[game.copy])
     doc["placements"], bad7 = placement_check(game, got, resolvers, out)
     return got, doc, bad + bad2 + bad3 + bad4 + bad5 + bad6 + bad7, tables
 

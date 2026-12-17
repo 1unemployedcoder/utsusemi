@@ -277,6 +277,22 @@ def _one(s: Source, r: Row, src: Mapping[str, Source]) -> Text:
     return Text(s.id, s.kind, "en", r.copy, tuple(p for p, _ in piece), piece[0][1], place=place)
 
 
+def blank_files(texts: Texts, files: frozenset[str]) -> Texts:
+    """The texts with every unit of `files` (by the hash of its file's name, its id's first part) blank: no text, no
+    speaker, no ruby (ruling LR-354: the KoHD chapter without the patch is unreachable, and its Japanese fallback would
+    put glyphs nobody sees into the font); the counts per kind and origin follow."""
+    counts: Counter[str] = Counter(texts.counts)
+    out: dict[str, Text] = {}
+    for i, t in texts.by_id.items():
+        out[i] = t
+        if i.split(":", 1)[0] in files and t.origin != "blank":
+            counts[f"{t.kind}.{t.origin}"] -= 1
+            counts[f"{t.kind}.blank"] += 1
+            out[i] = Text(t.id, t.kind, t.lang, "blank", ("",), "")
+    kept = {k: v for k, v in counts.items() if v or "." not in k}  # a per-origin count is written only when met
+    return Texts(out, texts.unmatched, texts.undecoded, dict(sorted(kept.items())))
+
+
 def origin_counts(texts: Texts, kind: str = "msg") -> dict[str, int]:
     """The count of `kind` units per origin (en, kohd, jp, blank)."""
     out: Counter[str] = Counter()

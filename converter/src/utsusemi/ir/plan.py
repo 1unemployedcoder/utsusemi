@@ -184,6 +184,63 @@ class UnitPlan:
     strings: tuple[tuple[int, str], ...] = ()
 
 
+@dataclass(frozen=True)
+class GalleryContent:
+    """A picture of a CG entry: its viewer picture's identity (`gallery::<source key>`: the source at canvas scale,
+    whole, 8888) and the original commands that show it, (unit, source offset) each, sorted: it is seen once one of
+    them ran (the seen registry's bits, ADR-0075; ui.md section 2 Gallery)."""
+
+    picture: str
+    sites: tuple[tuple[str, int], ...]
+
+
+@dataclass(frozen=True)
+class GalleryEntry:
+    """A CG entry: its page, its slot, its thumbnail's source key (a strip of three states), its pictures in order."""
+
+    page: int
+    slot: int
+    thumb: str
+    contents: tuple[GalleryContent, ...]
+
+
+@dataclass(frozen=True)
+class GalleryReplay:
+    """A scene replay entry: page, slot, thumbnail's source key, the unit its session starts at, the global flag that
+    unlocks it."""
+
+    page: int
+    slot: int
+    thumb: str
+    unit: str
+    gflag: int
+
+
+@dataclass(frozen=True)
+class Gallery:
+    """The gallery's definition (ADR-0076; the front end's): the CG entries and the scene replays by page
+    then slot, the music room's tracks (each a music's source key), the global flag that shows the title's Extra button
+    and those either of which shows the music room's."""
+
+    entries: tuple[GalleryEntry, ...]
+    replays: tuple[GalleryReplay, ...]
+    tracks: tuple[str, ...]
+    open_flag: int
+    music_flags: tuple[int, ...]
+
+    def pictures(self) -> tuple[str, ...]:
+        """The viewer pictures' identities, sorted, each once."""
+        return tuple(sorted({c.picture for e in self.entries for c in e.contents}))
+
+
+def gallery_pictures(g: Gallery | None, cls: Callable[[str], str]) -> list[Asset]:
+    """The viewer pictures of the gallery as picture assets: each its source at canvas scale, whole, stored 8888 (ui
+    draws it 1:1 with no palette: ui_menuart.c us_ui_picture_rect), in its source's class."""
+    if g is None:
+        return []
+    return [Asset(p, cls(p), "picture", kind_of(p), Picture(p, Fraction(1), direct=True)) for p in g.pictures()]
+
+
 # given each unit's block bytes (whole sectors), the units with their unit-block PRELOADs and, per unit that gained
 # ops, where each item of its old body (and its end) now starts
 Preloads = Callable[[Mapping[str, int]], tuple[Mapping[str, ir.Unit], Mapping[str, Sequence[int]]]]
@@ -215,6 +272,7 @@ class Plan:
     entry: str = ""  # the unit a new game starts at, the front end's new-game root ([script.header] entry, LR-134)
     extra_entry: str = ""  # the title's extra chapter's root ([script.header] extra_entry, LR-210; "": none)
     extra_flag: int = 0  # the global flag that shows it ([script.header] extra_flag)
+    gallery: Gallery | None = None  # the gallery's definition (ADR-0076; None: the copy has none)
 
     def counts(self) -> dict[str, dict[str, int]]:
         """Per class, the assets per kind."""

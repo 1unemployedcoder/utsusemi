@@ -2,10 +2,11 @@
 # Copyright (c) 2026 The Utsusemi Authors
 # Own work.
 """The menus as the package holds them, drawn by the runtime's own ui (ruling LR-261; uimock.py --built): each screen
-a scenario the uimock EBOOT plays through ui's public calls (the frame's facts, the title, a choice opened as play
-opens one, pad presses; `Scenario`, uiscreen.c's SEC_UI commands), and the same package items placed by ui's rules
-(the mirror of ui_panel.c, ui_config.c, ui_choice.c and ui_save.c: the layout's art items, their sheets, the boxes of
-the package's interface texts as ui draws them) as the draws the frame is checked against. The texts themselves are
+a scenario the uimock EBOOT plays through ui's public calls (the frame's facts, the gallery's unlocks, the title, a
+choice opened as play opens one, pad presses; `Scenario`, uiscreen.c's SEC_UI commands), and the same package items
+placed by ui's rules (the mirror of ui_panel.c, ui_config.c, ui_choice.c and ui_save.c: the layout's art items, their
+sheets, the boxes of the package's interface texts as ui draws them; the gallery's, ui_gallery.c's, in `gallery`) as the
+draws the frame is checked against. The texts themselves are
 left out of the equality, as every mock-up's are; the save screen's snapshot, which the GE scales with its filter,
 is a loose region (its mean difference from the frame it was taken of, box-filtered and scaled on the Mac). A screen
 to add: its scenario (the facts, the presses that reach it, the screen ui must then show) and its mirror, listed in
@@ -37,12 +38,14 @@ SECTOR = 2048  # formats.toml meta.sector: a pack's index entries count its data
 UI_FULL = 256  # scene.h US_SCENE_LEVEL_FULL: ui's opacities
 TEXT_OPAQUE = 255  # text.h US_TEXT_OPAQUE: the art's levels (ui_draw.c: opacity * US_TEXT_OPAQUE / US_UI_FULL)
 TITLE_ORDER = ("title_new_game", "title_continue", "title_load", "title_config", "title_exit")  # ui_panel.c k_title
+EXTRA_ORDER = ("title_cg", "title_replay", "title_music", "title_back")  # ui_panel.c k_extra
 MENU_ORDER = ("menu_save", "menu_load", "menu_quick_save", "menu_quick_load", "menu_last_choice", "menu_backlog",
               "menu_auto", "menu_skip", "menu_config", "menu_hide", "menu_title", "menu_exit")  # fmt: skip
 SAVES = frozenset({"menu_save", "menu_quick_save"})  # ui_panel.c able(): taken while a save may be
 LOADS = frozenset({"menu_load", "menu_quick_load", "menu_last_choice"})  # while a load may
 # uiscreen.c's SEC_UI commands and UI_FRAME's facts (us_ui_frame_t's fields of those names)
 UI_BACKDROP, UI_FRAME, UI_TITLE, UI_CHOICE, UI_PRESS, UI_EXPECT, UI_SLOTS = 1, 2, 3, 4, 5, 6, 7
+UI_GFLAG, UI_UNLOCK, UI_WAIT = 8, 9, 10
 FACTS = {"session": 1, "save_ok": 2, "load_ok": 4, "extra": 8, "auto_mode": 16, "skipping": 32}
 SAVE_INFO = 6  # formats.toml key.site kind: a SAVE_INFO op's site
 SAVE_PAGES, SAVE_ROWS = 8, 8  # ui_save.c PAGES, ROWS
@@ -105,6 +108,22 @@ class Scenario:
         """The slot index reported (uimock.txt: each used slot, its state and when it was written)."""
         return self._cmd(UI_SLOTS)
 
+    def gflag(self, *flags: int) -> Scenario:
+        """Global flags `flags` set in the frame's facts from now on, a command each."""
+        for f in flags:
+            self._cmd(UI_GFLAG, f)
+        return self
+
+    def unlock(self, *entries: int) -> Scenario:
+        """CG entries `entries` seen (the first seen bit of each of their pictures set), a command each."""
+        for e in entries:
+            self._cmd(UI_UNLOCK, e)
+        return self
+
+    def wait(self, frames: int) -> Scenario:
+        """`frames` frames with no button held, then until ui settles."""
+        return self._cmd(UI_WAIT, frames)
+
 
 Site = tuple[int, int]  # a SAVE_INFO site: its file, its src
 Rect = tuple[int, int, int, int]  # x0, y0, x1, y1
@@ -157,10 +176,76 @@ class UiTexts:
 
 
 @dataclass(frozen=True)
+class Gallery:
+    """The gallery's definition ([ui.gallery]): its head, its CG entries, scene replays, pictures, tracks and the seen
+    bits' run."""
+
+    head: gf.UiGallery
+    entries: list[gf.UiGalleryEntry]
+    replays: list[gf.UiGalleryReplay]
+    contents: list[gf.UiGalleryContent]
+    tracks: list[gf.UiGalleryTrack]
+    bits: list[int]
+
+    @classmethod
+    def of(cls, d: bytes) -> Gallery:
+        """The definition `d` read as ui_gallery.c reads it (its runs one after another; its size theirs)."""
+        head = gf.UiGallery.unpack(d)
+        e_at = gf.UiGallery.FORMAT.size
+        r_at = e_at + gf.UiGalleryEntry.FORMAT.size * head.entries
+        c_at = r_at + gf.UiGalleryReplay.FORMAT.size * head.replays
+        t_at = c_at + gf.UiGalleryContent.FORMAT.size * head.contents
+        b_at = t_at + gf.UiGalleryTrack.FORMAT.size * head.tracks
+        if len(d) != b_at + 4 * head.bits:
+            raise art.ArtError(f"a gallery definition of {len(d)} bytes, its runs {b_at + 4 * head.bits}")
+        return cls(
+            head,
+            [gf.UiGalleryEntry.unpack(d, e_at + gf.UiGalleryEntry.FORMAT.size * k) for k in range(head.entries)],
+            [gf.UiGalleryReplay.unpack(d, r_at + gf.UiGalleryReplay.FORMAT.size * k) for k in range(head.replays)],
+            [gf.UiGalleryContent.unpack(d, c_at + gf.UiGalleryContent.FORMAT.size * k) for k in range(head.contents)],
+            [gf.UiGalleryTrack.unpack(d, t_at + gf.UiGalleryTrack.FORMAT.size * k) for k in range(head.tracks)],
+            [int.from_bytes(d[b_at + 4 * k : b_at + 4 * k + 4], "little") for k in range(head.bits)],
+        )
+
+    def _content_bits(self, k: int) -> list[int]:
+        c = self.contents[k]
+        return self.bits[c.first_bit : c.first_bit + c.bit_count]
+
+    def unlock_bits(self, entries: Sequence[int], seen_bits: int) -> frozenset[int]:
+        """The seen bits UI_UNLOCK sets for `entries` (uiscreen.c unlock: the first of each picture's, one without bits
+        passed over); an entry with no such picture, or a bit the registry of `seen_bits` bits does not hold, refused
+        as the EBOOT refuses it."""
+        out = set()
+        for k in entries:
+            e = self.entries[k]
+            got = [own[0] for i in range(e.contents) if (own := self._content_bits(e.first + i))]
+            if not got:
+                raise art.ArtError(f"CG entry {k}: no picture of it has a seen bit")
+            if any(b >= seen_bits for b in got):
+                raise art.ArtError(f"CG entry {k}: a seen bit beyond the registry's {seen_bits}")
+            out.update(got)
+        return frozenset(out)
+
+    def seen(self, k: int, seen: frozenset[int], seen_bits: int) -> bool:
+        """Whether picture `k` was seen (ui_gallery.c content_seen: any of its bits set within the registry)."""
+        return any(b < seen_bits and b in seen for b in self._content_bits(k))
+
+    def open_entries(self, seen: frozenset[int], seen_bits: int) -> frozenset[int]:
+        """The CG entries that may be taken (ui_gallery.c open_entry: any of their pictures seen)."""
+        return frozenset(k for k, e in enumerate(self.entries)
+                         if any(self.seen(e.first + i, seen, seen_bits) for i in range(e.contents)))  # fmt: skip
+
+    def open_replays(self, flags: set[int] | frozenset[int]) -> frozenset[int]:
+        """The scene replays that may be taken (their global flag set)."""
+        return frozenset(k for k, r in enumerate(self.replays) if r.gflag in flags)
+
+
+@dataclass(frozen=True)
 class Built:
     """The package's menus' art: the layout's art items, each sheet's full frame (premultiplied) by its ui asset
-    index, the interface texts (their ink), the script directory's text speeds and speakers, and the save list's
-    strings' sites in their order ([text.strings]: a save's panel lines)."""
+    index (the gallery's thumbnails' sheets among them), the interface texts (their ink), the script directory's text
+    speeds and speakers, the save list's strings' sites in their order ([text.strings]: a save's panel lines), the
+    gallery's definition (None: the layout names none) and the script header's seen bits."""
 
     items: list[gf.UiArt]
     sheets: dict[int, Bytes]
@@ -168,6 +253,8 @@ class Built:
     speeds: int
     characters: int = 0
     strings: tuple[Site, ...] = ()
+    gallery: Gallery | None = None
+    seen_bits: int = 0
 
 
 def _full(blob: bytes) -> Bytes:
@@ -204,17 +291,28 @@ def strings(package: Path) -> tuple[Site, ...]:
     return tuple((e.file, e.src) for e in (gf.TextString.unpack(d, at + size * k) for k in range(n)))
 
 
-def built(package: Path) -> Built:
-    """The menus' art the package holds (its ui class: the layout's art items after its pieces, their sheets)."""
-    layout = pack_asset(package, "ui", 0)
+def art_items(layout: bytes) -> tuple[list[gf.UiArt], int]:
+    """A layout's art items ([ui.art], after its head and its pieces' items) and the ui class asset its head names as
+    the gallery's definition (0: none)."""
     head = gf.UiLayout.unpack(layout)
-    base = 4 + gf.UiLayoutItem.FORMAT.size * head.count
-    items = [gf.UiArt.unpack(layout, base + gf.UiArt.FORMAT.size * k) for k in range(head.art)]
+    base = gf.UiLayout.FORMAT.size + gf.UiLayoutItem.FORMAT.size * head.count
+    return [gf.UiArt.unpack(layout, base + gf.UiArt.FORMAT.size * k) for k in range(head.art)], head.gallery
+
+
+def built(package: Path) -> Built:
+    """The menus' art the package holds (its ui class: the layout's art items after its pieces, their sheets; the
+    gallery's definition the layout names and its thumbnails' sheets)."""
+    items, at = art_items(pack_asset(package, "ui", 0))
     if not items:
         raise art.ArtError("the package's layout holds no art items")
-    sheets = {a: _full(pack_asset(package, "ui", a)) for a in sorted({it.asset for it in items})}
+    g = Gallery.of(pack_asset(package, "ui", at)) if at else None
+    used = {it.asset for it in items}
+    if g is not None:  # the thumbnails' sheets
+        used |= {e.sheet for e in g.entries} | {r.sheet for r in g.replays}
+    sheets = {a: _full(pack_asset(package, "ui", a)) for a in sorted(used)}
     head_ = gf.ScriptHeader.unpack(pack_asset(package, "script", 0))
-    return Built(items, sheets, UiTexts.of(package), head_.speeds, head_.characters, strings(package))
+    return Built(items, sheets, UiTexts.of(package), head_.speeds, head_.characters, strings(package), g,
+                 head_.seen_bits)  # fmt: skip
 
 
 def _find(b: Built, role: str, state: int) -> gf.UiArt:
@@ -274,12 +372,21 @@ def panel(sc: Screen, b: Built, order: Sequence[str], selected: int, able: Seque
         _hint(sc, b, gf.TEXT_UI_IDS_HINT_MENU)
 
 
-def title_order(extra: bool) -> list[str]:
-    """The title's buttons (ui_panel.c k_title, k_title_extra: the extra chapter after Load)."""
+def title_order(extra: bool, gallery: bool = False) -> list[str]:
+    """The title's buttons (ui_panel.c k_title: the extra chapter after Load, then Extra, each while offered)."""
     order = list(TITLE_ORDER)
     if extra:
         order.insert(3, "title_extra")
+    if gallery:
+        order.insert(order.index("title_config"), "title_gallery")
     return order
+
+
+def extra_order(pictures: bool, music: bool) -> list[str]:
+    """The column the title's Extra opens (ui_panel.c k_extra, there(): CG and Scene while the pictures are offered,
+    the music room while it is, Back always; the JP copy's rule, 01b1723b5f91e89c:430-459)."""
+    shown = {"title_cg": pictures, "title_replay": pictures, "title_music": music, "title_back": True}
+    return [r for r in EXTRA_ORDER if shown[r]]
 
 
 def menu_able(save_ok: bool, load_ok: bool) -> list[bool]:
@@ -567,7 +674,8 @@ def screens(package: Path, b: Built, scene: Bytes) -> list[Screen]:
     """The screens, each its scenario and its mirror: the title (with the extra chapter), the in-game menu over the
     scene (a save and a load allowed), the config at first boot (reached from the title), a choice of the EN copy's
     pictures and the plate choice, the question before the in-game menu's Title and the title's Exit, the save screen
-    saving with two slots written, its question before a save over one, and loading (the triangle)."""
+    saving with two slots written, its question before a save over one, and loading (the triangle) (the gallery's:
+    `gallery.screens`)."""
     out = []
     for extra in (False, True):
         sc = _screen("30-title-extra" if extra else "30-title",

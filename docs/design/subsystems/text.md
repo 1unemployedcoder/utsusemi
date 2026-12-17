@@ -205,16 +205,23 @@ Rules:
 
 ## 6. Backlog (ADR-0049)
 
-- A ring of 128 entries [s:modules:runtime.text.params.backlog_entries=128] in RAM, each `{site key of the MSG, glyphs, voice asset key}`;
+- A ring of 128 entries [s:modules:runtime.text.params.backlog_entries=128] in RAM, each `{site key of the MSG, glyphs, voice asset keys}`;
   an entry's glyphs (its line over the pages it ran on, a later page's rows below the earlier's, and its name plate)
   are copied into a 128 KiB [s:modules:runtime.text.params.backlog_store_bytes=131072] backlog page store when the entry is pushed, the oldest entries
-  leaving the store to make room, so the backlog view never touches a unit block or the card.
+  leaving the store to make room, so the backlog view never touches a unit block or the card. Its voices are every
+  voice its line's messages took (a message's `voice`, the one a `VOICE_PLAY` before it set: script.md §6), in their
+  order, none, one or more, as the original's backlog keeps one record per message with the voice it took (census
+  `a99abe5292620a89:73-118`); they are kept, key and this build's id, in a ring of 256 [s:modules:runtime.text.params.backlog_voices=256] voices beside
+  the entries, the oldest entries leaving it to make room as they leave the store. A `BACKLOG_ADD` page and a
+  choice's log keep the one voice they took.
 - The backlog is saved with a game save as MSG site keys and voice keys only
-  (`[save.game].backlog`); on load each entry's page is found again through its MSG key in the
+  (`[save.game].backlog`: each entry's voices, a count and their keys; the layout before, one voice key an entry, is
+  read and migrated); on load each entry's page is found again through its MSG key in the
   (re-laid-out) unit blocks, so a different layout shows the same lines (INV-DATA-3). This happens lazily, when the
   backlog view opens (ruling LR-35): newest first, each entry's unit block (one on the call stack, else read into the
   free space between the arena's ends) gives its line as the unit's ops before its MSG shaped it (the page bound, each message's
-  reveal, the pages a message ran on, a line end or a log starting the next line), its voice by its key; a choice's
+  reveal, the pages a message ran on, a line end or a log starting the next line), each of its voices by its key in
+  that unit's key table (one the table lacks leaves the entry, logged); a choice's
   log is the option its variable holds, BACKLOG_ADD's its page. The view waits until every entry is found; one whose
   site the unit lacks, or whose page its unit binds nowhere before it, leaves the backlog.
 - **Page restore at load**: the save holds only the resume MSG's key. The runtime finds that
@@ -224,9 +231,15 @@ Rules:
   clears the page as its close did, an ADV line end clears it as its form feed did, and a page a feed, a hide or a
   choice cleared since its last message stays clear; a loop that runs a message again on a page without its `PAGE`
   is not followed (the converter gives each round its page). The same holds at any resumable op.
-- Voice replay: selecting an entry plays its voice from the reserved replay slot on voice
-  channel 0 [s:modules:runtime.audio.params.backlog_voice_channel=0], stopping any voice playing (audio.md §7); every entry with a voice replays exactly
-  that voice (INV-TXT-1).
+- Voice replay, as the original's backlog (the owner's decision of 2026-12-13; census `3bff02683e192e35`): choosing
+  an entry does not go back to its line; it replays the entry's voices, each from the reserved replay slot on voice
+  channel 0 [s:modules:runtime.audio.params.backlog_voice_channel=0], stopping any voice playing (audio.md §7), in their order, the next 250 ms [s:modules:runtime.ui.params.backlog.replay_gap_ms=250]
+  (15 [s:modules:runtime.ui.params.backlog.replay_gap_frames=15] vblanks) after the one before has ended (`:100-116`, `:108`); choosing an entry while
+  another replays starts it at once (`:173-175`), and closing the view stops the replay (`:217`). Every entry replays
+  exactly the voices it keeps (INV-TXT-1). Only an entry with a voice can be chosen (`:298-302`, `:453`): the view's
+  cursor moves over those the view shows, the view scrolling an entry at a time where none is left that way (the
+  original's arrows, `:156-161`) and a page at a time on L and R (its page buttons, `:177-191`), so the entries
+  without one are read on the way (ui.md §2).
 - `MODE backlog_off` (0x144) suppresses entries; `BACKLOG_ADD` (0x143) adds a backlog-only
   page.
 

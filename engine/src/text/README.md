@@ -104,20 +104,23 @@
   [s:modules:runtime.gpu.params.display_list_bytes=262144] list with `OTHER_PASSES_BYTES` kept for the frame's other
   passes, and the test prints what they take.
 - **The backlog** (text.md §6, ADR-0049, INV-TXT-1): a ring of 128 [s:modules:runtime.text.params.backlog_entries=128] entries, each the site key of the MSG that ended
-  its line, the voice it replays (its key for saves, this build's id for replay) and a copy of its glyphs in the
+  its line, the voices it replays in turn (every voice its messages took, `us_text_line_voice`, in their order; each
+  its key for saves and this build's id for replay, in a ring of 256 [s:modules:runtime.text.params.backlog_voices=256] voices) and a copy of its glyphs in the
   128 KiB [s:modules:runtime.text.params.backlog_store_bytes=131072] backlog page store. A line gathers what its messages reveal, over the pages it runs on (a later page's
   rows below the earlier page's, by its text height), and its name plate; it becomes an entry at its line end, or
-  is dropped while the backlog is off. The store is a ring too: the oldest entries leave it to make room. A save
-  keeps only the keys (INV-DATA-3); a load reads them back as unresolved entries (`us_text_backlog_load`), and when the
+  is dropped while the backlog is off. The store and the voice ring are rings too: the oldest entries leave them to
+  make room. A save keeps only the keys (INV-DATA-3: each entry's voices; the layout before it, one voice key an
+  entry, read and migrated); a load reads them back as unresolved entries (`us_text_backlog_load`), and when the
   backlog view opens `play` finds each line in the units of the build that loads it, newest first, and
-  `us_text_backlog_resolve` puts its records before every resolved entry's (or `us_text_backlog_drop_unresolved`).
+  `us_text_backlog_resolve` puts its records before every resolved entry's and finds its voices by their keys (or
+  `us_text_backlog_drop_unresolved`).
 - Files: `text.c` (arena, font, palettes, unit blocks, the shown page), `text_type.c` (the typing primitive),
   `text_draw.c` (the sprites and their draw), `text_backlog.c` (the backlog), `text_int.h` (between them).
 - Host tests: `../../tests/test_text.c` (font, palettes, blocks, the page, typing against A-15's measured case
   and an explicit model of every node, the long-unit split, the sprites), `../../tests/test_text_draw.c` (the draw's
   GE calls over gpu's recorder: every sprite once with its palette, page and level, the runs in order, the batches'
-  draw calls; the display list's room), `../../tests/test_text_backlog.c` (lines, pages, the ring and the store,
-  BACKLOG_ADD, saves across builds), on `../../tests/us_test_text.h`. The PPSSPP smoke `../../tests/psp/text/` reads the synthetic package's font pack and
+  draw calls; the display list's room), `../../tests/test_text_backlog.c` (lines and their voices, pages, the ring,
+  the store and the voice ring, BACKLOG_ADD, saves across builds, the layout before migrated), on `../../tests/us_test_text.h`. The PPSSPP smoke `../../tests/psp/text/` reads the synthetic package's font pack and
   unit block (`utsusemi convert --synthetic`, outside the repository) and compares every pixel the draw makes, called
   through render's hook over a striped background, with a CPU model (the palettes from the parameters, the T4
   texels in the GE's swizzled order, the modulation and blend of `../../tests/psp/fx/model.c`): an ADV page with its

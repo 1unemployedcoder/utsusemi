@@ -201,6 +201,19 @@ bool us_audio_clip_readers(uint32_t tag);
 US_THREADS(main)
 US_MUST_CHECK us_err_t us_audio_replay(uint32_t voice_asset);
 
+// Whether the replay us_audio_replay asked last still sounds: its voice is being read, or plays and has not ended
+// (its end flag), and no later play of the backlog voice channel has stopped it. A replay a later one replaced has
+// ended; one whose voice cannot be read ends without a play. The backlog view starts an entry's next voice once the
+// one before has ended (text.md section 6). Main.
+US_THREADS(main)
+bool us_audio_replay_sounding(void);
+
+// Stops the backlog's replay (the backlog view closing: the original stops its voices as its view closes, census
+// 3bff02683e192e35:217): one still being read never plays, one playing falls silent at once; nothing when none
+// sounds (us_audio_replay_sounding). Main.
+US_THREADS(main)
+void us_audio_replay_stop(void);
+
 // ---- answers (audio -> any thread) -------------------------------------------------------------------
 
 // The audio clock: samples output since boot, at runtime.audio.params.mix_rate_hz. Any thread.

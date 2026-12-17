@@ -15,7 +15,7 @@
 
 #define ITEM_BYTES  16u
 #define ART_BYTES   24u
-#define LAYOUT_HEAD 4u
+#define LAYOUT_HEAD ((uint32_t)sizeof(us_ui_layout_t))
 #define TILE_PX     US_FORMATS_META_TILE_8888_BLOCK_PX
 #define TILE_GUTTER ((int32_t)US_FORMATS_META_TILE_8888_GUTTER_PX)
 #define TILE_LOAD   US_FORMATS_META_TILE_8888_PAYLOAD_PX
@@ -42,14 +42,21 @@ static state_t s;
 
 // The screen whose items role `role` belongs to.
 static us_ui_screen_t screen_of(uint32_t role) {
-    if (role <= US_FORMATS_UI_ART_ROLES_TITLE_EXIT) {
-        return US_UI_SCREEN_TITLE;
+    if (role <= US_FORMATS_UI_ART_ROLES_TITLE_EXIT ||
+        (role >= US_FORMATS_UI_ART_ROLES_TITLE_GALLERY && role <= US_FORMATS_UI_ART_ROLES_TITLE_BACK)) {
+        return US_UI_SCREEN_TITLE; // its first column and the second, which its Extra button opens
     }
     if (role <= US_FORMATS_UI_ART_ROLES_MENU_EXIT) {
         return US_UI_SCREEN_MENU;
     }
     if (role <= US_FORMATS_UI_ART_ROLES_CONFIG_VOICE) {
         return US_UI_SCREEN_CONFIG;
+    }
+    if (role >= US_FORMATS_UI_ART_ROLES_MUSIC_BG) {
+        return US_UI_SCREEN_MUSIC;
+    }
+    if (role >= US_FORMATS_UI_ART_ROLES_GALLERY_BG) {
+        return US_UI_SCREEN_GALLERY; // the CG pages' and the scene replay's (the viewer draws over the first)
     }
     if (role >= US_FORMATS_UI_ART_ROLES_CONFIRM_YES) {
         return US_UI_SCREEN_CONFIRM; // the question's buttons: loaded with the screens it is asked on
@@ -82,7 +89,7 @@ us_err_t us_ui_menuart_set(const uint8_t *layout, uint32_t bytes) {
     for (uint32_t k = 0; k < head.art; k++) {
         us_ui_art_t it;
         us_ui_art_read(layout + LAYOUT_HEAD + (size_t)ITEM_BYTES * head.count + (size_t)ART_BYTES * k, &it);
-        if (it.role > US_FORMATS_UI_ART_ROLES_CONFIRM_NO || it.state > 2u || it.w == 0u || it.h == 0u) {
+        if (it.role > US_FORMATS_UI_ART_ROLES_MUSIC_LIST || it.state > 2u || it.w == 0u || it.h == 0u) {
             s.count = 0;
             return US_E_VM_BAD_HEADER;
         }
@@ -233,6 +240,18 @@ void us_ui_picture_rect(const us_cache_pic_t *pic, int32_t sx, int32_t sy, int32
             us_gpu_sprite(&r, &uv);
         }
     }
+}
+
+void us_ui_menuart_draw_part(uint32_t item, const us_gpu_rect_t *part, int32_t x, int32_t y, uint32_t level) {
+    US_ASSERT(item < s.count);
+    const us_ui_art_t *it = &s.item[item];
+    const us_cache_pic_t *pic = pic_of(it);
+    const int32_t w = part->x1 < (int32_t)it->w ? part->x1 - part->x0 : (int32_t)it->w - part->x0;
+    const int32_t h = part->y1 < (int32_t)it->h ? part->y1 - part->y0 : (int32_t)it->h - part->y0;
+    if (pic == NULL || level == 0u || w <= 0 || h <= 0) {
+        return;
+    }
+    us_ui_picture_rect(pic, it->sx + part->x0, it->sy + part->y0, w, h, x, y, level);
 }
 
 void us_ui_menuart_draw(uint32_t item, int32_t x, int32_t y, uint32_t level) {

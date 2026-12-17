@@ -39,13 +39,13 @@
 // The play arena, bytes.
 #define US_BUDGET_PLAY_BYTES 184516u
 // The ui arena, bytes.
-#define US_BUDGET_UI_BYTES 1102848u
+#define US_BUDGET_UI_BYTES 1139712u
 // The shared:media shared arena, bytes.
 #define US_BUDGET_SHARED_MEDIA_BYTES 2414592u
 // Everything above, which boot carves before the cache pool.
-#define US_BUDGET_BEFORE_POOL_BYTES 25469464u
+#define US_BUDGET_BEFORE_POOL_BYTES 25506328u
 // The cache pool these numbers leave, in blocks (boot measures the real one).
-#define US_BUDGET_POOL_BLOCKS 427u
+#define US_BUDGET_POOL_BLOCKS 426u
 // spec/modules.toml runtime.mem.params.dma_align_bytes.
 #define US_BUDGET_MEM_DMA_ALIGN_BYTES 64u
 // spec/modules.toml runtime.sys.params.power_tick_period_s.
@@ -270,6 +270,8 @@
 #define US_BUDGET_TEXT_BACKLOG_ENTRIES 128u
 // spec/modules.toml runtime.text.params.backlog_store_bytes.
 #define US_BUDGET_TEXT_BACKLOG_STORE_BYTES 131072u
+// spec/modules.toml runtime.text.params.backlog_voices.
+#define US_BUDGET_TEXT_BACKLOG_VOICES 256u
 // spec/modules.toml runtime.text.params.atlas_bytes.
 #define US_BUDGET_TEXT_ATLAS_BYTES 1572864u
 // spec/modules.toml runtime.text.params.long_unit_chars.
@@ -450,6 +452,8 @@
 #define US_BUDGET_PLAY_IDLE_SLEEP_MS 2u
 // spec/modules.toml runtime.ui.params.texts_bytes.
 #define US_BUDGET_UI_TEXTS_BYTES 262144u
+// spec/modules.toml runtime.ui.params.gallery_bytes.
+#define US_BUDGET_UI_GALLERY_BYTES 32768u
 // spec/modules.toml runtime.ui.params.thumb_bytes.
 #define US_BUDGET_UI_THUMB_BYTES 46080u
 // spec/modules.toml runtime.ui.params.repeat_delay_frames.
@@ -459,7 +463,7 @@
 // spec/modules.toml runtime.ui.params.stick_move_min.
 #define US_BUDGET_UI_STICK_MOVE_MIN 48u
 // spec/modules.toml runtime.ui.params.art.bytes.
-#define US_BUDGET_UI_ART_BYTES 794624u
+#define US_BUDGET_UI_ART_BYTES 798720u
 // spec/modules.toml runtime.ui.params.art.adv_frame.x.
 #define US_BUDGET_UI_ART_ADV_FRAME_X 4u
 // spec/modules.toml runtime.ui.params.art.adv_frame.y.
@@ -488,6 +492,18 @@
 #define US_BUDGET_UI_ART_ASK_GAP 6u
 // spec/modules.toml runtime.ui.params.art.cursor.
 #define US_BUDGET_UI_ART_CURSOR 1077952576u
+// spec/modules.toml runtime.ui.params.gallery.fade_ms.
+#define US_BUDGET_UI_GALLERY_FADE_MS 500u
+// spec/modules.toml runtime.ui.params.gallery.pan_ms_per_px.
+#define US_BUDGET_UI_GALLERY_PAN_MS_PER_PX 10u
+// spec/modules.toml runtime.ui.params.gallery.contents_max.
+#define US_BUDGET_UI_GALLERY_CONTENTS_MAX 32u
+// spec/modules.toml runtime.ui.params.gallery.hint_x.
+#define US_BUDGET_UI_GALLERY_HINT_X 4u
+// spec/modules.toml runtime.ui.params.gallery.hint_y.
+#define US_BUDGET_UI_GALLERY_HINT_Y 1u
+// spec/modules.toml runtime.ui.params.gallery.pan_px.
+#define US_BUDGET_UI_GALLERY_PAN_PX 3u
 // spec/modules.toml runtime.ui.params.save.date_x.
 #define US_BUDGET_UI_SAVE_DATE_X 60u
 // spec/modules.toml runtime.ui.params.save.date_y.
@@ -548,6 +564,10 @@
 #define US_BUDGET_UI_BACKLOG_DIM 3221225472u
 // spec/modules.toml runtime.ui.params.backlog.colour_selected.
 #define US_BUDGET_UI_BACKLOG_COLOUR_SELECTED 2151686160u
+// spec/modules.toml runtime.ui.params.backlog.replay_gap_ms.
+#define US_BUDGET_UI_BACKLOG_REPLAY_GAP_MS 250u
+// spec/modules.toml runtime.ui.params.backlog.replay_gap_frames.
+#define US_BUDGET_UI_BACKLOG_REPLAY_GAP_FRAMES 15u
 // spec/modules.toml runtime.ui.params.menu.dim.
 #define US_BUDGET_UI_MENU_DIM 2147483648u
 // spec/modules.toml runtime.ui.params.menu.backdrop.

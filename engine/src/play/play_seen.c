@@ -10,7 +10,8 @@
 //
 // Layout of the system record's `seen` section (version 1): the revision set u8[8]; the bits u32 and the registry in
 // ceil(bits / 32) u32 words (bit i: word i / 32, bit i % 32); then the CG and the movie registries, each its bits u32
-// and its words likewise: the CGs none yet (zero bits, until the package carries the gallery's list they index, ui),
+// and its words likewise: the CGs none (zero bits: the gallery reads the command bits of the commands that show each
+// picture, ui.md section 2 Gallery),
 // the movies `seen_movie`'s bits by movie-class index (two words, the low first). A registry of another length is
 // read whole and taken as far as this build keeps it.
 

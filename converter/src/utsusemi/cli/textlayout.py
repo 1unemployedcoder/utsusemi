@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -20,7 +20,8 @@ from ..common import JsonObject, JsonValue, jsonout
 
 if TYPE_CHECKING:
     from ..bgi.lower import Game
-    from ..ir.layout import UnitLayout
+    from ..ir import model as ir
+    from ..ir.layout import Directive, UnitLayout
     from ..ir.text import Texts
 
 
@@ -78,11 +79,24 @@ def _jp_units(counts: JsonValue) -> int:
     return jsonout.integer(jsonout.obj(jsonout.obj(counts)["msg"])["jp_units"])
 
 
-def run_text(game: Game, align_dir: Path, kohd: bool = True) -> tuple[Texts, JsonObject, list[str]]:
-    """Pass 2 over the lowered game (see the module text); `kohd`: whether the KoHD patch was converted."""
+def run_text(game: Game, align_dir: Path | None, kohd: bool = True) -> tuple[Texts, JsonObject, list[str]]:
+    """Pass 2 over the lowered game (see the module text); without an alignment folder (the Steam mode, the lowered
+    copy the English release: `bgi.copyset`) every unit shows its own text (`textsrc.own_rows`); `kohd`: whether the
+    KoHD patch was converted (the HD mode)."""
     from ..bgi import textsrc
     from ..ir import text as tx
 
+    if align_dir is None:
+        own = [s for lw in game.units.values() for s in textsrc.sources(lw.texts)]
+        texts = tx.attach(own, textsrc.own_rows(own))
+        doc: JsonObject = {
+            "counts": dict(texts.counts),
+            "msg_by_file_class": {k: dict(sorted(v.items())) for k, v in sorted(_file_counts(texts, {}).items())},
+            "cross_check": {},
+            "undecoded_units": len(texts.undecoded),
+        }
+        bad = [f"text: unit {u}: a character the copy's decoder could not read" for u in texts.undecoded]
+        return texts, doc, bad
     files = textsrc.read_rows(
         [common.existing(align_dir / "pairs.jsonl", "alignment pairs"), align_dir / "cross-file.jsonl"]
     )
@@ -90,15 +104,38 @@ def run_text(game: Game, align_dir: Path, kohd: bool = True) -> tuple[Texts, Jso
     sources = [s for lw in game.units.values() for s in textsrc.sources(lw.texts)]
     rubies = [r for name, lw in sorted(game.units.items()) for r in textsrc.rubies(lw.unit, lw.folded, files.get(name))]
     texts = tx.attach(sources, textsrc.chosen_rows(files), rubies)
+    if not kohd:  # the KoHD chapter's units, unreachable without the patch, show nothing (ruling LR-354)
+        texts = tx.blank_files(texts, frozenset(names))
     summary = jsonout.obj(common.as_json(json.loads((align_dir / "summary.json").read_text(encoding="utf-8"))))
     checked, bad = cross_check(texts, names, summary, kohd)
-    doc: JsonObject = {
+    doc = {
         "counts": dict(texts.counts),
         "msg_by_file_class": {k: dict(sorted(v.items())) for k, v in sorted(_file_counts(texts, names).items())},
         "cross_check": checked,
         "undecoded_units": len(texts.undecoded),
     }
     return texts, doc, bad
+
+
+def own_places(unit: ir.Unit, dirs: Sequence[Directive], texts: Texts) -> Texts:
+    """The Steam mode's texts of a unit with their cursor placements (`bgi.copyset`): the lowered copy is the English
+    release, whose own placement directives (`textsrc.directives` with the copy "en") the layout gives a translated
+    unit only as the unit's own placement (`ir.layout`: a translation takes its own, an original line the directive's),
+    so each cursor directive becomes the placement of the next message of the unit, as the alignment's rows give a
+    translated unit the English release's own placement in the HD mode."""
+    from ..ir import model as irm
+
+    msgs = [(k, it.src) for k, it in enumerate(unit.body) if isinstance(it, irm.Op) and it.name == "MSG"]
+    by = dict(texts.by_id)
+    for d in dirs:
+        if d.kind != "cursor" or d.place is None:
+            continue
+        nxt = next((src for k, src in msgs if k >= d.at and src is not None), None)
+        tid = f"{unit.file_hash:016x}:{nxt:x}" if nxt is not None else None
+        t = by.get(tid) if tid is not None else None
+        if t is not None and t.place is None:
+            by[t.id] = replace(t, place=d.place)
+    return replace(texts, by_id=by)
 
 
 def first_without_page(ul: UnitLayout) -> int | None:
@@ -152,8 +189,9 @@ def run_layout(game: Game, texts: Texts, fonts: Path) -> tuple[dict[str, UnitLay
     for name in sorted(game.units):
         lw = game.units[name]
         sources = {t.src: t.text for t in lw.texts if t.kind == "msg"}
-        dirs, pend = textsrc.directives(lw.folded, lw.unit, texts, sources)
-        ul = lay.layout_unit(lw.unit, texts, dirs, facts, *entry[name])
+        dirs, pend = textsrc.directives(lw.folded, lw.unit, texts, sources, game.copy)
+        shown = texts if game.copy == "jp" else own_places(lw.unit, dirs, texts)
+        ul = lay.layout_unit(lw.unit, shown, dirs, facts, *entry[name])
         ul = replace(ul, strings=tx.save_strings(lw.unit, texts))  # the save list's strings (ruling LR-74)
         lower.check_registers(ul.unit)  # INV-SCR-6 again: the layout computes the text-flood's reveal in a register
         out[name] = ul

@@ -33,7 +33,7 @@ static uint64_t s_choice_start;
 static uint64_t s_shown; // the scene time the last frame showed (ui's facts)
 static uint64_t s_choice_end;
 // the ui class (CHOICE_PICTURE's pictures; ruling LR-261): an empty layout, then one picture of three states
-static uint8_t s_ui_layout[4];
+static uint8_t s_ui_layout[sizeof(us_ui_layout_t)];
 static uint8_t s_ui_pic[3u * 65536u + 8192u];
 static us_test_asset_t s_ui[2];
 static uint32_t s_ui_count;

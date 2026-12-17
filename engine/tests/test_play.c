@@ -32,7 +32,9 @@
 // that running session, which a load's prepare refuses (`refused <error>`, ruling LR-35) or applies (`applied`, then
 // `loaded` once resumed), and runs on. Around a load it prints the backlog
 // (`backlog saved` before the save, `backlog loaded` once the resumed session's backlog entries, keys only, have been
-// found again in their units' blocks as the backlog view finds them: text.md section 6, ruling LR-35). With `choice`
+// found again in their units' blocks as the backlog view finds them: text.md section 6, ruling LR-35), and at the end
+// of every run (`backlog end`: its last field the entries' voices alone, which a load's page rebuild keeps by giving
+// the open line the voices its messages took). With `choice`
 // for <save at> it runs to the end, goes back to the last choice (`choice <error>`: save's in-RAM record, taken by play
 // at the last CHOICE's start) and runs on from there. A load request runs over frames, the loader reading as the frames
 // do.
@@ -222,24 +224,33 @@ static bool session(bool load) {
     return session_of(s_rt.dir, s_rt.root, load);
 }
 
-// Prints the backlog (`backlog <when> <entries> <crc>`): each entry's keys, voice, style and records, oldest first.
+// Prints the backlog (`backlog <when> <entries> <crc> <voices>`): each entry's keys, voices, style and records, oldest
+// first; then the entries' site keys and voices alone.
 static void print_backlog(const char *when) {
     const us_text_t *t = &s_pt_play.text;
     const uint32_t n = us_text_backlog_count(t);
     uint32_t crc = 0;
+    uint32_t voices = 0;
     for (uint32_t back = n; back-- > 0u;) {
         us_text_entry_t e;
         (void)us_text_backlog_entry(t, back, &e);
-        const uint32_t head[8] = {
-            (uint32_t)e.site.file,           e.site.src, e.site.kind, (uint32_t)e.voice_key, e.voice, e.plate, e.glyphs,
-            (uint32_t)e.style << 8u | e.lang};
+        const uint32_t head[7] = {(uint32_t)e.site.file,           e.site.src, e.site.kind, e.voices, e.plate, e.glyphs,
+                                  (uint32_t)e.style << 8u | e.lang};
         crc = us_base_crc32(crc, (const uint8_t *)head, sizeof head);
+        const uint32_t site[3] = {(uint32_t)e.site.file, e.site.src, e.voices};
+        voices = us_base_crc32(voices, (const uint8_t *)site, sizeof site);
+        for (uint32_t k = 0; k < e.voices; k++) {
+            const us_text_voice_t v = us_text_backlog_voice(t, &e, k);
+            const uint32_t voice[3] = {(uint32_t)v.key, (uint32_t)(v.key >> 32u), v.id};
+            crc = us_base_crc32(crc, (const uint8_t *)voice, sizeof voice);
+            voices = us_base_crc32(voices, (const uint8_t *)voice, sizeof voice);
+        }
         for (uint32_t k = 0; k < (uint32_t)e.plate + e.glyphs; k++) {
             const us_text_glyph_t g = us_text_backlog_glyph(t, &e, k);
             crc = us_base_crc32(crc, (const uint8_t *)&g, sizeof g);
         }
     }
-    (void)printf("backlog %s %" PRIu32 " %08" PRIx32 "\n", when, n, crc);
+    (void)printf("backlog %s %" PRIu32 " %08" PRIx32 " %08" PRIx32 "\n", when, n, crc, voices);
 }
 
 // Finds a loaded backlog's entries again, a frame at a time as the backlog view's frames do (the session held).
@@ -397,6 +408,7 @@ static int hostrun(int argc, char **argv) {
         err = err == US_OK ? run_saving(in, 0) : err;
     }
     print_state("end");
+    print_backlog("end");
     if (s_rt.planned) {
         (void)printf("answers %" PRIu32 " %" PRIu32 "\n", s_plan.next, s_plan.answer_count);
     }

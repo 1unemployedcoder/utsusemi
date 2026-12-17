@@ -314,7 +314,7 @@ static void scenario_package(void) {
     scenario_assets();
     static const us_test_asset_t font[2] = {{s_font_table, sizeof s_font_table, 0},
                                             {s_font_page, sizeof s_font_page, 0}};
-    static const uint8_t layout[4] = {0}; // the interface layout of no pieces: the ui class's asset 0
+    static const uint8_t layout[sizeof(us_ui_layout_t)] = {0}; // the interface layout of no pieces: ui's asset 0
     static const us_test_asset_t ui[2] = {{layout, sizeof layout, 0}, {s_menu, sizeof s_menu, 0}};
     s_font_assets = font;
     s_font_count = 2;
@@ -378,7 +378,7 @@ static void check_extra_entry_hidden(void) {
 // for a loader the failed boot never started (record 454: the test spun there).
 static void check_malformed_ui_layout(void) {
     scenario_package();
-    static const uint8_t layout[4] = {0};
+    static const uint8_t layout[sizeof(us_ui_layout_t)] = {0};
     static const us_test_asset_t ui[2] = {{s_menu, sizeof s_menu, 0}, {layout, sizeof layout, 0}};
     s_ui_assets = ui;
     US_TEST_CHECK(package());

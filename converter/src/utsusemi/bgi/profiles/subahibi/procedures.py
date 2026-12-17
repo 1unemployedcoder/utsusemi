@@ -466,9 +466,12 @@ TEXT_AREAS: dict[str, dict[str, TextArea]] = {
 # (size 42 at 680, the font at 691, the cursor at 696, the message at 697, size + 1 at 700). The EN copy's own
 # program (its census decompilation): the same loop with rand(500) for x (source lines 650-660), the hold at 30
 # at 353. The lowered IR shows the same: the size variable set to 42 before the loop head and incremented once
-# per pass, the counter held at 30 (checked at conversion by `textsrc`).
+# per pass, the counter held at 30 (checked at conversion by `textsrc`). The message's source offset by the copy lowered
+# (`bgi.copyset`): the EN copy's, which the Steam mode lowers, is the one message of the EN unit's loop of that shape
+# (measured on the lowered EN unit 2026-12-17, ruling LR-336: the counter set to 42 before the loop head, stepped by one
+# a pass, the count tested against 0 and decremented; the conversion checks it as the JP one's).
 TEXT_FLOOD_FILE = 0x9CCB7ABF9A94FA6C
-TEXT_FLOOD_MSG = 0x576C
+TEXT_FLOOD_MSG = {"jp": 0x576C, "en": 0x54B4}
 TEXT_FLOOD_COUNT = 30
 TEXT_FLOOD_SIZE_FIRST = 42
 TEXT_FLOOD_SIZE_STEP = 1

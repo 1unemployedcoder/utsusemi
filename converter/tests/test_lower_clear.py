@@ -202,6 +202,25 @@ def test_a_transitions_lead_holds_after_its_frees_hand_off_on_the_timeline() -> 
         assert commit.us == tl.PSP.time(1) and commit.us_end == end, skip  # the frees' pass's vblank, then the lead
 
 
+def test_red_the_settled_game_carries_the_titles_extra_root_into_the_script_header(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Ruling LR-210 through the real settle path: `lower_game` with the whole-game replay (settle, the default)
+    lowers the game a second time and rebuilds it; the rebuilt game keeps the extra root, so the plan's header names
+    it with the profile's flag (`cli.plan.title_extra`). The settled game had dropped it: no real package offered the
+    title's extra chapter."""
+    from test_lower import RES, TABLE
+    from utsusemi.cli import plan as cplan
+    from utsusemi.common import name_hash
+
+    monkeypatch.setattr(procedures, "TITLE_EXTRA_FILE", name_hash("extra_1"))
+    main = Asm().call(0x0F4).build()
+    files = [("main", main), ("extra_1", main)]
+    game = lower.lower_game(files, TABLE, RES, {n: "0123456789abcdef" for n, _ in files}, settle=True)
+    assert game.reach is not None, "the game was not settled"
+    assert cplan.title_extra(game) == ("extra_1", procedures.TITLE_EXTRA_FLAG), "the settled game lost the extra root"
+
+
 def test_the_titles_extra_root_is_the_unit_of_the_profiles_file(monkeypatch: pytest.MonkeyPatch) -> None:
     """Ruling LR-210: the title's extra chapter starts at the unit of the scenario file the profile names by its name's
     hash; a copy without that file names none (synthetic names)."""

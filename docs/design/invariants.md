@@ -96,12 +96,13 @@ listed at the end.
 | INV-SCR-10 | A commit draws the old state and copies SNAP in frame k and applies the batch (camera included) in frame k + 1; a commit during a transition forces it to its end first | `scene` | construction (render.md §3.1) | n/a | T-RENDER-REC, T-SB01 |
 | INV-SCR-11 | Every BGI command that blocks is followed by a `WAIT_FX` (or carries its op's own wait), so the op order — and with it every effect overlap — matches BGI's | `bgi.lower` | converter (from `blocks` in the coverage map); gate (coverage map check) | n/a | T-SPEC, T-TRACE |
 | INV-SCR-12 | A menu or choice drawn from the copy's art (ruling LR-261) is drawn only from pictures resident that frame: until all of a screen's are, the menu is its provisional list and the choice is drawn as nothing and takes no press; a choice is its pictures only when every option has one the cache takes, its texts otherwise | `ui` | construction (ui.md §2) | the provisional list, the texts | T-UNIT-C |
+| INV-SCR-13 | The gallery offers a CG entry only once one of its pictures was shown by an original command of the game (that command's bit set in the seen registry, ADR-0075), a scene replay only once its global flag is set, and its viewer shows only an entry's pictures so seen, in the list's order; the title shows its Extra button only once the gallery's global flag is set (ui.md §2 Gallery) | `ui` | construction (the definition's per-picture command bits, the converter's from the lowered units) | a locked entry drawn as its frame alone, no press taken | T-UNIT-C |
 
 ## Text
 
 | ID | Statement | Owner | Enforced | Release | Test |
 |---|---|---|---|---|---|
-| INV-TXT-1 | Every backlog entry with a voice replays exactly that voice asset, found by key after any re-layout | `text` | construction (entries hold MSG site key + voice asset key) | n/a | T-UNIT-C, T-SAVE-XBUILD |
+| INV-TXT-1 | Every backlog entry replays exactly the voice assets its line's messages took, in their order (none, one or more), each found by key after any re-layout | `text` | construction (entries hold MSG site key + voice asset keys) | n/a | T-UNIT-C, T-SAVE-XBUILD |
 | INV-TXT-2 | A message the layout split over pages shows each page and ends on its last, its one voice not restarted; in auto mode each page but the last waits its share of its reading unit's auto wait on the one cadence (a message without wait borrowing the next waiting message's, which gives the time the shares took back) and at least its own text's auto delay once typed (the excess added time, which nothing gives back; all of the hold where no auto wait follows before the player's wait), so the runtime and the timeline turn its pages and end the unit at the same µs (text.md §5, rulings LR-87, LR-94, LR-98) | `play` | construction (play_msg.c and `ir.messages` on the one cadence) | n/a | T-HOSTRUN, T-UNIT-C, T-UNIT-PY |
 
 ## Audio

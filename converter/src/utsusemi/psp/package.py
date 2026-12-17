@@ -139,6 +139,8 @@ def pixels(identity: str, sources: Sources, mask: bool = False, place: tuple[int
         return derived.flipbook_frames(frame, n), interval
     if kind == "mask":  # a picture's mask use, where it is drawn as a picture too (ruling LR-26): its grey
         return pixels(source, sources, mask=True)
+    if kind == "gallery":  # a viewer picture of the gallery: its source as the scenes show it (ui.md section 2 Gallery)
+        return pixels(source, sources)
     if kind == "choice":  # a choice's option picture: the EN copy's (the owner's decision of 2026-12-12, LR-261)
         return [sources.picture_en(source)], 0
     if kind == "choiceplate":  # an option with no EN picture: our label on the EN pictures' plate (LR-286 (d))

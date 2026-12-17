@@ -79,6 +79,8 @@ typedef struct us_app_t {
     uint32_t art_bytes[US_FORMATS_UI_LAYOUT_PIECES_MAX];
     const uint8_t *layout; // the interface layout (ui's arena) its menus' art items ui keeps; NULL: none
     uint32_t layout_bytes;
+    const uint8_t *gallery; // the gallery's definition (ui's arena) the layout names; NULL: none
+    uint32_t gallery_bytes;
     // the frame loop
     uint32_t vcount;                     // the display's vblank counter at the previous frame's end
     uint64_t tick_us;                    // the time of the last power tick (us_sys_time_us)

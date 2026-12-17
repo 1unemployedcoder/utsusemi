@@ -258,7 +258,8 @@ def choice_places(
     them), the facts (choices, options, those moved, those off the screen, those drawn as texts, those the owner had
     cropped) and the failures: a choice whose options do not fit the screen together, an option picture the EN copy does
     not hold, a cropped choice whose options could differ (`crop_problems`) and a crop naming no such choice. `cropped`:
-    the choices the owner had cropped by file hash and site (default the profile's, `interface.CROPPED_CHOICES`)."""
+    the choices the owner had cropped by file hash and site (default the profile's of the JP copy,
+    `interface.CROPPED_CHOICES`; the Steam mode gives the EN copy's)."""
     from dataclasses import replace
 
     from ..bgi.lower_commands import place_of, screen_place
@@ -266,7 +267,7 @@ def choice_places(
     from ..ir import model as ir
 
     w, h = gv.SCREEN
-    crops = interface.CROPPED_CHOICES if cropped is None else cropped
+    crops = interface.CROPPED_CHOICES["jp"] if cropped is None else cropped
     met: set[tuple[int, int]] = set()
     counts: Counter[str] = Counter()
     bad: list[str] = []

@@ -317,13 +317,13 @@ static void check_backlog_found(void) {
     s_h.sessions_left = 1;
     US_TEST_CHECK(boot_as(true, false) == US_OK);
     (void)frames_until(in_play, 200);
-    static uint8_t section[64]; // the backlog section: one entry, its site and voice keys zero
+    static uint8_t section[64]; // the backlog section: one entry, its site key zero and no voice
     us_test_fill(section, 0, sizeof section);
     us_test_put32(section, 1u);
     us_serial_t r;
     us_serial_reader(&r, section, sizeof section);
     us_text_t *text = &us_app_self()->play.text;
-    US_TEST_CHECK(us_text_backlog_load(text, &r, true, NULL, NULL) == US_OK);
+    US_TEST_CHECK(us_text_backlog_load(text, &r, US_TEXT_BACKLOG_LAYOUT, true, NULL, NULL) == US_OK);
     us_text_entry_t e;
     US_TEST_CHECK(us_text_backlog_unresolved(text, &e) && us_text_backlog_count(text) == 1u);
     s_h.held = US_PAD_SQUARE; // the backlog view

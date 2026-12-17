@@ -120,27 +120,32 @@ class Pager:
         if buf.positioned or row.top is not None:
             while base + descent <= buf.window.height * SUBPX and self._meets(buf, row, base):
                 base += pitch  # the first free line at or below its place (text.md section 3, positioned text)
+        else:  # a row of a face whose ink is taller than its pitch (a bold run below a row of the other face) moves
+            # down by its pitch until its ink meets no row's (INV-CONV-3); a row whose ink meets none keeps its line
+            while base + descent <= buf.window.height * SUBPX and self._meets(buf, row, base, 0):
+                base += pitch
         if base + descent > buf.window.height * SUBPX:
             return None
         return replace(row, baseline=base)
 
-    def _boxes(self, row: Row, base: int) -> list[tuple[int, int, int, int]]:
-        """The row's ink boxes on the page at a baseline, a pixel wider on every side (rounding)."""
+    def _boxes(self, row: Row, base: int, margin: int = SUBPX) -> list[tuple[int, int, int, int]]:
+        """The row's ink boxes on the page at a baseline, `margin` (default a pixel) wider on every side (rounding)."""
         f = self.facts
         out = [(c.pen, base, f.glyph_box(c.face, c.size, c.cp)) for c in row.cells if chr(c.cp) != " "]
         out += [(c.pen + x, base - row.ruby_lift, f.glyph_box(c.face, c.size, c.cp)) for c, x, _ in row.ruby]
-        return [(x + b.x0 - SUBPX, y + b.y0 - SUBPX, x + b.x1 + SUBPX, y + b.y1 + SUBPX) for x, y, b in out]
+        return [(x + b.x0 - margin, y + b.y0 - margin, x + b.x1 + margin, y + b.y1 + margin) for x, y, b in out]
 
-    def _meets(self, buf: PageBuf, row: Row, base: int) -> bool:
-        """Whether the row's ink at `base` meets the ink of a row already on the page (overlay runs aside)."""
-        mine = self._boxes(row, base)
+    def _meets(self, buf: PageBuf, row: Row, base: int, margin: int = SUBPX) -> bool:
+        """Whether the row's ink at `base` meets the ink of a row already on the page (overlay runs aside), each box
+        `margin` wider on every side."""
+        mine = self._boxes(row, base, margin)
         if not mine:
             return False
         top, bottom = min(b[1] for b in mine), max(b[3] for b in mine)
         for other in buf.rows:
             if other.overlay:
                 continue
-            theirs = self._boxes(other, other.baseline)
+            theirs = self._boxes(other, other.baseline, margin)
             if not theirs or min(b[1] for b in theirs) >= bottom or max(b[3] for b in theirs) <= top:
                 continue
             if any(p[0] < q[2] and q[0] < p[2] and p[1] < q[3] and q[1] < p[3] for p in mine for q in theirs):

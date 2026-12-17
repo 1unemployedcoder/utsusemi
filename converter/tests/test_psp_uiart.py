@@ -90,7 +90,7 @@ def test_layout_names_the_pieces_in_piece_order() -> None:
     assert [r.role for r in rel] == ["adv_frame", "nvl_frame"]
     b = uiart.layout(rel)
     assert gf.UiLayout.unpack(b).count == 2
-    item = gf.UiLayoutItem.unpack(b, 4)
+    item = gf.UiLayoutItem.unpack(b, gf.UiLayout.FORMAT.size)
     assert (item.piece, item.x, item.y) == (gf.UI_LAYOUT_PIECES_ADV_FRAME, *uiart.RECTS["adv_frame"][:2])
     assert (item.colour, item.shadow) == INK  # the window's text colours over the piece
     with pytest.raises(uiart.UiArtError, match="at most once"):
@@ -186,7 +186,7 @@ def test_the_pack_fails_a_layout_whose_count_is_not_its_pieces() -> None:
     fonts = tg.verified_fonts()
     f, texts, _ = package.text(fonts, tg.PspTarget(fonts), s.units, s.characters, textlist.fading(s.speeds))
     with pytest.raises(pk.PackError, match="2 pieces given 1"):
-        pk.build(s, f, [], texts=texts, interface=(layout, blobs[:1]))
+        pk.build(s, f, [], texts=texts, interface=pk.Interface(layout, blobs[:1]))
 
 
 def test_the_reread_fails_a_piece_not_drawn_1_to_1() -> None:
@@ -201,7 +201,7 @@ def test_the_reread_fails_a_piece_not_drawn_1_to_1() -> None:
     canvas = texture.encode(texture.place([flat], Fraction(1)), indexed=False).blob()
     fonts = tg.verified_fonts()
     f, texts, _ = package.text(fonts, tg.PspTarget(fonts), s.units, s.characters, textlist.fading(s.speeds))
-    bad = pk.build(s, f, synthpkg._assets(), texts=texts, interface=(layout, [canvas, blobs[1]]))
+    bad = pk.build(s, f, synthpkg._assets(), texts=texts, interface=pk.Interface(layout, [canvas, blobs[1]]))
     with pytest.raises(reread.RereadError, match="native scale"):
         reread.reread(bad.stamped(bytes(range(16))), bad.identities, bad.kinds)
 
@@ -225,7 +225,7 @@ def test_the_layout_carries_the_menus_art_and_the_reread_refuses_an_item_outside
 
     def built(items: list[bytes]) -> pk.Package:
         art = (uiart.with_art(layout, items), blobs)
-        return pk.build(s, f, synthpkg._assets(), texts=texts, interface=art, sheets=sh.pictures)
+        return pk.build(s, f, synthpkg._assets(), texts=texts, interface=pk.Interface(*art, sh.pictures))
 
     good = built(list(sh.items))
     assert reread.reread(good.stamped(bytes(range(16))), good.identities, good.kinds)

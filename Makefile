@@ -22,6 +22,10 @@
 #   make player                          build the reference player (OpenBGI + tools/patches/openbgi:
 #                                        window and headless host) into .tools/openbgi-player (idempotent)
 #   make data-check GAME_JP=<dir> GAME_EN=<dir> KOHD=<dir> [DATA_OUT=<dir>] [MEASURED=<file>] [ORACLE_FROM=<dir>]
+#   make data-check GAME_EN=<dir> [DATA_OUT=<dir>] [INPUTS_ONLY=1]
+#                                        the Steam mode (the EN copy alone, ruling LR-336): the copy
+#                                        told by its hashes, its inputs, one conversion into
+#                                        DATA_OUT/steam (tools/data-check.sh)
 #                                        optional, needs the owner's copies (never part of the
 #                                        gate): converter inventory + census of each copy into
 #                                        DATA_OUT (outside the repo); fails on any undecoded entry,

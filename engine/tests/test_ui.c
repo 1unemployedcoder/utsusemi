@@ -4,9 +4,10 @@
 // Host tests of the module ui (C-TEST-1; ui.md sections 1-3, ADR-0055, ADR-0068, text.md section 6): the buttons'
 // edges and key repeat with the stick folded into the D-pad, the reading layout (what reaches the session, the
 // hidden window, the backlog's opening), the choice overlay (selection, wrap, scrolling, the answer taken once, a
-// malformed option list), the backlog view (entries placed by their baselines, the selection and the view that
-// follows it, paging, the voice a Confirm replays, closing) and the draw over gpu's host recorder, fills and glyph
-// runs through text's glyph draw. The expected geometry is computed here from the parameters. Synthetic fonts and
+// malformed option list), the backlog view (entries placed by their baselines; the cursor only on entries with a
+// voice, the view scrolling an entry or a page at a time through the others; every voice of the entry a Confirm
+// replays, in turn, each the replay gap after the one before; closing) and the draw over gpu's host recorder, fills and
+// glyph runs through text's glyph draw. The expected geometry is computed here from the parameters. Synthetic fonts and
 // blocks only (us_test_ui.h).
 
 #include "us_test_ui.h"
@@ -356,22 +357,23 @@ static void test_backlog_loaded(void) {
     US_TEST_CHECK(us_text_backlog_save(&s_text, &w) == US_OK);
     us_serial_t r;
     us_serial_reader(&r, rec, w.pos);
-    US_TEST_CHECK(us_text_backlog_load(&s_text, &r, true, known_all, NULL) == US_OK);
+    US_TEST_CHECK(us_text_backlog_load(&s_text, &r, US_TEXT_BACKLOG_LAYOUT, true, known_all, NULL) == US_OK);
     (void)tap(US_PAD_SQUARE);
     const us_ui_backlog_t *v = us_ui_backlog_state();
     US_TEST_CHECK(us_ui_screen() == US_UI_SCREEN_BACKLOG && rows_drawn() == 0u);
     (void)tap(US_PAD_UP);
-    US_TEST_CHECK(v->selected == 0u && rows_drawn() == 0u);
+    US_TEST_CHECK(v->selected == US_UI_BACKLOG_NONE && rows_drawn() == 0u);
     us_text_page_t pt;
     us_text_page_read(s_b.pages + (size_t)s_tall * sizeof pt, &pt);
     const us_text_part_t tall = {s_tall, 0, pt.glyphs};
     us_text_page_read(s_b.pages + (size_t)s_adv * sizeof pt, &pt);
     const us_text_part_t adv = {s_adv, 0, pt.glyphs};
-    US_TEST_CHECK(us_text_backlog_resolve(&s_text, &s_b, &tall, 1, 0) == US_OK);
+    uint32_t dropped = 0;
+    US_TEST_CHECK(us_text_backlog_resolve(&s_text, &s_b, &tall, 1, &dropped) == US_OK);
     US_TEST_CHECK(rows_drawn() == 0u); // one entry still to find: the view still waits
-    US_TEST_CHECK(us_text_backlog_resolve(&s_text, &s_b, &adv, 1, 9) == US_OK);
+    US_TEST_CHECK(us_text_backlog_resolve(&s_text, &s_b, &adv, 1, &dropped) == US_OK && dropped == 0u);
     US_TEST_CHECK(rows_drawn() > 0u);
-    (void)tap(US_PAD_UP);
+    (void)tap(US_PAD_UP); // the cursor on the one with a voice, found again by its key
     US_TEST_CHECK(v->selected == 1u);
     (void)tap(US_PAD_CANCEL);
     US_TEST_CHECK(us_ui_screen() == US_UI_SCREEN_NONE);
@@ -406,6 +408,7 @@ static uint32_t fits(uint32_t bottom) {
 }
 
 #define MANY 20u // the entries of the long backlog
+#define GAP  US_BUDGET_UI_BACKLOG_REPLAY_GAP_FRAMES
 
 // MANY entries, alternately the tall page and the plated one, a voice (id 5) on every third added; the view opened on
 // the newest.
@@ -418,77 +421,191 @@ static const us_ui_backlog_t *open_many(void) {
     return us_ui_backlog_state();
 }
 
-// Up walks to older entries, the view following once the selection would leave its top, and stops at the oldest;
-// down at the newest stays.
-static void test_backlog_walk(void) {
-    const us_ui_backlog_t *v = open_many();
-    const uint32_t page = fits(0);
-    US_TEST_CHECK(page > 1u && page < MANY && v->selected == 0u && v->bottom == 0u && shows_selected(0));
-    (void)tap(US_PAD_DOWN);
-    US_TEST_CHECK(v->selected == 0u);
-    for (uint32_t k = 1; k < MANY + 2u; k++) {
-        (void)tap(US_PAD_UP);
-        const uint32_t want = k < MANY ? k : MANY - 1u;
-        US_TEST_CHECK(v->selected == want && shows_selected(want));
-        US_TEST_CHECK((v->bottom == 0u) == (want < page));
+// Whether entry `back` of open_many's has a voice.
+static bool voiced(uint32_t back) {
+    return (MANY - 1u - back) % 3u == 0u;
+}
+
+// The view's lowest entry at its oldest: the first from which the view shows the oldest entry.
+static uint32_t oldest_bottom(void) {
+    uint32_t b = MANY - 1u;
+    while (b > 0u && b - 1u + fits(b - 1u) >= MANY) {
+        b--;
+    }
+    return b;
+}
+
+// The cursor is on an entry with a voice the view shows, or on none when it shows none.
+static bool cursor_ok(const us_ui_backlog_t *v) {
+    bool any = false;
+    for (uint32_t b = v->bottom; b < v->bottom + fits(v->bottom); b++) {
+        any = any || voiced(b);
+    }
+    if (v->selected == US_UI_BACKLOG_NONE) {
+        return !any;
+    }
+    return voiced(v->selected) && v->selected >= v->bottom && v->selected < v->bottom + fits(v->bottom) &&
+           shows_selected(v->selected);
+}
+
+// The cursor only ever on an entry with a voice (the original lets only those be clicked, census
+// 3bff02683e192e35:298-302, :453): opened on the newest one shown; up moves it to the next older one the view shows, or
+// with none scrolls the view one entry (the original's arrow, :156-161), so every entry, with a voice or without, is
+// shown on the way and can be read; at the oldest it stays; down walks back.
+// Presses `pad` (up or down) more times than there are entries, each press checked: the cursor on an entry with a
+// voice the view shows (or none), the view moving an entry at most and, held still, the cursor moving that way; the
+// entries shown on the way marked in seen[].
+static void walk(const us_ui_backlog_t *v, uint32_t pad, bool *seen) {
+    for (uint32_t k = 0; k < 3u * MANY; k++) {
+        const uint32_t was = v->selected;
+        const uint32_t from = v->bottom;
+        (void)tap(pad);
+        const uint32_t to = pad == US_PAD_UP ? from + 1u : from - 1u;
+        US_TEST_CHECK(cursor_ok(v) && "the cursor never on an entry without a voice");
+        US_TEST_CHECK((v->bottom == from || v->bottom == to) && "the view scrolls an entry at a time");
+        US_TEST_CHECK(v->bottom != from || v->selected == was || (pad == US_PAD_UP) == (v->selected > was));
+        for (uint32_t b = v->bottom; b < v->bottom + fits(v->bottom); b++) {
+            seen[b] = true;
+        }
     }
 }
 
-// From the oldest, R pages newer by the entries the view shows, L older again by the view's count, each keeping the
-// selection shown; R walks back to the newest.
+static void test_backlog_walk(void) {
+    const us_ui_backlog_t *v = open_many();
+    US_TEST_CHECK(v->selected == 1u && v->bottom == 0u && cursor_ok(v) && "opened on the newest entry with a voice");
+    (void)tap(US_PAD_DOWN);
+    US_TEST_CHECK(v->selected == 1u && v->bottom == 0u);
+    bool seen[MANY] = {false};
+    walk(v, US_PAD_UP, seen);
+    bool all = true;
+    for (uint32_t b = 0; b < MANY; b++) {
+        all = all && seen[b];
+    }
+    US_TEST_CHECK(all && "every entry shown on the way");
+    US_TEST_CHECK(v->bottom == oldest_bottom() && v->selected == MANY - 1u);
+    walk(v, US_PAD_DOWN, seen);
+    US_TEST_CHECK(v->bottom == 0u && v->selected == 1u);
+}
+
+// Up passes over an entry without a voice between two with one; with none at all the cursor is on none, nothing is
+// lit, up and down scroll the view and Confirm replays nothing.
+static void test_backlog_skips(void) {
+    start();
+    entry_add(s_adv, 5);
+    entry_add(s_tall, 0);
+    entry_add(s_adv, 9);
+    (void)tap(US_PAD_SQUARE);
+    const us_ui_backlog_t *v = us_ui_backlog_state();
+    US_TEST_CHECK(v->selected == 0u);
+    (void)tap(US_PAD_UP);
+    US_TEST_CHECK(v->selected == 2u && v->bottom == 0u && "the entry without a voice passed over");
+    (void)tap(US_PAD_UP);
+    US_TEST_CHECK(v->selected == 2u);
+    (void)tap(US_PAD_DOWN);
+    US_TEST_CHECK(v->selected == 0u);
+    start();
+    for (uint32_t i = 0; i < MANY; i++) {
+        entry_add((i % 2u) != 0u ? s_adv : s_tall, 0);
+    }
+    (void)tap(US_PAD_SQUARE);
+    US_TEST_CHECK(v->selected == US_UI_BACKLOG_NONE && !shows_selected(0) && "no voice: no cursor, nothing lit");
+    (void)tap(US_PAD_UP);
+    US_TEST_CHECK(v->bottom == 1u && v->selected == US_UI_BACKLOG_NONE);
+    (void)tap(US_PAD_DOWN);
+    US_TEST_CHECK(v->bottom == 0u);
+    (void)tap(US_PAD_CONFIRM);
+    US_TEST_CHECK(v->asked == 0u && v->replay == 0u);
+}
+
+// L scrolls the view a page older (the entries it shows), R a page newer, up to the oldest view and back to the
+// newest; the cursor stays on an entry with a voice the view shows.
 static void test_backlog_pages(void) {
     const us_ui_backlog_t *v = open_many();
+    const uint32_t top = oldest_bottom();
     for (uint32_t k = 0; k < MANY; k++) {
-        (void)tap(US_PAD_UP);
+        const uint32_t from = v->bottom;
+        const uint32_t page = fits(from);
+        (void)tap(US_PAD_L);
+        US_TEST_CHECK(v->bottom == (from + page < top ? from + page : top) && cursor_ok(v));
     }
-    uint32_t before = fits(v->bottom);
-    (void)tap(US_PAD_R);
-    US_TEST_CHECK(v->selected == MANY - 1u - before && shows_selected(v->selected));
-    const uint32_t at = v->selected;
-    before = fits(v->bottom);
-    (void)tap(US_PAD_L);
-    US_TEST_CHECK(v->selected == (at + before < MANY ? at + before : MANY - 1u) && shows_selected(v->selected));
-    while (v->selected > 0u) {
+    US_TEST_CHECK(v->bottom == top);
+    for (uint32_t k = 0; k < MANY; k++) {
+        const uint32_t from = v->bottom;
+        const uint32_t page = fits(from);
         (void)tap(US_PAD_R);
-        US_TEST_CHECK(shows_selected(v->selected));
+        US_TEST_CHECK(v->bottom == (from > page ? from - page : 0u) && cursor_ok(v));
     }
     US_TEST_CHECK(v->bottom == 0u);
 }
 
-// Confirm asks for the selected entry's voice when it has one (entry k back from the newest is the (MANY - 1 - k)th
-// added); Cancel and the square close the view, and the press reaches nothing.
+// Confirm replays the cursor's entry's voice; Cancel and the square close the view, and the press reaches nothing.
 static void test_backlog_close(void) {
     const us_ui_backlog_t *v = open_many();
-    (void)tap(US_PAD_CONFIRM); // index 19: none
-    US_TEST_CHECK(v->replay == 0u);
-    (void)tap(US_PAD_UP);
-    (void)tap(US_PAD_CONFIRM); // index 18: voice id 5
-    US_TEST_CHECK(v->replay == 5u && us_ui_screen() == US_UI_SCREEN_BACKLOG);
-    (void)tap(US_PAD_UP);
-    (void)tap(US_PAD_CONFIRM); // index 17: none, the last asked stays
-    US_TEST_CHECK(v->replay == 5u);
+    (void)tap(US_PAD_CONFIRM); // entry 1: voice id 5
+    US_TEST_CHECK(v->replay == 5u && v->asked == 1u && us_ui_screen() == US_UI_SCREEN_BACKLOG);
     us_ui_reading_t r = tap(US_PAD_CANCEL);
     US_TEST_CHECK(r.blocked && !r.confirm && us_ui_screen() == US_UI_SCREEN_NONE && !us_ui_pauses_session());
+    US_TEST_CHECK(v->playing == US_UI_BACKLOG_NONE && "closing ends the replay");
     US_TEST_CHECK(tap(US_PAD_CONFIRM).confirm);
     (void)tap(US_PAD_SQUARE);
-    US_TEST_CHECK(us_ui_screen() == US_UI_SCREEN_BACKLOG && us_ui_backlog_state()->selected == 0u);
+    US_TEST_CHECK(us_ui_screen() == US_UI_SCREEN_BACKLOG && v->selected == 1u && v->bottom == 0u);
     r = tap(US_PAD_SQUARE);
     US_TEST_CHECK(r.blocked && us_ui_screen() == US_UI_SCREEN_NONE);
 }
 
-// Confirm on every entry asks for exactly that entry's voice, or nothing when it has none.
+// Adds page `page` of the block whole as the newest entry, a line whose messages took the voices voices[0 .. n): the
+// page shown, its glyphs typed at once, the line ended.
+static void line_add(uint32_t page, const uint32_t *voices, uint32_t n) {
+    static const us_script_speed_t instant = {0, 1000, 0};
+    US_TEST_CHECK(us_text_page(&s_text, &s_b, page) == US_OK);
+    us_text_page_t p;
+    us_text_page_read(s_b.pages + (size_t)page * sizeof p, &p);
+    for (uint32_t k = 0; k < n; k++) {
+        us_text_line_voice(&s_text, &s_b, voices[k]);
+    }
+    US_TEST_CHECK(us_text_msg_begin(&s_text, p.glyphs, 0, &instant, true, 0) == US_OK);
+    (void)us_text_msg_poll(&s_text, 1000);
+    (void)us_text_msg_poll(&s_text, 2000);
+    const us_key_site_t site = {.file = 0x1234u, .src = 0x40u + us_text_backlog_count(&s_text), .kind = 1};
+    us_text_line_end(&s_text, &site, true);
+}
+
+// INV-TXT-1: Confirm replays every voice of the entry, in their order, each the replay gap (the original's 250 ms,
+// census 3bff02683e192e35:108) after the one before has ended (the host's replay asks fail: a voice ended at once);
+// Confirm on another entry while one replays starts that one's first voice at once (:173-175).
 static void test_backlog_voices(void) {
     start();
-    entry_add(s_adv, 9);
-    entry_add(s_adv, 0);
-    entry_add(s_tall, 5);
+    const uint32_t two[2] = {9, 5};
+    const uint32_t one[1] = {5};
+    line_add(s_adv, two, 2);
+    line_add(s_tall, one, 1);
     (void)tap(US_PAD_SQUARE);
-    const uint32_t want[3] = {5, 5, 9}; // newest first; the middle one keeps the last asked
-    for (uint32_t k = 0; k < 3u; k++) {
-        (void)tap(US_PAD_CONFIRM);
-        US_TEST_CHECK(us_ui_backlog_state()->replay == want[k]);
-        (void)tap(US_PAD_UP);
+    const us_ui_backlog_t *v = us_ui_backlog_state();
+    (void)tap(US_PAD_UP);
+    US_TEST_CHECK(v->selected == 1u);
+    (void)frame(US_PAD_CONFIRM);
+    US_TEST_CHECK(v->asked == 1u && v->replay == 9u && "the entry's first voice at once");
+    for (uint32_t f = 1; f < GAP; f++) {
+        (void)frame(NONE_P);
+        US_TEST_CHECK(v->asked == 1u);
     }
+    (void)frame(NONE_P);
+    US_TEST_CHECK(v->asked == 2u && v->replay == 5u && "its next voice the gap after");
+    for (uint32_t f = 0; f < 2u * GAP; f++) {
+        (void)frame(NONE_P);
+    }
+    US_TEST_CHECK(v->asked == 2u && v->playing == US_UI_BACKLOG_NONE && "no voice more");
+    (void)frame(US_PAD_CONFIRM); // again: from its first voice
+    US_TEST_CHECK(v->asked == 3u && v->replay == 9u);
+    (void)frame(NONE_P);
+    (void)tap(US_PAD_DOWN);
+    US_TEST_CHECK(v->selected == 0u && v->asked == 3u);
+    (void)frame(US_PAD_CONFIRM);
+    US_TEST_CHECK(v->asked == 4u && v->replay == 5u && v->playing == 0u && "another entry's at once");
+    for (uint32_t f = 0; f < 2u * GAP; f++) {
+        (void)frame(NONE_P);
+    }
+    US_TEST_CHECK(v->asked == 4u && "the replaced entry's voices are not asked");
 }
 
 // An entry taller than the view starts at the view's top and draws only its rows that lie inside the view's text
@@ -652,6 +769,7 @@ int main(void) {
     test_choice_bad();
     test_backlog_layout();
     test_backlog_walk();
+    test_backlog_skips();
     test_backlog_pages();
     test_backlog_close();
     test_backlog_loaded();

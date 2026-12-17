@@ -271,9 +271,28 @@ US_THREADS(main)
 US_MUST_CHECK us_err_t us_audio_replay_init(us_mem_arena_t *arena);
 
 // A replay of the voice at `asset` begins (its channel stopped by the caller): the reads of the last one still
-// queued are cancelled, and it waits until no voice plays the channel. Audio.
+// queued are cancelled, and it waits until no voice plays the channel; the one before has ended. Audio.
 US_THREADS(audio)
 void us_audio_replay_begin(const us_pack_asset_t *asset);
+
+// Posts the backlog's replay of the voice at `asset` to the audio thread (us_audio_replay), or with NULL its stop
+// (us_audio_replay_stop), in the order of main's other commands. Main.
+US_THREADS(main)
+void us_audio_post_replay(const us_pack_asset_t *asset);
+
+// The replay's clip plays as the backlog channel's play `play` (0: it could not be played: it has ended). Audio.
+US_THREADS(audio)
+void us_audio_replay_playing(uint32_t play);
+
+// The backlog channel's play `play` has ended (its voices' end flags; 0: another channel's): the replay's, when it is
+// its clip's. Audio.
+US_THREADS(audio)
+void us_audio_replay_ended(uint32_t play);
+
+// The replay under way ends (the backlog view closed): its reads still queued are cancelled, nothing more is read and
+// it has ended; whether its clip was playing (the caller stops the channel). Audio.
+US_THREADS(audio)
+bool us_audio_replay_end(void);
 
 // The replay's next step against the voices `voices`: once none plays channel table index `chan`, its header's read;
 // then its blocks' read into the replay slot; true when they have landed, `*out` the clip to play now. Audio.

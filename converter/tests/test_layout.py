@@ -292,6 +292,29 @@ def test_inv_conv_3_fails_outside_the_area_or_on_overlap() -> None:
         lay.check_page(FACTS, order, w)
 
 
+class _TallBold(Facts):
+    """The fake target with bold Latin ink twice as tall as its line (a bold face whose ink outgrows its pitch)."""
+
+    def glyph_box(self, face: Face, size: Size, code_point: int) -> GlyphBox:
+        box = super().glyph_box(face, size, code_point)
+        return GlyphBox(box.x0, box.y0 * 3, box.x1, box.y1) if face == "latin_bold" else box
+
+
+def test_inv_conv_3_a_row_whose_ink_outgrows_its_pitch_moves_down_a_line() -> None:
+    """INV-CONV-3 (ruling LR-336, the Steam mode's bold runs): a flowing row whose ink would meet the row above moves
+    down by its pitch until it meets none, so the page holds them without an overlap; rows that meet nothing keep their
+    lines (the HD mode's pages are unchanged)."""
+    facts = _TallBold()
+    nvl = m.op("WINDOW_STYLE", 0x5, style=g.Window.NVL, fade=0, lead=0, tail=0, hold=0)
+    bold = lay.Directive(1, 0x8, "font", "body", bold=True)
+    unit = _unit(nvl, _msg(0x10), _msg(0x20))
+    got = lay.layout_unit(unit, _texts(s10="Bold one.", s20="Bold two."), [bold], facts)
+    rows = sorted({gl.y for gl in got.pages[0].glyphs})
+    plain = lay.layout_unit(unit, _texts(s10="Plain one.", s20="Plain two."), [], FACTS)
+    plain_rows = sorted({gl.y for gl in plain.pages[0].glyphs})
+    assert len(rows) == 2 and rows[1] - rows[0] > plain_rows[1] - plain_rows[0], "the tall row kept its line"
+
+
 def test_a_message_takes_the_style_the_replay_met_it_in() -> None:
     """A message the timeline's replay met in NVL is laid out in NVL even where the body order says ADV."""
     t = tx.Text(f"{FH:016x}:10", "msg", "en", "en", ("x",), "Hello.")
@@ -422,6 +445,23 @@ def test_positioned_text_maps_proportionally_and_the_translation_wins() -> None:
     assert kept.counts["positioned.refused"] == 1 and len({x.y for x in kept.pages[0].glyphs}) == 1
 
 
+def test_the_steam_modes_own_placements_are_its_messages_own() -> None:
+    """The Steam mode (the EN copy lowered, ruling LR-336): the copy's cursor directive before a message becomes that
+    message's own placement (`cli.textlayout.own_places`), so the English line is placed as the HD mode places the
+    English release's own placement, not left in the flow."""
+    from utsusemi.cli.textlayout import own_places
+
+    nvl = m.op("WINDOW_STYLE", 0x5, style=g.Window.NVL, fade=0, lead=0, tail=0, hold=0)
+    top_left = tx.Place(Fraction(0), Fraction(0), Fraction(0))
+    unit = _unit(nvl, _msg(0x10), _msg(0x20))
+    dirs = [lay.Directive(2, 0x18, "cursor", place=top_left)]
+    placed = own_places(unit, dirs, _texts(s10="In the flow.", s20="Top left."))
+    assert placed.by_id[f"{FH:016x}:20"].place == top_left, "the directive did not become the next message's own"
+    assert placed.by_id[f"{FH:016x}:10"].place is None, "a message before the directive took its placement"
+    got = lay.layout_unit(unit, placed, dirs, FACTS)
+    assert got.counts["positioned"] == 1 and "positioned.translation_flows" not in got.counts
+
+
 def test_positioned_text_wraps_to_the_left_edge_and_overflow_fails() -> None:
     long = chr(0x3042) * 40  # 40 glyphs of 15 px: more than the rest of the line from the middle
     pl = lay.Directive(0, 0x8, "cursor", place=tx.Place(Fraction(1, 2), Fraction(0), Fraction(0)))
@@ -538,7 +578,7 @@ def test_text_flood_directive_reads_the_lowered_loop(monkeypatch: pytest.MonkeyP
     loop = unit.body
     unit = _unit(*held, *loop)
     monkeypatch.setattr(proc, "TEXT_FLOOD_FILE", unit.file_hash)
-    monkeypatch.setattr(proc, "TEXT_FLOOD_MSG", 0x200)
+    monkeypatch.setattr(proc, "TEXT_FLOOD_MSG", {"jp": 0x200, "en": 0x200})
     dirs, pending = textsrc.directives([], unit, None)
     (d,) = dirs
     assert d.kind == "flood" and d.flood is not None and not pending

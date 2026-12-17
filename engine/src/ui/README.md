@@ -12,11 +12,11 @@
 | **Responsibility** | menus and screens, input mapping, choice overlay, error screen |
 | **May use** | `base`, `mem`, `gen`, `scene`, `text`, `gpu`, `pad`, `save`, `audio`, `cache`, `pack`, `diag` |
 | **Threads** | us_main |
-| **RAM** | 1 102 848 bytes |
+| **RAM** | 1 139 712 bytes |
 | **Licence** | MIT |
 | **Source** | own |
 | **Why (ADR)** | ADR-0055, ADR-0068, ADR-0076, ADR-0082 |
-| **Invariants it owns** | INV-SCR-12 |
+| **Invariants it owns** | INV-SCR-12, INV-SCR-13 |
 | **Tests** | `engine/tests/test_ui.c` |
 <!-- /gen:module -->
 
@@ -61,9 +61,12 @@
   polls the answer), so it is not a screen that pauses.
 - **The backlog view** (text.md §6, ADR-0049): text's ring, newest at the bottom of the view's text area, each
   entry its name plate's row over its line's rows placed by their baselines; the rows drawn are kept to the view's
-  text area. The selection moves entry by entry (up is older) or a page at a time (L older, R newer); Confirm on an
-  entry with a voice replays exactly that voice (INV-TXT-1) through one call site, `replay` in `ui_backlog.c`:
-  audio's `us_audio_replay` (a voice that is not a voice clip of the package is logged).
+  text area. As the original's backlog (census `3bff02683e192e35`): the cursor is only ever on an entry with a voice,
+  up (older) and down moving it to the next one the view shows, else scrolling the view one entry, L and R a page of
+  entries (older, newer); Confirm replays every voice of the cursor's entry in turn (INV-TXT-1), the next
+  `runtime.ui.params.backlog` `replay_gap_frames` after audio says the one before has ended
+  (`us_audio_replay_sounding`), through one call site, `ask` in `ui_backlog.c`: audio's `us_audio_replay` (a voice
+  that is not a voice clip of the package is logged and has ended at once); closing the view stops the replay.
 - **The menus** (`ui_panel.c`, ui.md §2): the in-game menu (save, load, quick save, quick load, back to the last
   choice, backlog, auto, skip, config, hide window, title, exit: ruling LR-261), the quick save menu (SELECT: quick
   save, quick load) and the title (new game, continue: the newest quick save, load, the extra chapter once its
@@ -117,6 +120,14 @@
   lines (the converter's pages of the save strings, after the characters' names in the interface text block); a save
   over a slot that holds one asks first (the question's Yes and No), a load asks nothing (the copy's); the slot index
   of an older system record is learnt once by the slot scan before the screen shows.
+- **The gallery** (`ui_gallery.c`, `ui_music.c`, ui.md §2 Gallery, ADR-0076; the owner's decision of 2026-12-13):
+  the converter's definition (`[ui.gallery]`, read whole at boot) of the copy's CG pages, scene replays and music
+  room. The title's Extra button and its second column are panels like the title's; an entry's unlock is computed
+  each frame from the frame's facts (the seen registry's bits of the commands that show a picture, the global
+  flags), so no state of its own is saved. The viewer and the pages' thumbnails come through the cache like the
+  menus' art (a refused picture: the page's provisional draw, the viewer closing); a replay is a session `app`
+  starts from its unit, its end bringing ui back to the replay's page; the music room plays its streams through
+  audio on the music channels.
 - **The error screen** (`ui_sys.c`, system.md §6, ADR-0053): a fatal error's message, its code and the site key in
   hex digits, and the quit line; a retry error's retry line, Confirm returning to the screen it covered; a recover
   error is a notice while play goes on. Texts that name a button take the layout of the system's confirm button.
@@ -137,10 +148,10 @@
 - Host tests: `../../tests/test_ui.c` (the buttons, the reading layout, choices and their fades, the backlog, the
   draw), `../../tests/test_ui_screens.c` (the menus, the config and its section, the requests, ICON0, MENU's
   screen, the error screens), `../../tests/test_ui_save.c` (the save screen), `../../tests/test_ui_art_screens.c` (the
-  screens from the menus' art), `../../tests/test_ui_play.c` (a choice end to end through play). The PPSSPP smoke:
+  screens from the menus' art), `../../tests/test_ui_gallery.c` (the gallery through app's frames), `../../tests/test_ui_play.c` (a choice end to end through play). The PPSSPP smoke:
   `../../tests/psp/ui/` (each screen's frame, glyphs included, against a CPU model, over the synthetic package's
   font and interface texts).
 
 ## Open points
 
-- The title's gallery and extras wait for the gallery's data (ADR-0076); MENU's music for play's media path.
+- MENU's music for play's media path.

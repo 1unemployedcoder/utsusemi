@@ -156,7 +156,7 @@ def layout(rs_: Sequence[Relaid]) -> bytes:
     items = b"".join(
         gf.UiLayoutItem(piece=PIECES[r.role], x=r.x, y=r.y, colour=r.text[0], shadow=r.text[1]).pack() for r in rs_
     )
-    return gf.UiLayout(count=len(rs_), art=0).pack() + items
+    return gf.UiLayout(count=len(rs_), art=0, gallery=0).pack() + items
 
 
 def art_bytes(blobs: Sequence[bytes]) -> int:
@@ -180,9 +180,11 @@ def assets(pieces: Mapping[str, Source]) -> tuple[bytes, list[bytes]]:
     return layout(rel), blobs
 
 
-def with_art(layout_: bytes, items: Sequence[bytes]) -> bytes:
-    """The layout `layout_` (`layout`) with the menus' art items after its pieces' (formats.toml [ui.art]; `uimenu`)."""
+def with_art(layout_: bytes, items: Sequence[bytes], gallery: int = 0) -> bytes:
+    """The layout `layout_` (`layout`) with the menus' art items after its pieces' (formats.toml [ui.art]; `uimenu`)
+    and the ui class's asset holding the gallery's definition (`gallery`; 0: none)."""
     head = gf.UiLayout.unpack(layout_)
     if len(items) > gf.UI_ART_MAX:
         raise UiArtError(f"{len(items)} art items, the format holds {gf.UI_ART_MAX}")
-    return gf.UiLayout(count=head.count, art=len(items)).pack() + layout_[4:] + b"".join(items)
+    size = gf.UiLayout.FORMAT.size
+    return gf.UiLayout(count=head.count, art=len(items), gallery=gallery).pack() + layout_[size:] + b"".join(items)

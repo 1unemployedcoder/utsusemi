@@ -39,7 +39,7 @@ repository root (`architecture.md` §1).
 | Удобство для агентов | `agents.md` | AGENTS.md, module READMEs, `make quick`, JSON everywhere, codegen, setup, `tools/psp.sh` |
 | Документация-факты генерируется | `generated-docs.md`, citation syntax below | every Stage 0 citation pinned to its result file and verified in this wave |
 | Утверждение владельцем | `README.ru.md` | |
-| (process, PLAN.md:112) invariants | `invariants.md` | <!-- gen:count:invariants -->73<!-- /gen:count:invariants --> invariants, one owner module each, traceability checked by the gate (T-TRACE-INV); <!-- gen:count:invariant-gaps -->6<!-- /gen:count:invariant-gaps --> findings (GAP) listed |
+| (process, PLAN.md:112) invariants | `invariants.md` | <!-- gen:count:invariants -->74<!-- /gen:count:invariants --> invariants, one owner module each, traceability checked by the gate (T-TRACE-INV); <!-- gen:count:invariant-gaps -->6<!-- /gen:count:invariant-gaps --> findings (GAP) listed |
 | (process) test strategy, Check 3 | `testing.md`, `check3.md` | |
 
 ## Citations

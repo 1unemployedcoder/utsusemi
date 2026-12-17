@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from ..common import runner
-from .makepsp import STEPS
+from .makepsp import HD_STEPS, STEAM_STEPS
 
 VERSIONS = {"steam": "Steam", "hd+steam": "HD + Steam"}
 
@@ -230,7 +230,8 @@ def build(p: Patcher) -> tuple[Any, Any]:
             status.set("\n".join(bad))
             return
         make.state(["disabled"])
-        status.set(f"Making the PSP version ({len(STEPS)} steps)...")
+        n = len(HD_STEPS if p.version == "hd+steam" else STEAM_STEPS)
+        status.set(f"Making the PSP version ({n} steps)...")
         run_in_child(p, on_line, on_end)
 
     make.configure(command=start)

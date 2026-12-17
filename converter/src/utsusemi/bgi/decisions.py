@@ -25,27 +25,29 @@ from . import profile
 from .profile_schema import FRAMING_COLUMNS, FRAMING_FORMAT, MOVIE_COLUMNS, validate_framing
 
 TABLE = "framing.json"
+STEAM_TABLE = "framing-steam.json"  # the owner's cameras carried to the Steam mode's shots (tools/steamprofile.py)
 
 
 class DecisionsError(ConverterError):
     """A framing table that is not one, or a decision the schema refuses."""
 
 
-def _table(root: Path) -> dict[str, Any] | None:
-    p = root / TABLE
+def _table(root: Path, name: str = TABLE) -> dict[str, Any] | None:
+    p = root / name
     if not p.is_file():
         return None
     doc = json.loads(p.read_text(encoding="ascii"))
     bad = validate_framing(doc)
     if bad:
-        raise DecisionsError(f"{TABLE} is not a framing table: {bad[:3]}")
+        raise DecisionsError(f"{name} is not a framing table: {bad[:3]}")
     assert isinstance(doc, dict)
     return doc
 
 
-def read_full(root: Path = profile.PROFILE_DIR) -> tuple[dict[str, Camera], frozenset[str]] | None:
-    """The decisions by shot name and the shots decided alone (None: no table yet)."""
-    doc = _table(root)
+def read_full(root: Path = profile.PROFILE_DIR, name: str = TABLE) -> tuple[dict[str, Camera], frozenset[str]] | None:
+    """The decisions by shot name and the shots decided alone (None: no table yet); `name` the table (framing.json, or
+    the Steam mode's framing-steam.json)."""
+    doc = _table(root, name)
     if doc is None:
         return None
     rows = doc["rows"]
@@ -53,18 +55,18 @@ def read_full(root: Path = profile.PROFILE_DIR) -> tuple[dict[str, Camera], froz
     return {r[0]: Camera(r[1], r[2], r[3], r[4]) for r in rows}, frozenset(r[0] for r in rows if r[5])
 
 
-def read_movies(root: Path = profile.PROFILE_DIR) -> dict[str, Aspect]:
+def read_movies(root: Path = profile.PROFILE_DIR, name: str = TABLE) -> dict[str, Aspect]:
     """The owner's aspect per movie by its key's hash (empty: none chosen, or no table yet)."""
-    doc = _table(root)
+    doc = _table(root, name)
     movies = doc.get("movies") if doc is not None else None
     rows = movies["rows"] if isinstance(movies, dict) else []
     assert isinstance(rows, list)
     return {r[0]: Aspect(r[1], r[2]) for r in rows}
 
 
-def read(root: Path = profile.PROFILE_DIR) -> dict[str, Camera] | None:
+def read(root: Path = profile.PROFILE_DIR, name: str = TABLE) -> dict[str, Camera] | None:
     """The decisions by shot name (None: no table yet)."""
-    full = read_full(root)
+    full = read_full(root, name)
     return None if full is None else full[0]
 
 

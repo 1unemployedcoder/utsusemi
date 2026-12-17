@@ -12,7 +12,8 @@ The backlog shows past pages with voice replay; pages of popped units must stay 
 Keep all text resident; a bounded ring of keys plus a page store, saved as keys.
 
 ## Decision
-The ring; replays use the reserved replay slot on the line-voice channel (audio.md §7).
+The ring; an entry keeps every voice its line's messages took and replays them in turn, as the original's backlog
+does (the owner's decision, PLAN.md); replays use the reserved replay slot on the line-voice channel (audio.md §7).
 
 ## Reason
 Bounded memory; survives saves and re-conversion.

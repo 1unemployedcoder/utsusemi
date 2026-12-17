@@ -5,10 +5,11 @@
 look on the PSP): the EN copy's interface art relaid for 480 x 272 (`uimockkit.screens`), drawn by the engine's uimock
 EBOOT (engine/tests/psp/uimock, which the gate builds) in PPSSPPHeadless's software renderer, one PNG per screen into
 OUT, outside the repository; with --built, instead, the menus as the package holds them (its layout's art items and
-sheets, its interface texts, its choices' pictures; ruling LR-261) drawn by the runtime's own ui, which the EBOOT boots
-from the package and brings to each screen through ui's public calls (`uimockkit.built`: the frame's facts, the title,
-a choice opened as play opens one, pad presses; the save screen's saves and loads run on the emulator's memory stick
-under OUT), 30 to 36, each checked against the same items placed by ui's rules.
+sheets, its interface texts, its choices' pictures, its gallery's definition with its thumbnails and viewer pictures;
+ruling LR-261) drawn by the runtime's own ui, which the EBOOT boots from the package and brings to each screen through
+ui's public calls (`uimockkit.built`: the frame's facts, the gallery's unlocks, the title, a choice opened as play
+opens one, pad presses; the save screen's saves and loads run on the emulator's memory stick under OUT), 30 to 36
+and 47 to 53, each checked against the same items placed by ui's rules.
 
     uimock.py --en EN --jp JP --census CENSUS --package PKG --eboot EBOOT.PBP --out OUT [--only NAME] [--built] [--json]
 
@@ -38,7 +39,7 @@ from utsusemi.ir.target import Face, TargetFacts
 from utsusemi.psp import target as tg
 from utsusemi.psp import uiart
 
-from uimockkit import art, built, run, screens
+from uimockkit import art, built, gallery, run, screens
 
 REPO = Path(__file__).resolve().parent.parent
 HEADLESS = REPO / ".tools" / "ppsspp" / "PPSSPPHeadless"
@@ -55,7 +56,8 @@ def build(
         raise art.ArtError("the package holds fewer than four landscape backgrounds")
     bright, dark, mid = found[-1], found[len(found) // 4], found[len(found) // 2]
     if a.built:  # the menus as the package holds them, drawn by ui (ruling LR-261)
-        return [(sc, frozenset()) for sc in built.screens(a.package, built.built(a.package), mid)]
+        b = built.built(a.package)
+        return [(sc, frozenset()) for sc in built.screens(a.package, b, mid) + gallery.screens(a.package, b)]
     relaid = uiart.relaid({r: (v.rgba, v.stretch, v.text) for r, v in interface.pieces(a.en).items()})
     adv = next(r.rgba for r in relaid if r.role == "adv_frame")
     out = screens.window_cases(ctx, facts, fonts, adv, bright, dark)
@@ -78,7 +80,9 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument(name, type=Path, required=True)
     p.add_argument("--headless", type=Path, default=HEADLESS)
     p.add_argument("--only", default="", help="only the screens whose name holds this")
-    p.add_argument("--built", action="store_true", help="the menus as the package holds them, drawn by ui (30 to 36)")
+    p.add_argument(
+        "--built", action="store_true", help="the menus as the package holds them, drawn by ui (30-36, 47-53)"
+    )
     p.add_argument("--json", action="store_true")
     a = p.parse_args(argv)
     missing = [str(v) for v in (a.en, a.jp, a.census, a.package, a.eboot, a.headless) if not v.exists()]

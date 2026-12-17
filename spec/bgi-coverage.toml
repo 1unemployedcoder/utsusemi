@@ -918,19 +918,19 @@ how = "the chapter menu (one button per gflag of a range, each enabled by its fl
 token = "0x139"
 name = "sys_139"
 decision = "data"
-reason = "registers CG gallery thumbnails in 803a0b6401936de5 (run by the title's gallery): the converter runs that unit statically and emits the gallery definition into the UI pack (ADR-0076)"
+reason = "registers CG gallery thumbnails in 803a0b6401936de5 (run by the title's gallery): the converter evaluates that unit statically and writes the gallery's definition into the ui class ([ui.gallery], `bgi.gallery`, ADR-0076)"
 
 [[command]]
 token = "0x13a"
 name = "sys_13a"
 decision = "data"
-reason = "registers scene-replay thumbnails in 66b7594e6fdace7a: emitted as the replay definition in the UI pack (ADR-0076)"
+reason = "registers scene-replay thumbnails in 66b7594e6fdace7a: the definition's replays, each its unit and global flag ([ui.gallery], ADR-0076)"
 
 [[command]]
 token = "0x13c"
 name = "sys_13c"
 decision = "data"
-reason = "computes which gallery contents were seen: the runtime gallery reads the seen-CG registry of the system save directly (ADR-0075, ADR-0076)"
+reason = "computes which gallery contents were seen (their names in the seen-graphics registry, which every command loading a picture fills): the runtime gallery reads the seen registry's bits of the commands that show each picture, which the definition lists (ADR-0075, ADR-0076)"
 
 # ---------------- debug tools of the developer (2e9216696d8447f0 position tool, Test scenario) ----------------
 [[command]]

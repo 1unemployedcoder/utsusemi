@@ -53,6 +53,7 @@ static uint32_t s_words_b;
 static uint32_t s_entry;                                       // the header's entry: the unit a new game starts at
 static uint32_t s_extra = US_FORMATS_SCRIPT_HEADER_EXTRA_NONE; // the header's extra entry: the title's extra root
 static uint32_t s_extra_flag;                                  // the global flag that shows it
+static uint32_t s_seen_bits;                                   // the header's seen_bits (the registry's bits)
 static uint32_t s_speakers;                                    // the voice mute table's speakers (keys 0xC0 + k)
 // The second unit's block as given whole (its code, pages and glyphs: a scenario with text) in place of s_code_b's;
 // NULL: assembled from s_code_b.
@@ -180,6 +181,7 @@ static inline bool package(void) {
     us_test_put32(s_dir_image + 0, count);         // units
     us_test_put32(s_dir_image + 4, count);         // files
     us_test_put32(s_dir_image + 12, s_speakers);   // characters
+    us_test_put32(s_dir_image + 16, s_seen_bits);  // seen_bits
     us_test_put32(s_dir_image + 20, 4096);         // arena_floor
     us_test_put32(s_dir_image + 24, s_pool_floor); // pool_floor_blocks
     us_test_put32(s_dir_image + 28, autos);        // auto_table_offset

@@ -153,9 +153,12 @@ The 20 s threshold [s:modules:converter.psp.params.se_clip_max_s=20] is a conver
   from its op's virtual start (script.md §5, §6). The SAS end flag must agree within
   one grain; T-HW-REG checks it (INV-AUD-2). The host build uses the same computation, so traces
   match.
-- **Backlog replay** plays the entry's voice in the replay slot on voice channel 0 [s:modules:runtime.audio.params.backlog_voice_channel=0] — the channel
+- **Backlog replay** plays the entry's voices, one at a time, in the replay slot on voice channel 0 [s:modules:runtime.audio.params.backlog_voice_channel=0] — the channel
   the line voices use (BGI plays line voices on voice channel 0 [s:modules:converter.bgi.params.line_voice_channel=0]) — so a replay stops whatever
-  voice is playing, including the current line's. Opening the backlog pauses the VM; after it
+  voice is playing, including the current line's. Audio tells the backlog view whether the replay it asked last
+  still sounds (`us_audio_replay_sounding`: read, or playing until its voice's end flag, not replaced or stopped), and
+  the view asks the entry's next voice once it has not, the replay gap later (text.md §6). Closing the view stops the
+  replay (`us_audio_replay_stop`: a replay still being read never plays). Opening the backlog pauses the VM; after it
   closes, nothing is restarted, and auto mode, if on, counts its delay from the close.
 
 ## 8. Suspend and resume (ADR-0027, adjudication H5-resume)

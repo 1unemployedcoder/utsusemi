@@ -5,7 +5,7 @@
 opening's session, the host run against it (T-HOSTRUN on the real data), the runtime EBOOT's run in PPSSPPHeadless
 (T-SMOKE on the real data, with the pixel oracle's dumps) and the pixel comparison (T-PIX, testing.md section 4).
 
-    slice.py expect --game JP --en-game EN --data DATA_OUT --package PKG --out RUN [--json]
+    slice.py expect --game JP [--en-game EN] --data DATA_OUT --package PKG --out RUN [--json]
     slice.py hostrun --package PKG --out RUN [--ref REF_RUN] [--json]
     slice.py smoke --eboot EBOOT.PBP --package PKG --out RUN [--timeout S] [--json]
     slice.py tpix --ref REF_RUN --out RUN --failures DIR [--workers N] [--json]
@@ -120,7 +120,7 @@ def cmd_expect(a: argparse.Namespace) -> dict[str, Any]:
     out = _out(a.out)
     c = ex.Copies(
         _existing(a.game, "JP copy", True),
-        _existing(a.en_game, "EN copy", True),
+        _existing(a.en_game or a.game, "EN copy", True),  # none: the Steam mode, the EN copy alone
         _existing(a.data, "DATA_OUT", True),
         _existing(a.fonts, "fonts", True),
     )
@@ -544,8 +544,9 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="slice.py", description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
     e = sub.add_parser("expect", help="the converter's timeline of the opening's session and the dump times")
-    for name in ("--game", "--en-game", "--data", "--package", "--out"):
+    for name in ("--game", "--data", "--package", "--out"):
         e.add_argument(name, required=True)
+    e.add_argument("--en-game", help="the EN copy (none: the Steam mode, --game the EN copy alone)")
     e.add_argument("--fonts", default=str(FONTS))
     h = sub.add_parser("hostrun", help="the host run on the package against the expected steps")
     h.add_argument("--package", required=True)

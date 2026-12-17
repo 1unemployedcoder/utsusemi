@@ -4,13 +4,15 @@
 // The interface mock-ups' ui screens (main.c's SEC_UI; ui.md section 2): the runtime's own ui booted from the package
 // as app boots it (its interface texts, the save list's strings, its layout with the menus' art items, the script
 // directory's speakers and speeds; the cache over the loader, pumped on this thread, serving the art's and the
-// choices' pictures), brought to a screen through ui's public calls only - the frame's facts, the title, a choice
-// opened as play opens one, pad presses - each followed by frames until the cache has read what ui asked for and ui's
-// requests have ended, and drawn by us_ui_draw over a backdrop as the scene, in a frame ordered as app orders one. ui's
-// save and load requests run as app runs them (dlg and save booted, us_ui_dialogs in gpu's overlay), on the
-// emulator's memory stick, which the driver keeps outside the repository.
+// choices' pictures; the gallery's definition the layout names, its unlocks the frame's global flags and seen
+// registry, which the scenario sets), brought to a screen through ui's public calls only - the frame's facts, the
+// title, a choice opened as play opens one, pad presses - each followed by frames until the cache has read what ui
+// asked for and ui's requests have ended, and drawn by us_ui_draw over a backdrop as the scene, in a frame ordered as
+// app orders one. ui's save and load requests run as app runs them (dlg and save booted, us_ui_dialogs in gpu's
+// overlay), on the emulator's memory stick, which the driver keeps outside the repository.
 
 #include <stdio.h>
+#include <string.h>
 
 #include "cache/cache.h"
 #include "dlg/dlg.h"
@@ -47,6 +49,12 @@ enum {
     UI_EXPECT = 6,   // [screen]: the screen that takes the pad now must be `screen` (us_ui_screen_t)
     UI_SLOTS = 7,    // []: the slot index into uimock.txt: each manual slot that holds a save, its state and when it
                      // was written (uimock.slot.<k>, uimock.slot_date.<k> YYYYMMDD, uimock.slot_time.<k> hhmmss)
+    UI_GFLAG = 8,    // [n...]: global flags n set in the frame's facts from now on (us_ui_frame_t gflags), then
+                     // frames until ui settles
+    UI_UNLOCK = 9,   // [entry...]: each CG entry of the gallery's definition seen: the first seen bit of each of its
+                     // pictures set in the frame's seen registry (us_ui_frame_t seen), then frames until ui settles;
+                     // fails for an entry the definition lacks or none of whose pictures has a bit the registry holds
+    UI_WAIT = 10,    // [frames]: that many frames with no button held (the gallery's fades), then until ui settles
 };
 
 // UI_FRAME's facts, bits (us_ui_frame_t's fields of those names).
@@ -63,7 +71,12 @@ static bool s_up; // ui booted (at the first ui screen)
 static us_text_block_t s_texts;
 static us_ui_frame_t s_facts;
 static const uint8_t *s_scene;
-static us_text_block_t s_choice; // the open choice's block (in the unit block buffer while it is up)
+static us_text_block_t s_choice;                // the open choice's block (in the unit block buffer while it is up)
+static uint32_t s_gflags[US_LIMIT_GFLAG / 32u]; // the frame's global flags (UI_GFLAG)
+static uint32_t *s_seen;                        // the frame's seen registry, the script header's seen_bits (UI_UNLOCK)
+static uint32_t s_seen_bits;
+static const uint8_t *s_gallery; // the gallery's definition ([ui.gallery]; NULL: the layout names none)
+static uint32_t s_gallery_bytes;
 
 // Asset `index` of class `cls` read whole into a buffer `a` takes, its bytes in *bytes (as app's ui_asset).
 static bool resident(us_mem_arena_t *a, uint32_t cls, uint32_t index, us_dma_buf_t *dst, uint32_t *bytes) {
@@ -110,10 +123,39 @@ static void overlay(uint32_t fb) {
     us_ui_dialogs();
 }
 
+// The gallery's definition the layout `layout` names (its head's gallery: the ui class's asset; 0: none) read into
+// `ui` (as app's art), and the seen registry of the directory's `seen_bits` bits, cleared; false when one fails.
+static bool unlocks(us_mem_arena_t *ui, const uint8_t *layout, uint32_t layout_bytes, uint32_t seen_bits) {
+    us_ui_layout_t head = {0};
+    if (layout_bytes >= (uint32_t)sizeof head) {
+        us_ui_layout_read(layout, &head);
+    }
+    us_dma_buf_t gallery = {NULL, 0};
+    if (head.gallery != 0u && !resident(ui, US_ASSET_CLASS_UI, head.gallery, &gallery, &s_gallery_bytes)) {
+        return false;
+    }
+    s_gallery = (const uint8_t *)gallery.ptr;
+    const uint32_t bytes = (seen_bits + 31u) / 32u * 4u;
+    void *seen = NULL;
+    if (bytes != 0u && us_sys_mem_alloc(bytes, &seen) != US_OK) {
+        return false;
+    }
+    if (seen != NULL) {
+        memset(seen, 0, bytes);
+    }
+    s_seen = (uint32_t *)seen;
+    s_seen_bits = seen_bits;
+    s_facts = (us_ui_frame_t){.seen = s_seen, .seen_bits = s_seen_bits, .gflags = s_gflags};
+    uimock_put("uimock.gallery_bytes", s_gallery_bytes);
+    uimock_put("uimock.seen_bits", s_seen_bits);
+    return true;
+}
+
 // ui booted as app boots it (app.c modules): the loader and the cache's table, save, the interface texts and the save
 // list's strings (the text class's assets 0 and 1), the layout (the ui class's asset 0: its menus' art items; the
-// window's pieces are not read, no ui screen draws the window), the directory's speakers and speeds, the circle as the
-// confirm button over `text`, then the cache's pool from the largest block left (as app's pool, no floor).
+// window's pieces are not read, no ui screen draws the window) and the gallery's definition it names, the directory's
+// speakers, speeds and seen registry, the circle as the confirm button over `text`, then the cache's pool from the
+// largest block left (as app's pool, no floor).
 static bool boot(us_text_t *text) {
     us_mem_arena_t loader;
     us_mem_arena_t cache;
@@ -134,7 +176,8 @@ static bool boot(us_text_t *text) {
         us_text_block(texts.ptr, texts_bytes, &s_texts) != US_OK ||
         (us_pack_count(US_ASSET_CLASS_TEXT) > 1u &&
          !resident(&ui, US_ASSET_CLASS_TEXT, 1u, &strings, &strings_bytes)) ||
-        !resident(&ui, US_ASSET_CLASS_UI, 0u, &layout, &layout_bytes)) {
+        !resident(&ui, US_ASSET_CLASS_UI, 0u, &layout, &layout_bytes) ||
+        !unlocks(&ui, layout.ptr, layout_bytes, h.seen_bits)) {
         return false;
     }
     const us_ui_setup_t setup = {.text = text,
@@ -147,7 +190,9 @@ static bool boot(us_text_t *text) {
                                  .strings_bytes = strings_bytes,
                                  .cross_confirms = false,
                                  .layout = layout.ptr,
-                                 .layout_bytes = layout_bytes};
+                                 .layout_bytes = layout_bytes,
+                                 .gallery = s_gallery,
+                                 .gallery_bytes = s_gallery_bytes};
     us_dlg_init(); // the system's settings every request hands the utility (app's boot)
     if (us_ui_init(&setup, &ui) != US_OK) {
         return false;
@@ -248,6 +293,59 @@ static void slots(void) {
     }
 }
 
+// Global flags `a` (`n` of them) set; false for one beyond limits.gflag.
+static bool gflags(const uint32_t *a, uint32_t n) {
+    for (uint32_t i = 0; i < n; i++) {
+        if (a[i] >= US_LIMIT_GFLAG) {
+            return false;
+        }
+        s_gflags[a[i] / 32u] |= 1u << (a[i] % 32u);
+    }
+    return n > 0u;
+}
+
+// CG entry `k` of the gallery's definition seen: the first seen bit of each of its pictures set (one without bits
+// passed over); false for an entry the definition lacks, a picture's bits past the run, or a bit beyond the registry
+// (uimock.unlock_beyond: ui would never count it seen), or an entry none of whose pictures has a bit.
+static bool unlock(uint32_t k) {
+    us_ui_gallery_t g;
+    if (s_gallery == NULL || s_gallery_bytes < (uint32_t)sizeof g) {
+        return false;
+    }
+    us_ui_gallery_read(s_gallery, &g);
+    const uint32_t at_contents = (uint32_t)sizeof g + g.entries * (uint32_t)sizeof(us_ui_gallery_entry_t) +
+                                 g.replays * (uint32_t)sizeof(us_ui_gallery_replay_t);
+    const uint32_t at_bits = at_contents + g.contents * (uint32_t)sizeof(us_ui_gallery_content_t) +
+                             g.tracks * (uint32_t)sizeof(us_ui_gallery_track_t);
+    if (k >= g.entries || at_bits + 4u * g.bits > s_gallery_bytes) {
+        return false;
+    }
+    us_ui_gallery_entry_t e;
+    us_ui_gallery_entry_read(s_gallery + sizeof g + (size_t)k * sizeof e, &e);
+    uint32_t set = 0;
+    for (uint32_t i = 0; i < e.contents; i++) {
+        us_ui_gallery_content_t c;
+        if (e.first + i >= g.contents) {
+            return false;
+        }
+        us_ui_gallery_content_read(s_gallery + at_contents + (size_t)(e.first + i) * sizeof c, &c);
+        if (c.first_bit + c.bit_count > g.bits) {
+            return false;
+        }
+        if (c.bit_count == 0u) {
+            continue;
+        }
+        const uint32_t b = us_le32(s_gallery + at_bits + 4u * c.first_bit);
+        if (s_seen == NULL || b >= s_seen_bits) {
+            uimock_put("uimock.unlock_beyond", b);
+            return false;
+        }
+        s_seen[b / 32u] |= 1u << (b % 32u);
+        set++;
+    }
+    return set > 0u;
+}
+
 // Command `kind` with its `n` arguments `a`; false for one that fails (UI_EXPECT's screen put beside it).
 static bool command(const uimock_ui_t *ui, uint32_t kind, const uint32_t *a, uint32_t n, uint32_t *back) {
     switch (kind) {
@@ -264,7 +362,10 @@ static bool command(const uimock_ui_t *ui, uint32_t kind, const uint32_t *a, uin
                                   .extra = (a[0] & FACT_EXTRA) != 0u,
                                   .auto_mode = (a[0] & FACT_AUTO) != 0u,
                                   .skipping = (a[0] & FACT_SKIPPING) != 0u,
-                                  .speakers = a[1]};
+                                  .speakers = a[1],
+                                  .seen = s_seen,
+                                  .seen_bits = s_seen_bits,
+                                  .gflags = s_gflags};
         if (n > 2u) {
             site(a + 2u, &s_facts.scene);
             site(a + 2u + SITE_ARGS, &s_facts.comment);
@@ -283,6 +384,22 @@ static bool command(const uimock_ui_t *ui, uint32_t kind, const uint32_t *a, uin
     case UI_SLOTS:
         slots();
         return n == 0u;
+    case UI_GFLAG:
+        return gflags(a, n) && settle(back);
+    case UI_UNLOCK: {
+        bool ok = n > 0u;
+        for (uint32_t i = 0; ok && i < n; i++) {
+            ok = unlock(a[i]);
+        }
+        return ok && settle(back);
+    }
+    case UI_WAIT:
+        for (uint32_t i = 0; n == 1u && i < a[0]; i++) {
+            if (!frame(0u, back)) {
+                return false;
+            }
+        }
+        return n == 1u && settle(back);
     default:
         return false;
     }

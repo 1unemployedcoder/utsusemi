@@ -585,28 +585,35 @@ static inline void us_asset_menu_item_read(const uint8_t *p, us_asset_menu_item_
     X(pad, u8, 6)
 // clang-format on
 
-// spec/formats.toml [ui.layout]: 4 bytes, little-endian, naturally aligned.
+// spec/formats.toml [ui.layout]: 8 bytes, little-endian, naturally aligned.
 typedef struct us_ui_layout_t {
     uint16_t count;
     uint16_t art;
+    uint16_t gallery;
+    uint16_t pad;
 } us_ui_layout_t;
 
 // The size and every offset of us_ui_layout_t are the spec's.
-_Static_assert(sizeof(us_ui_layout_t) == 4 && offsetof(us_ui_layout_t, count) == 0 &&
-                   offsetof(us_ui_layout_t, art) == 2,
+_Static_assert(sizeof(us_ui_layout_t) == 8 && offsetof(us_ui_layout_t, count) == 0 &&
+                   offsetof(us_ui_layout_t, art) == 2 && offsetof(us_ui_layout_t, gallery) == 4 &&
+                   offsetof(us_ui_layout_t, pad) == 6,
                "ui.layout layout");
 
-// Reads a ui.layout from its 4 little-endian bytes at p (no alignment needed). Pure; any thread.
+// Reads a ui.layout from its 8 little-endian bytes at p (no alignment needed). Pure; any thread.
 static inline void us_ui_layout_read(const uint8_t *p, us_ui_layout_t *out) {
     out->count = us_le16(p + 0);
     out->art = us_le16(p + 2);
+    out->gallery = us_le16(p + 4);
+    out->pad = us_le16(p + 6);
 }
 
 // clang-format off
 // The fields of us_ui_layout_t as X(name, type, count), for tables and dumps.
 #define US_FORMATS_UI_LAYOUT_FIELDS(X) \
     X(count, u16, 1) \
-    X(art, u16, 1)
+    X(art, u16, 1) \
+    X(gallery, u16, 1) \
+    X(pad, u16, 1)
 // clang-format on
 
 // spec/formats.toml [ui.layout.item]: 16 bytes, little-endian, naturally aligned.
@@ -699,6 +706,238 @@ static inline void us_ui_art_read(const uint8_t *p, us_ui_art_t *out) {
     X(h, u16, 1) \
     X(arg0, u32, 1) \
     X(arg1, u32, 1)
+// clang-format on
+
+// spec/formats.toml [ui.gallery]: 32 bytes, little-endian, naturally aligned.
+typedef struct us_ui_gallery_t {
+    uint16_t entries;
+    uint16_t replays;
+    uint16_t contents;
+    uint16_t tracks;
+    uint32_t bits;
+    uint8_t pages;
+    uint8_t replay_pages;
+    uint8_t thumb_w;
+    uint8_t thumb_h;
+    uint8_t replay_w;
+    uint8_t replay_h;
+    uint16_t open_flag;
+    uint16_t music_flag;
+    uint16_t music_flag2;
+    uint8_t pad[8];
+} us_ui_gallery_t;
+
+// The size and every offset of us_ui_gallery_t are the spec's.
+_Static_assert(sizeof(us_ui_gallery_t) == 32 && offsetof(us_ui_gallery_t, entries) == 0 &&
+                   offsetof(us_ui_gallery_t, replays) == 2 && offsetof(us_ui_gallery_t, contents) == 4 &&
+                   offsetof(us_ui_gallery_t, tracks) == 6 && offsetof(us_ui_gallery_t, bits) == 8 &&
+                   offsetof(us_ui_gallery_t, pages) == 12 && offsetof(us_ui_gallery_t, replay_pages) == 13 &&
+                   offsetof(us_ui_gallery_t, thumb_w) == 14 && offsetof(us_ui_gallery_t, thumb_h) == 15 &&
+                   offsetof(us_ui_gallery_t, replay_w) == 16 && offsetof(us_ui_gallery_t, replay_h) == 17 &&
+                   offsetof(us_ui_gallery_t, open_flag) == 18 && offsetof(us_ui_gallery_t, music_flag) == 20 &&
+                   offsetof(us_ui_gallery_t, music_flag2) == 22 && offsetof(us_ui_gallery_t, pad) == 24,
+               "ui.gallery layout");
+
+// Reads a ui.gallery from its 32 little-endian bytes at p (no alignment needed). Pure; any thread.
+static inline void us_ui_gallery_read(const uint8_t *p, us_ui_gallery_t *out) {
+    out->entries = us_le16(p + 0);
+    out->replays = us_le16(p + 2);
+    out->contents = us_le16(p + 4);
+    out->tracks = us_le16(p + 6);
+    out->bits = us_le32(p + 8);
+    out->pages = p[12];
+    out->replay_pages = p[13];
+    out->thumb_w = p[14];
+    out->thumb_h = p[15];
+    out->replay_w = p[16];
+    out->replay_h = p[17];
+    out->open_flag = us_le16(p + 18);
+    out->music_flag = us_le16(p + 20);
+    out->music_flag2 = us_le16(p + 22);
+    for (size_t i = 0; i < 8u; i++) {
+        out->pad[i] = p[24u + i];
+    }
+}
+
+// clang-format off
+// The fields of us_ui_gallery_t as X(name, type, count), for tables and dumps.
+#define US_FORMATS_UI_GALLERY_FIELDS(X) \
+    X(entries, u16, 1) \
+    X(replays, u16, 1) \
+    X(contents, u16, 1) \
+    X(tracks, u16, 1) \
+    X(bits, u32, 1) \
+    X(pages, u8, 1) \
+    X(replay_pages, u8, 1) \
+    X(thumb_w, u8, 1) \
+    X(thumb_h, u8, 1) \
+    X(replay_w, u8, 1) \
+    X(replay_h, u8, 1) \
+    X(open_flag, u16, 1) \
+    X(music_flag, u16, 1) \
+    X(music_flag2, u16, 1) \
+    X(pad, u8, 8)
+// clang-format on
+
+// spec/formats.toml [ui.gallery_entry]: 16 bytes, little-endian, naturally aligned.
+typedef struct us_ui_gallery_entry_t {
+    uint8_t page;
+    uint8_t slot;
+    uint16_t contents;
+    uint16_t first;
+    uint16_t sheet;
+    uint16_t sx;
+    uint16_t sy;
+    int16_t x;
+    int16_t y;
+} us_ui_gallery_entry_t;
+
+// The size and every offset of us_ui_gallery_entry_t are the spec's.
+_Static_assert(sizeof(us_ui_gallery_entry_t) == 16 && offsetof(us_ui_gallery_entry_t, page) == 0 &&
+                   offsetof(us_ui_gallery_entry_t, slot) == 1 && offsetof(us_ui_gallery_entry_t, contents) == 2 &&
+                   offsetof(us_ui_gallery_entry_t, first) == 4 && offsetof(us_ui_gallery_entry_t, sheet) == 6 &&
+                   offsetof(us_ui_gallery_entry_t, sx) == 8 && offsetof(us_ui_gallery_entry_t, sy) == 10 &&
+                   offsetof(us_ui_gallery_entry_t, x) == 12 && offsetof(us_ui_gallery_entry_t, y) == 14,
+               "ui.gallery_entry layout");
+
+// Reads a ui.gallery_entry from its 16 little-endian bytes at p (no alignment needed). Pure; any thread.
+static inline void us_ui_gallery_entry_read(const uint8_t *p, us_ui_gallery_entry_t *out) {
+    out->page = p[0];
+    out->slot = p[1];
+    out->contents = us_le16(p + 2);
+    out->first = us_le16(p + 4);
+    out->sheet = us_le16(p + 6);
+    out->sx = us_le16(p + 8);
+    out->sy = us_le16(p + 10);
+    out->x = (int16_t)us_le16(p + 12);
+    out->y = (int16_t)us_le16(p + 14);
+}
+
+// clang-format off
+// The fields of us_ui_gallery_entry_t as X(name, type, count), for tables and dumps.
+#define US_FORMATS_UI_GALLERY_ENTRY_FIELDS(X) \
+    X(page, u8, 1) \
+    X(slot, u8, 1) \
+    X(contents, u16, 1) \
+    X(first, u16, 1) \
+    X(sheet, u16, 1) \
+    X(sx, u16, 1) \
+    X(sy, u16, 1) \
+    X(x, i16, 1) \
+    X(y, i16, 1)
+// clang-format on
+
+// spec/formats.toml [ui.gallery_content]: 12 bytes, little-endian, naturally aligned.
+typedef struct us_ui_gallery_content_t {
+    uint32_t picture;
+    uint32_t first_bit;
+    uint16_t bit_count;
+    uint16_t pad;
+} us_ui_gallery_content_t;
+
+// The size and every offset of us_ui_gallery_content_t are the spec's.
+_Static_assert(sizeof(us_ui_gallery_content_t) == 12 && offsetof(us_ui_gallery_content_t, picture) == 0 &&
+                   offsetof(us_ui_gallery_content_t, first_bit) == 4 &&
+                   offsetof(us_ui_gallery_content_t, bit_count) == 8 && offsetof(us_ui_gallery_content_t, pad) == 10,
+               "ui.gallery_content layout");
+
+// Reads a ui.gallery_content from its 12 little-endian bytes at p (no alignment needed). Pure; any thread.
+static inline void us_ui_gallery_content_read(const uint8_t *p, us_ui_gallery_content_t *out) {
+    out->picture = us_le32(p + 0);
+    out->first_bit = us_le32(p + 4);
+    out->bit_count = us_le16(p + 8);
+    out->pad = us_le16(p + 10);
+}
+
+// clang-format off
+// The fields of us_ui_gallery_content_t as X(name, type, count), for tables and dumps.
+#define US_FORMATS_UI_GALLERY_CONTENT_FIELDS(X) \
+    X(picture, u32, 1) \
+    X(first_bit, u32, 1) \
+    X(bit_count, u16, 1) \
+    X(pad, u16, 1)
+// clang-format on
+
+// spec/formats.toml [ui.gallery_replay]: 16 bytes, little-endian, naturally aligned.
+typedef struct us_ui_gallery_replay_t {
+    uint8_t page;
+    uint8_t slot;
+    uint16_t gflag;
+    uint16_t unit;
+    uint16_t sheet;
+    uint16_t sx;
+    uint16_t sy;
+    int16_t x;
+    int16_t y;
+} us_ui_gallery_replay_t;
+
+// The size and every offset of us_ui_gallery_replay_t are the spec's.
+_Static_assert(sizeof(us_ui_gallery_replay_t) == 16 && offsetof(us_ui_gallery_replay_t, page) == 0 &&
+                   offsetof(us_ui_gallery_replay_t, slot) == 1 && offsetof(us_ui_gallery_replay_t, gflag) == 2 &&
+                   offsetof(us_ui_gallery_replay_t, unit) == 4 && offsetof(us_ui_gallery_replay_t, sheet) == 6 &&
+                   offsetof(us_ui_gallery_replay_t, sx) == 8 && offsetof(us_ui_gallery_replay_t, sy) == 10 &&
+                   offsetof(us_ui_gallery_replay_t, x) == 12 && offsetof(us_ui_gallery_replay_t, y) == 14,
+               "ui.gallery_replay layout");
+
+// Reads a ui.gallery_replay from its 16 little-endian bytes at p (no alignment needed). Pure; any thread.
+static inline void us_ui_gallery_replay_read(const uint8_t *p, us_ui_gallery_replay_t *out) {
+    out->page = p[0];
+    out->slot = p[1];
+    out->gflag = us_le16(p + 2);
+    out->unit = us_le16(p + 4);
+    out->sheet = us_le16(p + 6);
+    out->sx = us_le16(p + 8);
+    out->sy = us_le16(p + 10);
+    out->x = (int16_t)us_le16(p + 12);
+    out->y = (int16_t)us_le16(p + 14);
+}
+
+// clang-format off
+// The fields of us_ui_gallery_replay_t as X(name, type, count), for tables and dumps.
+#define US_FORMATS_UI_GALLERY_REPLAY_FIELDS(X) \
+    X(page, u8, 1) \
+    X(slot, u8, 1) \
+    X(gflag, u16, 1) \
+    X(unit, u16, 1) \
+    X(sheet, u16, 1) \
+    X(sx, u16, 1) \
+    X(sy, u16, 1) \
+    X(x, i16, 1) \
+    X(y, i16, 1)
+// clang-format on
+
+// spec/formats.toml [ui.gallery_track]: 12 bytes, little-endian, naturally aligned.
+typedef struct us_ui_gallery_track_t {
+    uint32_t stream;
+    uint16_t sx;
+    uint16_t sy;
+    uint16_t w;
+    uint16_t h;
+} us_ui_gallery_track_t;
+
+// The size and every offset of us_ui_gallery_track_t are the spec's.
+_Static_assert(sizeof(us_ui_gallery_track_t) == 12 && offsetof(us_ui_gallery_track_t, stream) == 0 &&
+                   offsetof(us_ui_gallery_track_t, sx) == 4 && offsetof(us_ui_gallery_track_t, sy) == 6 &&
+                   offsetof(us_ui_gallery_track_t, w) == 8 && offsetof(us_ui_gallery_track_t, h) == 10,
+               "ui.gallery_track layout");
+
+// Reads a ui.gallery_track from its 12 little-endian bytes at p (no alignment needed). Pure; any thread.
+static inline void us_ui_gallery_track_read(const uint8_t *p, us_ui_gallery_track_t *out) {
+    out->stream = us_le32(p + 0);
+    out->sx = us_le16(p + 4);
+    out->sy = us_le16(p + 6);
+    out->w = us_le16(p + 8);
+    out->h = us_le16(p + 10);
+}
+
+// clang-format off
+// The fields of us_ui_gallery_track_t as X(name, type, count), for tables and dumps.
+#define US_FORMATS_UI_GALLERY_TRACK_FIELDS(X) \
+    X(stream, u32, 1) \
+    X(sx, u16, 1) \
+    X(sy, u16, 1) \
+    X(w, u16, 1) \
+    X(h, u16, 1)
 // clang-format on
 
 // spec/formats.toml [script.header]: 64 bytes, little-endian, naturally aligned.
@@ -1369,9 +1608,14 @@ static inline void us_font_glyph_read(const uint8_t *p, us_font_glyph_t *out) {
     X(asset_track_item, us_asset_track_item_t, US_FORMATS_ASSET_TRACK_ITEM_FIELDS, 28) \
     X(asset_menu, us_asset_menu_t, US_FORMATS_ASSET_MENU_FIELDS, 16) \
     X(asset_menu_item, us_asset_menu_item_t, US_FORMATS_ASSET_MENU_ITEM_FIELDS, 16) \
-    X(ui_layout, us_ui_layout_t, US_FORMATS_UI_LAYOUT_FIELDS, 4) \
+    X(ui_layout, us_ui_layout_t, US_FORMATS_UI_LAYOUT_FIELDS, 8) \
     X(ui_layout_item, us_ui_layout_item_t, US_FORMATS_UI_LAYOUT_ITEM_FIELDS, 16) \
     X(ui_art, us_ui_art_t, US_FORMATS_UI_ART_FIELDS, 24) \
+    X(ui_gallery, us_ui_gallery_t, US_FORMATS_UI_GALLERY_FIELDS, 32) \
+    X(ui_gallery_entry, us_ui_gallery_entry_t, US_FORMATS_UI_GALLERY_ENTRY_FIELDS, 16) \
+    X(ui_gallery_content, us_ui_gallery_content_t, US_FORMATS_UI_GALLERY_CONTENT_FIELDS, 12) \
+    X(ui_gallery_replay, us_ui_gallery_replay_t, US_FORMATS_UI_GALLERY_REPLAY_FIELDS, 16) \
+    X(ui_gallery_track, us_ui_gallery_track_t, US_FORMATS_UI_GALLERY_TRACK_FIELDS, 12) \
     X(script_header, us_script_header_t, US_FORMATS_SCRIPT_HEADER_FIELDS, 64) \
     X(script_file, us_script_file_t, US_FORMATS_SCRIPT_FILE_FIELDS, 24) \
     X(script_curve, us_script_curve_t, US_FORMATS_SCRIPT_CURVE_FIELDS, 528) \
@@ -1546,8 +1790,34 @@ static inline void us_font_glyph_read(const uint8_t *p, us_font_glyph_t *out) {
 #define US_FORMATS_UI_ART_ROLES_CONFIRM_YES 29u
 // spec/formats.toml: confirm_no.
 #define US_FORMATS_UI_ART_ROLES_CONFIRM_NO 30u
+// spec/formats.toml: title_gallery.
+#define US_FORMATS_UI_ART_ROLES_TITLE_GALLERY 31u
+// spec/formats.toml: title_cg.
+#define US_FORMATS_UI_ART_ROLES_TITLE_CG 32u
+// spec/formats.toml: title_replay.
+#define US_FORMATS_UI_ART_ROLES_TITLE_REPLAY 33u
+// spec/formats.toml: title_music.
+#define US_FORMATS_UI_ART_ROLES_TITLE_MUSIC 34u
+// spec/formats.toml: title_back.
+#define US_FORMATS_UI_ART_ROLES_TITLE_BACK 35u
+// spec/formats.toml: gallery_bg.
+#define US_FORMATS_UI_ART_ROLES_GALLERY_BG 36u
+// spec/formats.toml: gallery_tab.
+#define US_FORMATS_UI_ART_ROLES_GALLERY_TAB 37u
+// spec/formats.toml: gallery_frame.
+#define US_FORMATS_UI_ART_ROLES_GALLERY_FRAME 38u
+// spec/formats.toml: replay_bg.
+#define US_FORMATS_UI_ART_ROLES_REPLAY_BG 39u
+// spec/formats.toml: replay_tab.
+#define US_FORMATS_UI_ART_ROLES_REPLAY_TAB 40u
+// spec/formats.toml: replay_frame.
+#define US_FORMATS_UI_ART_ROLES_REPLAY_FRAME 41u
+// spec/formats.toml: music_bg.
+#define US_FORMATS_UI_ART_ROLES_MUSIC_BG 42u
+// spec/formats.toml: music_list.
+#define US_FORMATS_UI_ART_ROLES_MUSIC_LIST 43u
 // spec/formats.toml: max.
-#define US_FORMATS_UI_ART_MAX 160u
+#define US_FORMATS_UI_ART_MAX 256u
 // spec/formats.toml: text_speed.
 #define US_FORMATS_UI_ART_SETTINGS_TEXT_SPEED 0u
 // spec/formats.toml: auto_wait.
@@ -1690,12 +1960,28 @@ static inline void us_font_glyph_read(const uint8_t *p, us_font_glyph_t *out) {
 #define US_FORMATS_TEXT_UI_IDS_COLON 60u
 // spec/formats.toml: dash.
 #define US_FORMATS_TEXT_UI_IDS_DASH 61u
+// spec/formats.toml: gallery.
+#define US_FORMATS_TEXT_UI_IDS_GALLERY 62u
+// spec/formats.toml: cg.
+#define US_FORMATS_TEXT_UI_IDS_CG 63u
+// spec/formats.toml: replay.
+#define US_FORMATS_TEXT_UI_IDS_REPLAY 64u
+// spec/formats.toml: music_room.
+#define US_FORMATS_TEXT_UI_IDS_MUSIC_ROOM 65u
+// spec/formats.toml: back.
+#define US_FORMATS_TEXT_UI_IDS_BACK 66u
+// spec/formats.toml: hint_gallery.
+#define US_FORMATS_TEXT_UI_IDS_HINT_GALLERY 67u
+// spec/formats.toml: hint_replay.
+#define US_FORMATS_TEXT_UI_IDS_HINT_REPLAY 69u
+// spec/formats.toml: hint_music.
+#define US_FORMATS_TEXT_UI_IDS_HINT_MUSIC 71u
 // spec/formats.toml: digits.
-#define US_FORMATS_TEXT_UI_DIGITS 62u
+#define US_FORMATS_TEXT_UI_DIGITS 73u
 // spec/formats.toml: errors.
-#define US_FORMATS_TEXT_UI_ERRORS 78u
+#define US_FORMATS_TEXT_UI_ERRORS 89u
 // spec/formats.toml: characters.
-#define US_FORMATS_TEXT_UI_CHARACTERS 590u
+#define US_FORMATS_TEXT_UI_CHARACTERS 601u
 // spec/formats.toml: max_size.
 #define US_FORMATS_SAVE_GAME_MAX_SIZE 32768u
 // spec/formats.toml: max_size.

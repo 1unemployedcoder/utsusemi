@@ -138,6 +138,7 @@ uint32_t us_ui_gather(const us_ui_prim_t *p, us_text_glyph_t *out, uint32_t room
     case US_UI_PRIM_ART:
     case US_UI_PRIM_CHOICE:
     case US_UI_PRIM_THUMB:
+    case US_UI_PRIM_GALLERY:
     default:
         return 0;
     }

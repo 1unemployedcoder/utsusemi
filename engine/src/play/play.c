@@ -625,6 +625,15 @@ bool us_play_gflag(const us_play_t *p, uint32_t flag) {
     return flag < US_LIMIT_GFLAG && ((p->vm.gflag[flag / 32u] >> (flag % 32u)) & 1u) != 0u;
 }
 
+const uint32_t *us_play_gflags(const us_play_t *p) {
+    return p->vm.gflag;
+}
+
+const uint32_t *us_play_seen_words(const us_play_t *p, uint32_t *bits) {
+    *bits = p->seen != NULL ? p->dir.header->seen_bits : 0u;
+    return p->seen;
+}
+
 bool us_play_skipping(const us_play_t *p) {
     return p->skipping;
 }

@@ -45,7 +45,7 @@ static const uint32_t C_ROOM[3] = {POS_ROOM, SCENE_ROOM, INFO_ROOM};
 #define V_INFO    1u
 #define V_FLAGS   1u
 #define V_SEEN    1u
-#define V_BACKLOG 1u
+#define V_BACKLOG US_TEXT_BACKLOG_LAYOUT // 2: every voice of an entry (the owner's decision of 2026-12-13); 1 read too
 
 // The resume's stages.
 enum { R_NONE = 0, R_BLOCKS = 1, R_KEYS = 2 };
@@ -380,6 +380,7 @@ void us_play_save_register(us_play_t *p) {
                                          .name = "seen", .version = V_SEEN, .write = w_seen, .read = r_seen, .ctx = p});
     us_save_register(US_SAVE_GAME, &(us_save_section_t){.name = "backlog",
                                                         .version = V_BACKLOG,
+                                                        .oldest = US_TEXT_BACKLOG_LAYOUT_OLD,
                                                         .write = us_play_backlog_write,
                                                         .read = us_play_backlog_read,
                                                         .ctx = p});
@@ -476,10 +477,14 @@ static void info_apply(us_play_t *p) {
 }
 
 // One MSG before the resume op on the rebuilt page: its glyphs revealed at once (over the pages it runs on, its last
-// shown); a line end drops the open backlog line (its entry was the record's backlog's to keep) and in the ADV style
-// clears the page, as its form feed did.
+// shown) and, while the backlog records, its voice kept by the open backlog line, as at its start; a line end drops the
+// open backlog line (its entry was the record's backlog's to keep) and in the ADV style clears the page, as its form
+// feed did.
 static us_err_t reveal_msg(us_play_t *p, const us_op_msg_t *o, const us_text_block_t *b, int64_t now) {
     us_play_ledger_t *s = p->led;
+    if (s->modes[US_MODE_BACKLOG_OFF] == 0u) {
+        us_text_line_voice(&p->text, b, o->voice);
+    }
     const int32_t reveal = (int32_t)us_play_value(p, o->reveal_end);
     const uint32_t end = reveal > 0 ? (uint32_t)reveal : 0u;
     s->revealed = end > s->revealed ? end : s->revealed;
@@ -488,7 +493,7 @@ static us_err_t reveal_msg(us_play_t *p, const us_op_msg_t *o, const us_text_blo
     err = err == US_OK ? us_text_msg_show_all(&p->text, b, (uint64_t)now) : err; // its last page shown (LR-87)
     if (err == US_OK && (o->flags & (uint32_t)US_MSG_FLAGS_LINE_END) != 0u) {
         const us_key_site_t none = {.kind = 0};
-        us_text_line_end(&p->text, b, &none, 0u, false);
+        us_text_line_end(&p->text, &none, false);
         if (s->style == US_WINDOW_ADV) {
             us_text_clear(&p->text);
         }

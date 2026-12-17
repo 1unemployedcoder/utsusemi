@@ -9,9 +9,10 @@ anew but the card, loads the system data, starts a fresh session, quick-loads in
 of every scenario, in auto and click mode (and with the loader reading only every fifth frame, so the resume's reads
 of the call stack's blocks and the scene's tracks stall), the remaining trace (every op's name, virtual start and end),
 the state every later resumable op captures (the save's own sections: the position, the scene with the session's
-timing state, the info) and the window's text at every message (its page rebuilt from the ops before the resume op)
-equal the uninterrupted run's. The one exception is the design's (ADR-0050): the line's voice restarts from its
-beginning at a load, so where it was played before the resume op the session keeps the restarted voice's later end
+timing state, the info), the window's text at every message (its page rebuilt from the ops before the resume op) and
+the backlog's voices at the end (the line open at the save keeping the voices its messages took before the resume op,
+INV-TXT-1) equal the uninterrupted run's. The one exception is the design's (ADR-0050): the line's voice restarts from
+its beginning at a load, so where it was played before the resume op the session keeps the restarted voice's later end
 (the captures) and auto mode's advance waits for it. The save scenario holds resumable ops that start between vblanks,
 while the original's own threads hold state (a removal record, the animation queue, a running flipbook, a shake or a
 sway on the motion manager's tick grid, the rain's redraws, a frame sequence), with the step presenting at the op's
@@ -262,6 +263,7 @@ class Run:
     shift: int
     backlog: tuple[str, str]  # the backlog before the save and once found again after the load
     pairs: tuple[int, int]  # after the load: the scene's pair table's entries and the running block's
+    end: str  # the backlog's voices at the run's end (each entry's site key and voices)
 
 
 def _run(test_play: Path, folder: Path, root: int, mode: str, pump: int, save_at: int = 0) -> Run:
@@ -275,12 +277,13 @@ def _run(test_play: Path, folder: Path, root: int, mode: str, pump: int, save_at
     ready = next((int(x.split()[2]) for x in out if x.startswith("loaded ")), 0)
     pairs = next(((int(x.split()[3]), int(x.split()[4])) for x in out if x.startswith("loaded ")), (0, 0))
     lines = [x for x in out if x.split()[0] in ("op", "cap", "text", "state", "saved")]
-    backlog = tuple(x.split(maxsplit=2)[2] for x in out if x.startswith("backlog "))
+    backlog = tuple(x.split(maxsplit=2)[2] for x in out if x.startswith(("backlog saved ", "backlog loaded ")))
+    end = next(x.split()[-1] for x in out if x.startswith("backlog end "))
     if 0 < save_at <= captures:
         assert any(x.startswith("saved ") and x.endswith(" US_OK") for x in out), out[-5:]
         assert len(backlog) == 2, out[-5:]
         assert ready > 0, "the restore read the call stack again: the load's prepare left none of it in place"
-    return Run(lines, captures, shift, (backlog[0], backlog[1]) if len(backlog) == 2 else ("", ""), pairs)
+    return Run(lines, captures, shift, (backlog[0], backlog[1]) if len(backlog) == 2 else ("", ""), pairs, end)
 
 
 def _resumed(run: list[str]) -> tuple[list[str], list[str]]:
@@ -316,6 +319,11 @@ def _round_trips(test_play: Path, short_dir: Path, scene: Scene, name: str, mode
         run = _run(test_play, short_dir, root, mode, 5 if k % 3 == 0 else 1, save_at=k)
         before, after = _resumed(run.lines)
         assert run.backlog[0] == run.backlog[1], f"{name} {mode} save {k}: the backlog across the load"
+        # INV-TXT-1: the line open at the save keeps the voices its messages took before the resume op (the page
+        # rebuild's), so the backlog's voices at the end are the uninterrupted run's. (Not in skip mode: there a MSG
+        # pushes its line before the frames its skip holds, where a save is taken, and the resumed MSG pushes it again,
+        # an entry twice: open, found 2026-12-13.)
+        assert mode == "skip" or run.end == plain.end, f"{name} {mode} save {k}: the backlog's voices at the end"
         assert run.pairs[0] == run.pairs[1], f"{name} {mode} save {k}: the scene's pair table after the load"
         resumed_pairs += run.pairs[1]
         assert plain.lines[: len(before)] == before, f"{name} {mode} save {k}: the run before the save"

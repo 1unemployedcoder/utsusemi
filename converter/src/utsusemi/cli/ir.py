@@ -152,8 +152,9 @@ def without_kohd(game: Game) -> Game:
 def lowered(game_dir: Path, census_dir: Path, entries: Path) -> tuple[Game, Resolver]:
     """Pass 1 over a copy (`bgi.lower`, settled by the timeline's whole-game replay) and the copy's resolver: the
     census's dispatch table, the scenario files and their revisions, the inventory's entries."""
-    from ..bgi import census, lower, resolve
+    from ..bgi import census, copyset, lower, resolve
     from ..bgi.profiles.subahibi import interface as pi
+    from ..bgi.profiles.subahibi import steam
 
     census_json = common.existing(census_dir / "census.json", "census")
     doc = jsonout.obj(common.as_json(json.loads(census_json.read_text(encoding="utf-8"))))
@@ -163,8 +164,10 @@ def lowered(game_dir: Path, census_dir: Path, entries: Path) -> tuple[Game, Reso
     }
     files = [(name, payload) for _, name, payload in census.scenario_entries(game_dir)]
     revisions = {n.lower(): hashlib.sha256(p).hexdigest()[:16] for n, p in files}
-    resolver = resolve.read_inventory(entries, pi.SPEAKERS)
-    return lower.lower_game(files, lower.signatures(table), resolver, revisions), resolver
+    copy = copyset.identify(game_dir)
+    resolver = resolve.read_inventory(entries, pi.SPEAKERS, steam.MOVIE_ALIASES if copy == "en" else {})
+    game = lower.lower_game(files, lower.signatures(table), resolver, revisions)
+    return dataclasses.replace(game, copy=copy), resolver
 
 
 def cmd_lower(a: argparse.Namespace) -> Report:
@@ -198,7 +201,11 @@ def cmd_lower(a: argparse.Namespace) -> Report:
         raise UsageError(
             "lower: --traces needs --en-game (pass 8 compares the pictures the port shows, some the EN copy's)"
         )
-    if a.align is not None:
+    if game.copy == "en" and (a.align or a.traces or a.en_game or a.en_inventory):
+        raise UsageError("lower: the EN copy alone is the Steam mode: no --align, --traces, --en-game, --en-inventory")
+    if game.copy == "en":  # the Steam mode: passes 2 and 3 on the copy's own text (`cli.textlayout.run_text`)
+        passes, bad = _passes_2_4(game, (None, Path(a.fonts), game_dir), out, (resolver, None), None)
+    elif a.align is not None:
         en = (
             resolve.read_inventory(common.existing(a.en_inventory, "EN inventory entries"), pi.SPEAKERS)
             if a.traces
@@ -237,18 +244,19 @@ def cmd_lower(a: argparse.Namespace) -> Report:
     return Report(ok and not bad, result, tuple(lines))
 
 
-def _pictures(copies: tuple[Path, Path], inventories: tuple[Path, Path]) -> Loader:
+def _pictures(copies: tuple[Path, Path], inventories: tuple[Path, Path], steam: bool = False) -> Loader:
     """The decoded pictures the port shows by source key (the copy the profile's hints table names: `cli.review`'s
-    library), for pass 8's cross-fade classes."""
+    library), for pass 8's cross-fade classes; `steam`: the Steam mode's (the EN copy in both places, its own hints
+    table beside the HD mode's)."""
     from ..bgi import profile
     from .review import Library, _sources
 
-    return Library(copies, inventories, _sources(profile.PROFILE_DIR))
+    return Library(copies, inventories, _sources(profile.PROFILE_DIR, steam))
 
 
 def _passes_2_4(
     game: Game,
-    paths: tuple[Path, Path, Path],
+    paths: tuple[Path | None, Path, Path],
     out: Path,
     resolvers: tuple[Resolver, Resolver | None],
     traces: tuple[str, Path, Loader] | None,
@@ -263,7 +271,8 @@ def _passes_2_4(
     resolver, en = resolvers
     align, fonts, copy = paths
 
-    texts, text_doc, bad = textlayout.run_text(game, common.existing(align, "alignment folder", folder=True))
+    given = common.existing(align, "alignment folder", folder=True) if align is not None else None
+    texts, text_doc, bad = textlayout.run_text(game, given)
     layouts, layout_doc, bad2 = textlayout.run_layout(game, texts, fonts)
     use_min = {o["name"]: int(o["use_min"]) for o in tomllib.loads(BYTECODE.read_text(encoding="utf-8"))["op"]}
     pages = jsonout.integer(layout_doc["page_ops"])

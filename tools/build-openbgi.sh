@@ -8,7 +8,7 @@
 # converter (external programs only, run through utsusemi.common.run; no OpenBGI code is copied
 # into the repository).
 # Pinned upstream commit: it reads this game's 1.647 dispatch table (the system programs, `scn --scan`),
-# decompiles and round-trips every scenario file of the FANZA FVHD and Steam copies, and
+# decompiles and round-trips every scenario file of the JP HD edition and EN Steam copies, and
 # round-trips every system program (`bpc -R`). The galhack/Subahibi_iOS fork (based on the
 # older upstream 901469b) adds a 1.647 engine profile for *running* the game; the tools this
 # converter needs do not depend on it.

@@ -49,6 +49,7 @@ typedef enum cmd_kind_t {
     CMD_STOP_ALL = 3,
     CMD_MASTERS = 4,
     CMD_REPLAY = 5,
+    CMD_REPLAY_STOP = 6,
 } cmd_kind_t;
 
 // The backlog's replay channel (audio.md section 7).
@@ -326,6 +327,11 @@ static void apply_commands(uint32_t grain) {
             stop_now(REPLAY_CHAN);
             us_audio_replay_begin(&c->sound.mp3.asset);
             break;
+        case CMD_REPLAY_STOP: // its reads cancelled, its voice silent at once
+            if (us_audio_replay_end()) {
+                stop_now(REPLAY_CHAN);
+            }
+            break;
         default: // CMD_MASTERS
             s.a_master[0] = c->level;
             s.a_master[1] = c->ms;
@@ -357,6 +363,7 @@ static void replay(uint32_t grain) {
     c.sound.stream = false;
     c.sound.clip = clip;
     apply_play(&c, grain);
+    us_audio_replay_playing(s.chan[REPLAY_CHAN].kind == (uint8_t)US_AUDIO_KIND_CLIP ? s.chan[REPLAY_CHAN].plays : 0u);
 }
 
 // ---- the grain -------------------------------------------------------------------------------------
@@ -463,6 +470,7 @@ static void advance(uint32_t grain) {
             ch->kind = (uint8_t)US_AUDIO_KIND_NONE;
             ch->tail = 0;
         }
+        us_audio_replay_ended(i == REPLAY_CHAN ? s.ended_play[i] : 0u);
     }
 }
 
@@ -666,16 +674,12 @@ void us_audio_resume(void) {
 US_THREADS(main)
 static cmd_t *claim(uint32_t kind, uint32_t chan);
 
-us_err_t us_audio_replay(uint32_t voice_asset) {
-    us_pack_asset_t a;
-    if (US_PACK_CLASS(voice_asset) != US_ASSET_CLASS_VOICE || us_pack_locate(voice_asset, &a) != US_OK ||
-        a.meta == 0u) {
-        return US_E_PACK_ASSET; // a voice clip's index entry carries its granules (formats pack.index_entry meta)
+void us_audio_post_replay(const us_pack_asset_t *asset) {
+    cmd_t *c = claim(asset != NULL ? CMD_REPLAY : CMD_REPLAY_STOP, REPLAY_CHAN);
+    if (asset != NULL) {
+        c->sound.mp3.asset = *asset;
     }
-    cmd_t *c = claim(CMD_REPLAY, REPLAY_CHAN);
-    c->sound.mp3.asset = a;
     us_mem_ring_publish(&s.cmds);
-    return US_OK;
 }
 
 bool us_audio_clip_readers(uint32_t tag) {

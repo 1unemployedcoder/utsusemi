@@ -8,6 +8,7 @@ stays the acceptance check of a batch.
 
     package.py inputs --data DIR (--check | --write [--commit SHA]) [--json]
     package.py run --inputs DIR --out OUT --game JP --en-game EN [--cache DIR] [--measured FILE] [--json]
+    package.py run --inputs DIR --out OUT --game EN [--cache DIR] [--measured FILE] [--json]   (the Steam mode)
     package.py measured FILE [--json]
     package.py oracle --data DIR [--from DIR] [--preflight] [--json]
 
@@ -101,6 +102,9 @@ SHARED = (
 PACKAGE = "converter/src/utsusemi"
 # the inputs' folders under a DATA_OUT (the conversion's arguments; the traces copied, never stale: measured once)
 FOLDERS = ("jp/census", "jp/inventory", "en/inventory", "align", "channels")
+# the Steam mode's (the EN copy alone, `utsusemi.bgi.copyset`; ruling LR-336): data-check.sh with GAME_EN alone writes
+# them, no alignment and no reference traces
+STEAM_FOLDERS = ("en/census", "en/inventory", "channels")
 TRACES = "jp"  # the folders jp/trace* beside them
 TITLE = "utsusemi"  # the card folder the fast package's tree fills (the frame-counter build's)
 # the PSP runs' GE times by site data-check.sh's conversions take by default (its MEASURED; outside the repository)
@@ -311,7 +315,7 @@ class Copies:
     """The owner's copies and the fast package's folders."""
 
     game: Path
-    en_game: Path
+    en_game: Path | None  # None: the Steam mode, `game` the EN copy alone
     inputs: Path  # a data-check's DATA_OUT
     out: Path
     cache: Path | None = None
@@ -345,9 +349,13 @@ def measured_format(path: Path) -> Path:
 
 
 def _convert(c: Copies, data: Path, pkg: Path, logs: Path, middle: Path) -> Job:
-    args = ["--game", str(c.game), "--en-game", str(c.en_game), "--census-dir", str(data / "jp" / "census")]
-    args += ["--inventory", str(data / "jp" / "inventory" / "entries.csv"), "--align", str(data / "align")]
-    args += ["--en-inventory", str(data / "en" / "inventory" / "entries.csv"), "--traces", str(data / "jp")]
+    if c.en_game is None:  # the Steam mode: the EN copy's inputs alone
+        args = ["--game", str(c.game), "--census-dir", str(data / "en" / "census")]
+        args += ["--inventory", str(data / "en" / "inventory" / "entries.csv")]
+    else:
+        args = ["--game", str(c.game), "--en-game", str(c.en_game), "--census-dir", str(data / "jp" / "census")]
+        args += ["--inventory", str(data / "jp" / "inventory" / "entries.csv"), "--align", str(data / "align")]
+        args += ["--en-inventory", str(data / "en" / "inventory" / "entries.csv"), "--traces", str(data / "jp")]
     args += ["--channels", str(data / "channels" / "channels.json"), "--out", str(pkg)]
     args += ["--cache", str(c.cache or c.inputs / "repro" / "cache-a"), "--middle", str(middle), "--json"]
     args += ["--measured", str(c.measured)] if c.measured is not None else []
@@ -362,7 +370,7 @@ def _steps(c: Copies, data: Path, pkg: Path, run_dir: Path) -> Stage:
     from slicekit import package as spk
 
     t0 = time.monotonic()
-    cx = ex.Copies(c.game, c.en_game, data, ROOT / ".tools" / "fonts")
+    cx = ex.Copies(c.game, c.en_game or c.game, data, ROOT / ".tools" / "fonts")
     ex.write_expect(run_dir, cx, spk.directory(pkg), ex.kept(run_dir / MIDDLE))
     (run_dir / MIDDLE).unlink()
     return Stage("expect-steps", True, round(time.monotonic() - t0, 1), str(run_dir / "expect.json"))
@@ -404,9 +412,9 @@ def run(c: Copies) -> dict[str, Any]:
     logs.mkdir(parents=True, exist_ok=True)
     start = time.monotonic()
     r = Report(out, start)
-    for rel in FOLDERS:
+    for rel in FOLDERS if c.en_game is not None else STEAM_FOLDERS:
         _clone(c.inputs / rel, data / rel)
-    for t in sorted((c.inputs / TRACES).glob("trace*")):
+    for t in sorted((c.inputs / TRACES).glob("trace*")) if c.en_game is not None else ():
         _clone(t, data / TRACES / t.name)
     shutil.copyfile(c.inputs / STAMP, data / STAMP)
     stamp = made_of(data, c.measured)
@@ -601,6 +609,9 @@ def _findings(path: Path) -> list[str]:
     err = doc.get("error") or {}
     if err:
         return [str(err.get("message", ""))]
+    lines = doc.get("result", {}).get("findings")
+    if isinstance(lines, list) and lines:
+        return [str(x) for x in lines]
     return [f"{doc.get('result', {}).get('middle_failures', '?')} failed checks (logs/convert.log)"]
 
 
@@ -631,6 +642,22 @@ class Report:
         return doc
 
 
+def _copies(a: argparse.Namespace) -> Copies | None:
+    """`run`'s copies and folders from its arguments (None: an output folder inside the repository); the Steam mode
+    (no --en-game) takes no measured times: the PSP runs measured the HD package's sites, never the EN copy's."""
+    for given in (a.inputs, a.game, *([a.en_game] if a.en_game else [])):
+        if not Path(given).is_dir():
+            raise StaleError(f"{given} is no folder")
+    out = Path(a.out).expanduser().resolve()
+    if ROOT in out.parents or out == ROOT:
+        return None
+    en = Path(a.en_game) if a.en_game else None
+    if en is None and a.measured:
+        raise StaleError("--measured: the Steam mode takes no measured times (they are the HD package's sites)")
+    measured = measured_file(a.measured) if en is not None else None
+    return Copies(Path(a.game), en, Path(a.inputs), out, Path(a.cache) if a.cache else None, measured)
+
+
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(
         prog="package.sh", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -651,8 +678,8 @@ def main(argv: list[str]) -> int:
     r = sub.add_parser("run", help="the fast package")
     r.add_argument("--inputs", required=True, help="a data-check's DATA_OUT (its inputs and their stamp)")
     r.add_argument("--out", required=True)
-    r.add_argument("--game", required=True, help="the JP copy's folder")
-    r.add_argument("--en-game", required=True, help="the EN copy's folder")
+    r.add_argument("--game", required=True, help="the JP copy's folder (the Steam mode: the EN copy's)")
+    r.add_argument("--en-game", help="the EN copy's folder (none: the Steam mode, --game the EN copy alone)")
     r.add_argument("--cache", help="the converter's incremental cache (default INPUTS/repro/cache-a)")
     r.add_argument(
         "--measured", help="the PSP runs' GE times by site (default: data-check.sh's MEASURED where that file exists)"
@@ -678,15 +705,10 @@ def main(argv: list[str]) -> int:
                 late = stale(data)
                 doc = {"ok": not late, "stale": late}
         else:
-            for given in (a.inputs, a.game, a.en_game):
-                if not Path(given).is_dir():
-                    raise StaleError(f"{given} is no folder")
-            out = Path(a.out).expanduser().resolve()
-            if ROOT in out.parents or out == ROOT:
+            copies = _copies(a)
+            if copies is None:
                 print("package.sh: --out lies inside the repository (game data never does)", file=sys.stderr)
                 return 2
-            cache = Path(a.cache) if a.cache else None
-            copies = Copies(Path(a.game), Path(a.en_game), Path(a.inputs), out, cache, measured_file(a.measured))
             with lifetime.sigterm_exits():  # a stopped run stops the commands it started
                 try:
                     doc = run(copies)

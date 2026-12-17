@@ -342,6 +342,103 @@ static void replay(void) {
     US_TEST_CHECK(us_audio_replay(US_PACK_ID(US_ASSET_CLASS_VOICE, 9)) == US_E_PACK_ASSET);
 }
 
+// Whether the backlog's replay asked last still sounds or is read (us_audio_replay_sounding: the backlog view starts
+// an entry's next voice once it has ended, the original's 250 ms after, census 3bff02683e192e35:100-116): from the ask
+// through its reads and its play until its voice's end flag; a replay replaced sounds on as the new one; one whose
+// voice cannot be read ends at once; a play of the channel's own (a line's voice) stops it and ends it (the next
+// test).
+static void replay_sounding(void) {
+    const uint32_t a = make_voice(300);
+    const uint32_t b = make_voice(200);
+    fx_boot();
+    US_TEST_CHECK(!us_audio_replay_sounding());
+    US_TEST_CHECK(us_audio_replay(US_PACK_ID(US_ASSET_CLASS_VOICE, a)) == US_OK);
+    US_TEST_CHECK(us_audio_replay_sounding() && "asked: read and played from now");
+    for (uint32_t g = 0; g < 4u; g++) { // the header's read, the blocks' read, the play
+        grain(NULL);
+    }
+    US_TEST_CHECK(us_snd_host_voice(0).adpcm == us_audio_replay_slot().ptr && us_snd_host_voice(0).bytes == 300u * 16u);
+    US_TEST_CHECK(us_audio_replay_sounding() && "its voice plays");
+    us_snd_host_set_ended(1u); // its voice's end flag
+    grain(NULL);
+    us_snd_host_set_ended(0u);
+    US_TEST_CHECK(!us_audio_replay_sounding() && "its voice has ended");
+    // a replay replaced while it plays: the new one sounds until its own end
+    US_TEST_CHECK(us_audio_replay(US_PACK_ID(US_ASSET_CLASS_VOICE, a)) == US_OK);
+    for (uint32_t g = 0; g < 4u; g++) {
+        grain(NULL);
+    }
+    US_TEST_CHECK(us_audio_replay(US_PACK_ID(US_ASSET_CLASS_VOICE, b)) == US_OK);
+    grain(NULL);
+    us_snd_host_set_ended(1u); // the replaced one's end flag (keyed off)
+    grain(NULL);
+    us_snd_host_set_ended(0u);
+    US_TEST_CHECK(us_audio_replay_sounding() && "the replaced replay's end is not the new one's");
+    for (uint32_t g = 0; g < 3u; g++) {
+        grain(NULL);
+    }
+    US_TEST_CHECK(us_snd_host_voice(0).bytes == 200u * 16u && us_audio_replay_sounding());
+}
+
+// ... and the line's voice played on the channel stops it, its end flag ending the replay; a replay whose voice cannot
+// be read ends without a play; a refused id asks nothing.
+static void replay_sounding_ends(void) {
+    const uint32_t b = make_voice(200);
+    const uint32_t c = make_voice(10);
+    put32((uint8_t *)(uintptr_t)s_fx.voice[c].bytes + 4, 1000); // its header claims more blocks than it holds
+    fx_boot();
+    US_TEST_CHECK(us_audio_replay(US_PACK_ID(US_ASSET_CLASS_VOICE, b)) == US_OK);
+    for (uint32_t g = 0; g < 4u; g++) {
+        grain(NULL);
+    }
+    US_TEST_CHECK(us_snd_host_voice(0).bytes == 200u * 16u && us_audio_replay_sounding());
+    const us_audio_sound_t line = make_clip(40, false, false);
+    us_audio_play(US_AUDIO_VOICE, US_BUDGET_AUDIO_BACKLOG_VOICE_CHANNEL, &line, US_AUDIO_LEVEL_FULL, 0, 0);
+    grain(NULL);
+    us_snd_host_set_ended(1u);
+    grain(NULL);
+    us_snd_host_set_ended(0u);
+    US_TEST_CHECK(!us_audio_replay_sounding() && "stopped by the channel's own play");
+    // a voice whose blocks the replay cannot read: it ends without a play (once the line's voice it stopped has ended)
+    US_TEST_CHECK(us_audio_replay(US_PACK_ID(US_ASSET_CLASS_VOICE, c)) == US_OK);
+    grain(NULL);
+    us_snd_host_set_ended(UINT32_MAX);
+    grain(NULL);
+    us_snd_host_set_ended(0u);
+    US_TEST_CHECK(us_audio_replay_sounding());
+    for (uint32_t g = 0; g < 3u; g++) {
+        grain(NULL);
+    }
+    US_TEST_CHECK(!us_audio_replay_sounding() && "a voice it cannot read ends it");
+    // a refused id asks nothing
+    US_TEST_CHECK(us_audio_replay(US_PACK_ID(US_ASSET_CLASS_VOICE, 9)) == US_E_PACK_ASSET &&
+                  !us_audio_replay_sounding());
+}
+
+// The backlog view closing stops its replay (the original stops its voices as its view closes, census
+// 3bff02683e192e35:217): one still being read never plays, one playing falls silent at once; with none sounding it
+// asks nothing.
+static void replay_stop(void) {
+    const uint32_t a = make_voice(300);
+    fx_boot();
+    us_audio_replay_stop(); // none: nothing asked
+    US_TEST_CHECK(us_audio_replay(US_PACK_ID(US_ASSET_CLASS_VOICE, a)) == US_OK);
+    grain(NULL); // its header's read
+    us_audio_replay_stop();
+    for (uint32_t g = 0; g < 4u; g++) {
+        grain(NULL);
+    }
+    US_TEST_CHECK(us_snd_host_voice(0).key_ons == 0u && !us_audio_replay_sounding() && "stopped while read: no play");
+    US_TEST_CHECK(us_audio_replay(US_PACK_ID(US_ASSET_CLASS_VOICE, a)) == US_OK);
+    for (uint32_t g = 0; g < 4u; g++) {
+        grain(NULL);
+    }
+    US_TEST_CHECK(us_snd_host_voice(0).key_ons == 1u && us_audio_replay_sounding());
+    us_audio_replay_stop();
+    grain(NULL);
+    US_TEST_CHECK(us_snd_host_voice(0).key_offs == 1u && !us_audio_replay_sounding() && "stopped while it plays");
+}
+
 // Starts replay `a` (a voice of many chunks) and runs until its blocks' read is posted, then holds the loader: the
 // read stays queued.
 static void replay_with_blocks_queued(uint32_t a) {
@@ -456,6 +553,9 @@ int main(void) {
     isolated(loop_pool_and_replay);
     isolated(clips_resume);
     isolated(replay);
+    isolated(replay_sounding);
+    isolated(replay_sounding_ends);
+    isolated(replay_stop);
     isolated(replay_cancels_the_old_read);
     isolated(replay_cancel_waits_for_room);
     isolated(misuse);

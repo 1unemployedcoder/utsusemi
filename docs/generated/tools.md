@@ -25,7 +25,7 @@ Every pin of the repository (style.md section 1).
 | `ppsspp.tag` | v1.20.4 | `tools/versions.toml` |
 | `psplinkusb.commit` | bae0ac40b2b52eb5762ecb52df4e7bb8e6c7ad5f | `tools/versions.toml` |
 | `openbgi.commit` | e6e9e24790d72ed3c4162092062f7425e82223ab | `tools/versions.toml` |
-| `openbgi_patches.0001-engine-profile-1.647.patch` | bb9180e0384ec5868b5ffe15dcf4caf16f7dbc579f54cf5df7a65ea24fd33a60 | `tools/versions.toml` |
+| `openbgi_patches.0001-engine-profile-1.647.patch` | 7484511dd54c44d74ecb06152eac7b806fb86db54806d06b1d7e5a83bddc22c6 | `tools/versions.toml` |
 | `openbgi_patches.0002-cbg2-grey-pictures.patch` | afdb4363462c0df412bf81a019fb7226252801b1fcab681bf8edf0dd9da3dd29 | `tools/versions.toml` |
 | `openbgi_patches.0003-scenario-trace-jsonl.patch` | 7a61e4d1becd6740da21bcef08c071a30d2d390cecbff1814d3f4cd63fbbe696 | `tools/versions.toml` |
 | `openbgi_patches.0004-headless-choices.patch` | 0f4a013bd1f2f300ce1b4b0d5a8944893a31428ed472d81c6dca8872bd51589e | `tools/versions.toml` |

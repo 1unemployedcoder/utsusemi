@@ -165,7 +165,9 @@
   (`us_text_backlog_save`, `us_text_backlog_load`); a load's entries come back unresolved and `us_play_backlog_step`
   finds them again when the backlog view opens (`app` calls it each frame then), newest first, each in its unit's
   block (on the call stack, or read into the free space between the arena's ends, the running level's blocks read ahead read again after) by the ops
-  before its `MSG`; a choice's log by its variable, `BACKLOG_ADD`'s by its page.
+  before its `MSG`, its voices by their keys in that block; a choice's log by its variable, `BACKLOG_ADD`'s by its
+  page. Each `MSG` gives the open backlog line the voice it took as it starts, and so does each one a load's page
+  rebuild re-reveals (INV-TXT-1).
 - **The last choice**: each `CHOICE`'s start takes it from the capture (`us_save_last_choice_take`, play time from
   the hooks' `play_ms`); a `CHOICE` with no capture leaves none.
 
@@ -173,7 +175,7 @@
 
 - Saves: the text's backlog section (`text`'s `us_text_backlog_save`) is not registered yet: a load keeps the backlog
   the session had; its entries' pages must be found again by their MSG keys in unit blocks that are not resident.
-  The CG and movie registries of `seen` stay empty until the package carries the gallery's lists they index (ui).
+  The CG registry of `seen` stays empty: the gallery's unlocks read the command bits (ui.md section 2 Gallery).
   The scene's state a merge adds (another lane's new fields) must join `scene_save.c`'s walk, with its version.
 - Input beyond the planning model: skip pressed while a skippable wait runs applies from the next op; a confirm
   completes a message's typing, the next one advances it.

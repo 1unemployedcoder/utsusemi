@@ -465,10 +465,14 @@ def cmd_frame_review(a: argparse.Namespace) -> Report:
     )
 
 
-def _sources(root: Path) -> dict[str, str]:
-    """Per key hash of the hints table, the copy its row names."""
-    doc = jsonout.obj(json.loads((root / "hints.json").read_text(encoding="ascii")))
-    return {str(r[0]): str(r[1]) for r in jsonout.items(doc["rows"]) if isinstance(r, list)}
+def _sources(root: Path, steam: bool = False) -> dict[str, str]:
+    """Per key hash of the hints table, the copy its row names; `steam`: with the Steam mode's table beside it
+    (hints-steam.json: the EN pictures only its timeline shows, `bgi.copyset`)."""
+    out: dict[str, str] = {}
+    for name in ("hints.json", "hints-steam.json") if steam else ("hints.json",):
+        doc = jsonout.obj(json.loads((root / name).read_text(encoding="ascii")))
+        out.update({str(r[0]): str(r[1]) for r in jsonout.items(doc["rows"]) if isinstance(r, list)})
+    return out
 
 
 def add_frame_review(sub: Sub) -> None:

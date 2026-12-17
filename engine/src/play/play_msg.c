@@ -60,9 +60,12 @@ static bool line_end(const us_op_msg_t *o) {
     return (o->flags & (uint32_t)US_MSG_FLAGS_LINE_END) != 0u;
 }
 
-// The runtime's backlog line after a MSG: it joins the line while the backlog records, its line end opens a new one.
+// The runtime's backlog line at a MSG's start, while the backlog records: the line keeps the voice the message took
+// after its earlier messages' (the original's backlog keeps every message's and replays them in turn, census
+// 3bff02683e192e35:100-116; INV-TXT-1); the MSG joins the line, its line end opening a new one after it.
 static void joined(us_play_t *p, const us_op_msg_t *o) {
     if (p->led->modes[US_MODE_BACKLOG_OFF] == 0u) {
+        us_text_line_voice(&p->text, &p->block, o->voice);
         p->led->joined = !line_end(o);
     }
 }
@@ -400,7 +403,7 @@ static us_err_t finish(us_play_t *p, const us_op_msg_t *o) {
     if (line_end(o)) {
         us_key_site_t site;
         (void)us_vm_site_key(&p->vm, US_VM_SITE_MSG, &site);
-        us_text_line_end(&p->text, &p->block, &site, o->voice, p->led->modes[US_MODE_BACKLOG_OFF] == 0u);
+        us_text_line_end(&p->text, &site, p->led->modes[US_MODE_BACKLOG_OFF] == 0u);
     }
     p->op.stage = S_DONE;
     (void)us_play_until(p, p->op.end);

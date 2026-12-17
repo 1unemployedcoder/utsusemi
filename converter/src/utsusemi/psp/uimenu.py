@@ -97,6 +97,9 @@ class Source:
     save_rows_at: tuple[int, int, int] = (0, 0, 0)  # x, the first row's y, the step
     save_panel: Bytes | None = None  # the panel of the slot under the cursor
     save_panel_at: tuple[int, int] = (0, 0)
+    title_gallery: Bytes | None = (
+        None  # the title's Extra button (the gallery's; ui.md section 2 Gallery), a strip of three
+    )
 
 
 @dataclass(frozen=True)
@@ -150,7 +153,11 @@ def title(src: Source, labels: Mapping[str, str], fonts: Mapping[Face, Path]) ->
         for r, text in labels.items():
             ours[r].append(uilabel.button(text, p, look, fonts))
     order = ["title_new_game", "title_continue", "title_load", "title_extra", "title_config", "title_exit"]
-    states = {r: _states(src.title_buttons[r], 3)[:2] for r in order if r not in ours} | ours
+    buttons = dict(src.title_buttons)
+    if src.title_gallery is not None:  # the copy's Extra button after the extra chapter (the JP copy's order)
+        order.insert(4, "title_gallery")
+        buttons["title_gallery"] = src.title_gallery
+    states = {r: _states(buttons[r], 3)[:2] for r in order if r not in ours} | ours
     step = round(src.title_column[2] * S38)
     h = round(states["title_new_game"][0].shape[0] * S38)
     y0 = H - BOTTOM - ((len(order) - 1) * step + h)

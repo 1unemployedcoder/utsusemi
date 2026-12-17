@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import csv
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
 
@@ -78,15 +78,18 @@ Speakers = tuple[tuple[tuple[int, str], ...], ...]
 
 @dataclass(frozen=True)
 class Resolver:
-    """(group, lower-case name) -> the loaded entry; archive -> its movie entry; the copy's speakers (`Speakers`)."""
+    """(group, lower-case name) -> the loaded entry; archive -> its movie entry; the copy's speakers (`Speakers`);
+    the movie archives a copy's script names by another archive's name (`movie_aliases`: the name hash of the archive
+    a movie operand names -> the name hash of the archive that holds the movie, a game profile's copy facts)."""
 
     by_name: Mapping[tuple[str, str], Entry]
     movies: Mapping[str, Entry]
     speakers: Speakers
     by_key: Mapping[str, Entry]
+    movie_aliases: Mapping[str, str] = field(default_factory=dict)
 
     @classmethod
-    def build(cls, entries: Iterable[Entry], speakers: Speakers) -> Resolver:
+    def build(cls, entries: Iterable[Entry], speakers: Speakers, movie_aliases: Mapping[str, str] = {}) -> Resolver:
         by_name: dict[tuple[str, str], Entry] = {}
         movies: dict[str, list[Entry]] = {}
         for e in entries:
@@ -102,7 +105,7 @@ class Resolver:
         if any(len(v) != 1 for v in movies.values()):
             raise ResolveError("a movie archive holds other than one movie")
         by_key = {e.key: e for e in by_name.values()}
-        return cls(by_name, {a: v[0] for a, v in movies.items()}, tuple(speakers), by_key)
+        return cls(by_name, {a: v[0] for a, v in movies.items()}, tuple(speakers), by_key, dict(movie_aliases))
 
     def entry(self, group: str, name: str, site: str) -> Entry:
         e = self.by_name.get((group.lower(), name.lower()))
@@ -126,7 +129,11 @@ class Resolver:
         return next((AssetRef(k) for k in self.by_key if fnv1a64(k.encode()) == key_hash), None)
 
     def movie(self, archive: str, site: str) -> AssetRef:
+        """The movie a load names by its archive, or by an archive `movie_aliases` sends to the one that holds it."""
         e = self.movies.get(archive.lower())
+        alias = self.movie_aliases.get(name_hash(archive))
+        if e is None and alias is not None:
+            e = next((m for a, m in self.movies.items() if name_hash(a) == alias), None)
         if e is None:
             raise ResolveError(f"{site}: a movie operand names no movie archive")
         return AssetRef(e.key)
@@ -148,9 +155,9 @@ def derived(kind: str, params: str, *sources: AssetRef) -> AssetRef:
     return AssetRef(f"{kind}:{params}:{','.join(s.identity for s in sources)}")
 
 
-def read_inventory(path: Path, speakers: Speakers) -> Resolver:
+def read_inventory(path: Path, speakers: Speakers, movie_aliases: Mapping[str, str] = {}) -> Resolver:
     """The resolver of a copy's inventory (`entries.csv`; only the loaded entries, those with a key) with the copy's
-    speakers."""
+    speakers and its movie aliases (`Resolver`)."""
     if not path.is_file():
         raise ResolveError(f"no inventory at {path}")
     with path.open(newline="", encoding="utf-8") as f:
@@ -178,6 +185,7 @@ def read_inventory(path: Path, speakers: Speakers) -> Resolver:
             for r in rows
         ),
         speakers,
+        movie_aliases,
     )
 
 

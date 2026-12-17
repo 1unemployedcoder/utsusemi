@@ -236,7 +236,9 @@ static void ui_facts(us_app_t *a) {
                        .extra = a->header.extra_entry != US_FORMATS_SCRIPT_HEADER_EXTRA_NONE &&
                                 us_play_gflag(&a->play, a->header.extra_flag), // ruling LR-210
                        .auto_mode = session && us_play_auto_mode(&a->play),
-                       .skipping = session && us_play_skipping(&a->play)};
+                       .skipping = session && us_play_skipping(&a->play),
+                       .gflags = us_play_gflags(&a->play)}; // the gallery's unlocks (ui.md section 2 Gallery)
+    f.seen = us_play_seen_words(&a->play, &f.seen_bits);
     for (uint32_t k = 0; k < a->header.characters && k < 32u; k++) { // the config's speakers: each once its flag is set
         const uint32_t flag = us_ui_speaker_flag(k);
         f.speakers |= flag == UINT32_MAX || us_play_gflag(&a->play, flag) ? 1u << k : 0u;

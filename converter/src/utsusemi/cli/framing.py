@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from ..ir.target import TargetFacts
 
 SHOTS_FORMAT = "utsusemi-shots/2"
+SEEN_FORMAT = "utsusemi-shot-pictures/1"  # per shot what it shows (`seen`), the Steam mode's cameras carried by it
 CGS = frozenset({"event_cg", "special_cg"})  # the no-face groups shown first (ruling W4-R5 item 5)
 
 
@@ -56,15 +57,26 @@ def run(
     }
     obs = shots.Observer({n: u.body for n, u in units.items()}, game.roots, tracks)
     replay.explore(units, game.roots, game.menus, obs)
+    steam = game.copy == "en"  # the Steam mode (`bgi.copyset`): its own tables beside the HD mode's
     table = hints.read_table(root)
-    bad = hints.coverage(table, hints.shown(units, resolver))
+    if steam:
+        extra = hints.read_table(root, hints.STEAM_TABLE)
+        bad = hints.steam_coverage(table, extra, hints.shown(units, resolver))
+        table = {**(table or {}), **(extra or {})}
+    else:
+        bad = hints.coverage(table, hints.shown(units, resolver))
     by_picture, kinds = picture_hints({s.picture for sh in obs.shots.values() for s in sh.seen}, table or {})
-    decided = decisions.read(root)
+    decided = decisions.read(root, decisions.STEAM_TABLE if steam else decisions.TABLE)
     names = framing.names(obs.shots, units)
     screen_h = target.screen()[1]
     linked = framing.links(obs.cuts)
     framed = framing.frame(obs.shots, by_picture, names, target.screen(), decided, linked)
-    bad += framing.link_failures(framed, linked) + framing.decision_failures(framed, decided, screen_h)
+    found = framing.decision_failures(framed, decided, screen_h)
+    if steam:  # a shot no decision of the owner's reaches keeps the default rule: listed, not failed (ruling LR-336)
+        undecided = [f.name for f in framed if decided is None or f.name not in decided]
+        found = [b for b in found if not b.endswith("has no approved camera (framing.json)")]
+        kinds["steam_default_framed"] = {"shots": len(undecided), "names": list[JsonValue](undecided)}
+    bad += framing.link_failures(framed, linked) + found
     grouped = framing.groups(framed, obs.shots, ranks(obs.shots, resolver), linked)
     doc = framing.facts(framed, decided, grouped, len(linked)) | kinds
     try:
@@ -177,3 +189,21 @@ def _write(
     }
     with (out / "shots.json").open("w", encoding="utf-8") as fh:
         common.json_dump(doc, fh)
+    with (out / "shot-pictures.json").open("w", encoding="utf-8") as fh:  # names pictures: outside the repository
+        common.json_dump(
+            {"format": SEEN_FORMAT, "shots": {f.name: list[JsonValue](seen(content[f.shot])) for f in framed}}, fh
+        )
+
+
+def seen(content: Shot) -> list[str]:
+    """What a shot shows (`ir.shots.Seen`: each picture at its placement with the transforms then), each as one
+    canonical JSON string, sorted (`bgi.steammap.Content`)."""
+    import json
+
+    return sorted(
+        json.dumps(
+            [s.picture, list(astuple(s.place)) if s.place is not None else None, list(s.bg_xform), list(s.scene_xform)],
+            separators=(",", ":"),
+        )
+        for s in content.seen
+    )

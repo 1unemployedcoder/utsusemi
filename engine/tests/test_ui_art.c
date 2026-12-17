@@ -18,7 +18,7 @@
 #define NATIVE ((US_CANVAS_SCALE_DEN << 16u) / US_CANVAS_SCALE_NUM)
 
 static uint8_t s_pic[2][OFFSET + 12u * TILE] US_ALIGNED(64);
-static uint8_t s_layout[4u + 16u * 3u];
+static uint8_t s_layout[sizeof(us_ui_layout_t) + (size_t)16u * 3u];
 
 static void put16(uint8_t *p, uint32_t v) {
     p[0] = (uint8_t)v;
@@ -59,8 +59,10 @@ static void picture(uint8_t *p, pic_t q) {
 static uint32_t layout(uint32_t count, const uint32_t (*items)[3]) {
     put16(s_layout, count);
     put16(s_layout + 2, 0);
+    put16(s_layout + 4, 0); // no gallery
+    put16(s_layout + 6, 0);
     for (uint32_t k = 0; k < count; k++) {
-        uint8_t *at = s_layout + 4u + (size_t)16u * k;
+        uint8_t *at = s_layout + sizeof(us_ui_layout_t) + (size_t)16u * k;
         put16(at, items[k][0]);
         put16(at + 2, 0);
         put16(at + 4, items[k][1]);
@@ -68,7 +70,7 @@ static uint32_t layout(uint32_t count, const uint32_t (*items)[3]) {
         put32(at + 8, 0xFF000000u + k); // the window's text over it: colour, shadow
         put32(at + 12, 0xFFFFFF00u + k);
     }
-    return 4u + 16u * count;
+    return (uint32_t)sizeof(us_ui_layout_t) + 16u * count;
 }
 
 static us_dma_buf_t s_buf[2];

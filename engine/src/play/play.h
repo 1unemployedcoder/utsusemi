@@ -323,6 +323,16 @@ bool us_play_auto_mode(const us_play_t *p);
 US_THREADS(main)
 bool us_play_gflag(const us_play_t *p, uint32_t flag);
 
+// The global flags' words (the VM's gflag, limits.gflag bits): what the gallery's unlocks read (ui.md section 2
+// Gallery). Main.
+US_THREADS(main)
+const uint32_t *us_play_gflags(const us_play_t *p);
+
+// The seen registry's words with its bits in *bits (play_seen.c, ADR-0075; NULL before us_play_seen_init): what the
+// gallery's unlocks read. Main.
+US_THREADS(main)
+const uint32_t *us_play_seen_words(const us_play_t *p, uint32_t *bits);
+
 // Whether skip mode runs now (the skip key held or the menu's skip, the script allowing it, skip-read not stopped at a
 // line not seen): ui shows it. Main.
 US_THREADS(main)

@@ -5,7 +5,7 @@
 minimum-reading sessions from every unit with the covering choosers, then the remainder's from the whole-game
 replay's entry states) run by the host runtime and compared with `ir.timeline` (T-HOSTRUN on the whole game).
 
-    wholegame.py sessions --game JP --en-game EN --data DATA_OUT --package PKG --out RUN [--fresh] [--json]
+    wholegame.py sessions --game JP [--en-game EN] --data DATA_OUT --package PKG --out RUN [--fresh] [--json]
     wholegame.py run --package PKG --out RUN [--mode M] [--workers N] [--only K,K...] [--json]
     wholegame.py ppsspp --package PKG --out RUN [--mode M] [--workers N] [--only K,K...] [--eboot EBOOT.PBP] [--json]
     wholegame.py smoke --out RUN [--eboot EBOOT.PBP] [--json]
@@ -142,7 +142,7 @@ def cmd_sessions(a: argparse.Namespace) -> dict[str, Any]:
     out = _out(a.out)
     c = ex.Copies(
         _existing(a.game, "JP copy", True),
-        _existing(a.en_game, "EN copy", True),
+        _existing(a.en_game or a.game, "EN copy", True),  # none: the Steam mode, the EN copy alone
         _existing(a.data, "DATA_OUT", True),
         _existing(a.fonts, "fonts", True),
     )
@@ -571,8 +571,9 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="wholegame.py", description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("sessions", help="pass 9's sessions and their timelines")
-    for name in ("--game", "--en-game", "--data", "--package", "--out"):
+    for name in ("--game", "--data", "--package", "--out"):
         s.add_argument(name, required=True)
+    s.add_argument("--en-game", help="the EN copy (none: the Steam mode, --game the EN copy alone)")
     s.add_argument("--fonts", default=str(FONTS))
     s.add_argument("--fresh", action="store_true", help="run the middle again even when RUN/middle.pkl exists")
     r = sub.add_parser("run", help="the host runs of the sessions against their timelines")

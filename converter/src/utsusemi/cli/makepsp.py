@@ -41,8 +41,11 @@ if TYPE_CHECKING:
     from .report import Sub
 
 VERSIONS = ("hd+steam", "steam")
+VERSIONS_SHOWN = {"hd+steam": "HD + Steam", "steam": "Steam"}
 TITLE = "utsusemi"  # the card's folder under PSP/GAME (engine: us_app_paths)
-STEPS = ("identify", "inventory-jp", "inventory-en", "dispatch", "align", "channels", "convert", "card")
+HD_STEPS = ("identify", "inventory-jp", "inventory-en", "dispatch", "align", "channels", "convert", "card")
+STEAM_STEPS = ("identify", "inventory-en", "dispatch", "channels", "convert", "card")  # the EN copy alone
+STEPS = HD_STEPS
 PROFILE_ROOT: Path | None = None  # the game profile folder (None: bgi.profile.PROFILE_DIR; the tests give their own)
 EN_AUDIO = "not consumed: audio comes from JP"  # the EN copy's sounds (data-check's form)
 
@@ -58,22 +61,24 @@ def run_command(argv: list[str]) -> Report:
     return rep
 
 
-def census_doc(root: Path) -> common.JsonObject:
-    """The census document pass 1 reads (cli.ir.lowered: its dispatch table), from the profile's dispatch facts."""
+def census_doc(root: Path, copy: str = "jp") -> common.JsonObject:
+    """The census document pass 1 reads (cli.ir.lowered: its dispatch table), from the profile's dispatch facts of the
+    copy that is lowered (the JP copy's in the HD mode, the EN copy's in the Steam mode)."""
     from ..bgi import dispatch
 
-    table = dispatch.table("jp", root)
+    table = dispatch.table(copy, root)
     rows: common.JsonObject = {f"0x{t:03x}": {"args": c.args, "result": c.result} for t, c in sorted(table.items())}
     return {"made_by": "make-psp: the game profile's dispatch facts (bgi.dispatch)", "dispatch_table": rows}
 
 
 class Progress:
-    def __init__(self, on: bool) -> None:
+    def __init__(self, on: bool, steps: tuple[str, ...] = HD_STEPS) -> None:
         self.on = on
+        self.steps = steps
 
     def __call__(self, step: int, state: str) -> None:
         if self.on:
-            doc = {"step": step + 1, "of": len(STEPS), "name": STEPS[step], "state": state}
+            doc = {"step": step + 1, "of": len(self.steps), "name": self.steps[step], "state": state}
             print(json.dumps(doc), file=sys.stderr, flush=True)
 
 
@@ -92,21 +97,19 @@ def make(a: argparse.Namespace, run: Runner = run_command) -> Report:
 
     root = PROFILE_ROOT or PROFILE_DIR
 
-    if a.version == "steam":
-        raise UsageError(
-            "make-psp: the Steam-only version is not in this build yet (lane ENONLY); use --version hd+steam"
-        )
     if a.kohd and a.version != "hd+steam":
         raise UsageError("make-psp: the KoHD patch goes only with the HD copy (--version hd+steam)")
-    if not a.jp:
+    if a.version == "hd+steam" and not a.jp:
         raise UsageError("make-psp: --version hd+steam needs the JP HD copy (--jp)")
-    jp = common.existing(a.jp, "the JP HD copy", folder=True)
+    if a.version == "steam" and a.jp:
+        raise UsageError("make-psp: --version steam takes the EN Steam copy alone (no --jp)")
+    jp = common.existing(a.jp, "the JP HD copy", folder=True) if a.jp else None
     en = common.existing(a.en, "the EN Steam copy", folder=True)
     kohd = common.existing(a.kohd, "the KoHD patch folder", folder=True) if a.kohd else None
     eboot = common.existing(a.eboot, "the EBOOT (the runtime's product build)")
     if why := pbp.check_product(eboot):
         raise UsageError(f"make-psp: {why}")
-    measured = common.existing(a.measured or PROFILE_DIR / "measured.json", "the PSP's measured times")
+    measured = common.existing(a.measured or root / "measured.json", "the PSP's measured times")
     if getattr(a, "any_homebrew_version", False) or getattr(a, "fetch_encoders", False):  # a player's encoders
         import os
 
@@ -117,77 +120,46 @@ def make(a: argparse.Namespace, run: Runner = run_command) -> Report:
         os.environ[runner.TOOLS_ENV] = runner.FETCHED if a.fetch_encoders else runner.ANY_HOMEBREW
     out = _fresh(Path(a.out))
     work = out / "work"
-    inv_jp, inv_en = work / "jp" / "inventory", work / "en" / "inventory"
-    progress = Progress(a.progress)
-    passes: list[tuple[str, list[str] | Callable[[], Report | None]]] = [
-        ("identify", lambda: _identify(jp, en, kohd, root)),
-        ("inventory-jp", ["inventory", "--game", str(jp), "--out", str(inv_jp)]),
-        (
-            "inventory-en",
-            ["inventory", "--game", str(en), "--out", str(inv_en), "--skip-audio", EN_AUDIO, "--jp", str(jp)],
-        ),
-        ("dispatch", lambda: _write_census(work / "jp" / "census", root)),
-        (
-            "align",
-            [
-                "align",
-                "--jp",
-                str(jp),
-                "--en",
-                str(en),
-                *(["--kohd", str(kohd)] if kohd else []),
-                "--jp-inventory",
-                str(inv_jp / "inventory.json"),
-                "--en-inventory",
-                str(inv_en / "inventory.json"),
-                "--out",
-                str(work / "align"),
-                "--check",
-                "--profile-dispatch",
-            ],
-        ),
-        (
-            "channels",
-            [
-                "channels",
-                "--inventory",
-                str(inv_jp / "inventory.json"),
-                "--game",
-                str(jp),
-                "--out",
-                str(work / "channels"),
-            ],
-        ),
-        (
-            "convert",
-            [
-                "convert",
-                "--game",
-                str(jp),
-                "--en-game",
-                str(en),
-                "--census-dir",
-                str(work / "jp" / "census"),
-                "--inventory",
-                str(inv_jp / "entries.csv"),
-                "--en-inventory",
-                str(inv_en / "entries.csv"),
-                "--align",
-                str(work / "align"),
-                "--channels",
-                str(work / "channels" / "channels.json"),
-                "--measured",
-                str(measured),
-                *([] if kohd else ["--no-kohd"]),
-                "--fonts",
-                str(a.fonts),
-                "--out",
-                str(work / "package"),
-                *(["--cache", str(a.cache)] if a.cache else []),
-                *(["--workers", str(a.workers)] if a.workers else []),
-            ],
-        ),
-    ]
+    inv_en = work / "en" / "inventory"
+    tail = [
+        "--measured", str(measured), "--fonts", str(a.fonts), "--out", str(work / "package"),
+        *(["--cache", str(a.cache)] if a.cache else []), *(["--workers", str(a.workers)] if a.workers else []),
+    ]  # fmt: skip
+    passes: list[tuple[str, list[str] | Callable[[], Report | None]]]
+    steps: tuple[str, ...]
+    if jp is None:  # the Steam mode: the EN copy alone, its own sound
+        steps = STEAM_STEPS
+        passes = [
+            ("identify", lambda: _identify(a.version, None, en, None, root)),
+            ("inventory-en", lambda: _steam_inventory(run, en, inv_en, root)),
+            ("dispatch", lambda: _write_census(work / "en" / "census", root, "en")),
+            ("channels", ["channels", "--inventory", str(inv_en / "inventory.json"), "--game", str(en), "--out",
+                          str(work / "channels")]),
+            ("convert", ["convert", "--game", str(en), "--census-dir", str(work / "en" / "census"), "--inventory",
+                         str(inv_en / "entries.csv"), "--channels", str(work / "channels" / "channels.json"), *tail]),
+        ]  # fmt: skip
+    else:
+        steps = HD_STEPS
+        inv_jp = work / "jp" / "inventory"
+        passes = [
+            ("identify", lambda: _identify(a.version, jp, en, kohd, root)),
+            ("inventory-jp", ["inventory", "--game", str(jp), "--out", str(inv_jp)]),
+            ("inventory-en", ["inventory", "--game", str(en), "--out", str(inv_en), "--skip-audio", EN_AUDIO, "--jp",
+                              str(jp)]),
+            ("dispatch", lambda: _write_census(work / "jp" / "census", root)),
+            ("align", ["align", "--jp", str(jp), "--en", str(en), *(["--kohd", str(kohd)] if kohd else []),
+                       "--jp-inventory", str(inv_jp / "inventory.json"),
+                       "--en-inventory", str(inv_en / "inventory.json"),
+                       "--out", str(work / "align"), "--check", "--profile-dispatch"]),
+            ("channels", ["channels", "--inventory", str(inv_jp / "inventory.json"), "--game", str(jp),
+                          "--out", str(work / "channels")]),
+            ("convert", ["convert", "--game", str(jp), "--en-game", str(en),
+                         "--census-dir", str(work / "jp" / "census"),
+                         "--inventory", str(inv_jp / "entries.csv"), "--en-inventory", str(inv_en / "entries.csv"),
+                         "--align", str(work / "align"), "--channels", str(work / "channels" / "channels.json"),
+                         *([] if kohd else ["--no-kohd"]), *tail]),
+        ]  # fmt: skip
+    progress = Progress(a.progress, steps)
     lines: list[str] = []
     for i, (name, what) in enumerate(passes):
         progress(i, "start")
@@ -201,31 +173,53 @@ def make(a: argparse.Namespace, run: Runner = run_command) -> Report:
             failed = tuple(f"make-psp: {name}: {x}" for x in rep.lines)
             return Report(False, _result(out, a, name, None, failed), (*lines, *failed))
         progress(i, "done")
-    progress(len(STEPS) - 1, "start")
+    progress(len(steps) - 1, "start")
     card = _card(out, eboot, work / "package")
-    progress(len(STEPS) - 1, "done")
+    progress(len(steps) - 1, "done")
     lines.append(f"make-psp: copy {path_text(card.parent.parent)} onto the memory card's root (PSP/GAME/{TITLE})")
     return Report(True, _result(out, a, None, card), tuple(lines))
 
 
-def _identify(jp: Path, en: Path, kohd: Path | None, root: Path) -> Report:
-    """The copies told by the profile's per-file hashes before any other step (bgi.copycheck)."""
-    from ..bgi import copycheck
+def _identify(version: str, jp: Path | None, en: Path, kohd: Path | None, root: Path) -> Report:
+    """The copies told by the profile's per-file hashes before any other step: the mode they make (bgi.copyset: JP and
+    EN make the HD mode, EN alone the Steam mode; an unknown or unpatched copy, a set of another mode, refused) and the
+    KoHD patch's scene file (bgi.copycheck)."""
+    from ..bgi import copycheck, copyset
     from ..bgi.profiles.subahibi.judgements import KOHD_FILE
 
-    names = {
-        "jp": "the JP HD copy",
-        "en": "the EN Steam copy (with JAST's full-content patch)",
-        "kohd": "the KoHD patch",
-    }
-    got = copycheck.check(jp, en, kohd, root, KOHD_FILE)
-    return Report(all(v.ok for v in got), {}, tuple(v.text(names[v.copy]) for v in got))
+    want = copyset.Mode.HD if version == "hd+steam" else copyset.Mode.STEAM
+    try:
+        got = copyset.mode(jp, en, root) if want is copyset.Mode.HD and jp is not None else copyset.mode(en, None, root)
+    except copyset.CopyError as exc:
+        return Report(False, {}, (f"refused: {exc}",))
+    if got is not want:
+        return Report(False, {}, (f"refused: the copies make the {got.value} mode, not the {want.value} mode",))
+    lines = [f"the copies are the {VERSIONS_SHOWN[version]} version's, as the game profile records them"]
+    if kohd is not None:
+        v = copycheck.kohd(kohd, root, KOHD_FILE)
+        lines.append(v.text("the KoHD patch"))
+        if not v.ok:
+            return Report(False, {}, tuple(lines))
+    return Report(True, {}, tuple(lines))
 
 
-def _write_census(folder: Path, root: Path) -> None:
+def _steam_inventory(run: Runner, en: Path, out: Path, root: Path) -> Report:
+    """The Steam mode's inventory of the EN copy, every sound decoded: a failure is accepted only as the copy's own
+    broken voices, with its pictures decoding as the profile records (bgi.copyset.steam_inventory_problems)."""
+    from ..bgi import copyset
+
+    rep = run(["inventory", "--game", str(en), "--out", str(out)])
+    if rep.ok:
+        return rep
+    if problems := copyset.steam_inventory_problems(out, root):
+        return Report(False, rep.result, (*rep.lines, *problems))
+    return Report(True, rep.result, (*rep.lines[:2], "the only failures are the copy's own broken voices (known)"))
+
+
+def _write_census(folder: Path, root: Path, copy: str = "jp") -> None:
     folder.mkdir(parents=True, exist_ok=True)
     with (folder / "census.json").open("w", encoding="utf-8") as f:
-        common.json_dump(census_doc(root), f)
+        common.json_dump(census_doc(root, copy), f)
 
 
 def _card(out: Path, eboot: Path, package: Path) -> Path:
@@ -263,7 +257,7 @@ def add_make_psp(sub: Sub) -> None:
     s.add_argument(
         "--version", required=True, choices=VERSIONS, help="hd+steam (the JP HD copy and the EN Steam copy) or steam"
     )
-    s.add_argument("--jp", help="the JP HD copy's folder (hd+steam)")
+    s.add_argument("--jp", help="the JP HD copy's folder (hd+steam only)")
     s.add_argument("--en", required=True, help="the EN Steam copy's folder")
     s.add_argument("--kohd", help="the KoHD patch folder (optional, hd+steam only)")
     s.add_argument(

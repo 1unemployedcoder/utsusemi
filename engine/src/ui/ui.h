@@ -44,6 +44,10 @@ typedef enum us_ui_screen_t {
     US_UI_SCREEN_ERROR = 7,   // the error screen (a fatal error) or the retry screen
     US_UI_SCREEN_CONFIRM = 8, // the Yes/No question before the title or the game's end, over the screen it was asked on
     US_UI_SCREEN_SAVE = 9, // the save screen, saving or loading (the copy's: its pages of slots and the slot's panel)
+    // the gallery (ui.md section 2 Gallery): the CG pages or the scene replay's, a CG entry's viewer, the music room
+    US_UI_SCREEN_GALLERY = 10,
+    US_UI_SCREEN_VIEWER = 11,
+    US_UI_SCREEN_MUSIC = 12,
 } us_ui_screen_t;
 
 // The interface texts (ui.md section 2; spec/formats.toml [text.ui], whose ids these are: the text-class pack's one
@@ -113,6 +117,16 @@ typedef enum us_ui_text_t {
     US_UI_TEXT_SKIP_AFTER_CHOICE = US_FORMATS_TEXT_UI_IDS_SKIP_AFTER_CHOICE,
     US_UI_TEXT_AUTO_AFTER_CHOICE = US_FORMATS_TEXT_UI_IDS_AUTO_AFTER_CHOICE,
     US_UI_TEXT_MASTER = US_FORMATS_TEXT_UI_IDS_MASTER,
+    // the gallery (ui.md section 2 Gallery): the provisional labels of the title's Extra button and the column it
+    // opens, and the hints of its pages and its music room (two layouts each)
+    US_UI_TEXT_GALLERY = US_FORMATS_TEXT_UI_IDS_GALLERY,
+    US_UI_TEXT_CG = US_FORMATS_TEXT_UI_IDS_CG,
+    US_UI_TEXT_REPLAY = US_FORMATS_TEXT_UI_IDS_REPLAY,
+    US_UI_TEXT_MUSIC_ROOM = US_FORMATS_TEXT_UI_IDS_MUSIC_ROOM,
+    US_UI_TEXT_BACK = US_FORMATS_TEXT_UI_IDS_BACK,
+    US_UI_TEXT_HINT_GALLERY = US_FORMATS_TEXT_UI_IDS_HINT_GALLERY,
+    US_UI_TEXT_HINT_REPLAY = US_FORMATS_TEXT_UI_IDS_HINT_REPLAY,
+    US_UI_TEXT_HINT_MUSIC = US_FORMATS_TEXT_UI_IDS_HINT_MUSIC,
     // the 16 hex digits 0-9, a-f, one glyph each at the area's left edge (DIGITS ... DIGITS + 15)
     US_UI_TEXT_DIGITS = US_FORMATS_TEXT_UI_DIGITS,
     // error -(f << 8 | n)'s message (f, n < 16): two layouts at ERRORS + 2 (16 f + n)
@@ -137,6 +151,9 @@ typedef struct us_ui_setup_t {
     const uint8_t *layout;        // the interface layout (the ui class's asset 0, resident): its menus' art items
                                   // ([ui.art]); NULL: none (the provisional lists)
     uint32_t layout_bytes;
+    const uint8_t *gallery; // the gallery's definition ([ui.gallery]: the ui class's asset the layout names, resident);
+                            // NULL: none (no Extra button on the title)
+    uint32_t gallery_bytes;
 } us_ui_setup_t;
 
 // What `app` tells ui each frame, after the VM step and before the draw (us_ui_frame).
@@ -157,6 +174,11 @@ typedef struct us_ui_frame_t {
     // bit k: the config's speaker k may be switched (its global flag us_ui_speaker_flag(k) set, or none named: ruling
     // LR-286 (c)); a speaker that may not is drawn greyed and passed over
     uint32_t speakers;
+    // the gallery's unlocks (ui.md section 2 Gallery): the seen registry's words of `seen_bits` bits (play's: one bit
+    // per original command, ADR-0075) and the global flags' words (the VM's, limits.gflag bits); NULL: none known yet
+    const uint32_t *seen;
+    uint32_t seen_bits;
+    const uint32_t *gflags;
 } us_ui_frame_t;
 
 // What the player's input of a frame asks of the reading session (`app` hands it to us_play_input as play's
@@ -213,6 +235,9 @@ typedef struct us_ui_config_t {
 #define US_UI_REQ_QUIT (1u << 6u)
 // The title's extra chapter: a session from the package's extra root (app's: the header's extra_entry; LR-210).
 #define US_UI_REQ_EXTRA (1u << 7u)
+// The gallery's scene replay: a session from the unit us_ui_replay_unit names; its end comes back to the gallery's
+// replay pages (us_ui_title), and while it runs no save or load is offered (e3dd504bb9e48c4b:506-514).
+#define US_UI_REQ_REPLAY (1u << 8u)
 
 // Starts ui at boot (again for a new instance in the host tests), after save's us_save_init and the font's
 // us_text_font_ready: takes its buffers from `arena` (spec/modules.toml runtime.ui ram_bytes: the choice's option
@@ -259,6 +284,10 @@ uint32_t us_ui_requests(void);
 // Main.
 US_THREADS(main)
 void us_ui_title(void);
+
+// The unit the scene replay US_UI_REQ_REPLAY asked for starts at ([script.unit] index). Main.
+US_THREADS(main)
+uint32_t us_ui_replay_unit(void);
 
 // The screen that takes the pad now. Main.
 US_THREADS(main)

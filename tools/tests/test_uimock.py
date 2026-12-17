@@ -6,7 +6,8 @@
 composite the engine's frame is checked against (a fill's and a picture's premultiplied "over", the texts' boxes
 masked), the overlap check (a text over a button found, over a backdrop, inside its own row or over a dimmed screen
 not), a census line's string literal and a picture name's format, a name plate read back from a font's own glyphs, the
-built screens' mirror of ui's rules and a ui screen's commands."""
+built screens' mirror of ui's rules (the gallery's too: its definition and unlocks, its pages, viewer and music room)
+and a ui screen's commands."""
 
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ from utsusemi.psp import atlas as at
 from utsusemi.psp import bytecode as bc
 from utsusemi.psp import target as tg
 
-from uimockkit import art, built, run
+from uimockkit import art, built, gallery, run
 
 # a synthetic program; its census file is named from it, never as a literal (G-DATA-2's census form)
 PROG = "prog"
@@ -314,3 +315,175 @@ def test_a_ui_screen_is_its_backdrops_and_its_commands() -> None:
     draw.box(0, 0, 1, 1)
     with pytest.raises(ValueError, match="ui screen"):
         run.uimock_bin(draw, [], b"")
+
+
+def test_a_layout_s_art_items_follow_its_head_and_its_pieces() -> None:
+    """The layout's art items start after its head ([ui.layout], with the gallery's asset) and its pieces' items."""
+    from utsusemi.gen import formats as gf
+
+    arts = [gf.UiArt(role=r, state=0, asset=1, x=r, y=2, sx=0, sy=0, w=4, h=4, arg0=0, arg1=0) for r in (0, 1)]
+    piece = gf.UiLayoutItem(piece=0, x=0, y=0, colour=0, shadow=0)
+    layout = gf.UiLayout(count=1, art=2, gallery=5).pack() + piece.pack() + b"".join(a.pack() for a in arts)
+    assert built.art_items(layout) == (arts, 5), "the art items not read after the layout's head and its pieces"
+
+
+def _gallery() -> tuple[built.Built, built.Gallery]:
+    """A synthetic gallery: five CG entries on two pages (page 0: three on the first row at x 20, 40, 60, one on the
+    second; page 1: one), six pictures (entry 0's two, the first seen by bit 3, the second by bit 4 or 5; entry 1's by
+    bit 7; entry 2's by none; entry 3's by bit 9; entry 4's by bit 7 too), two scene replays (flags 150, 151), four
+    tracks (the second one the package lacks, the third in the second column, wider than the list's picture); their art
+    items over sheet 1 (three colours, 8 px each), the thumbnails' sheet 2 (each pixel its x and y) and the music
+    list's sheet 3 (each pixel its x)."""
+    from utsusemi.gen import formats as gf
+    from utsusemi.psp import uimenu
+
+    def it(role: str, st: int, x: int, y: int, a0: int = 0, asset: int = 1, w: int = 8, sx: int = -1) -> gf.UiArt:
+        return gf.UiArt(role=uimenu.ROLES[role], state=st, asset=asset, x=x, y=y, sx=8 * st if sx < 0 else sx, sy=0,
+                        w=w, h=10, arg0=a0, arg1=0)  # fmt: skip
+
+    items = [it("title_bg", 0, 0, 0)]
+    for i, role in enumerate([*built.TITLE_ORDER, "title_extra", "title_gallery", *built.EXTRA_ORDER]):
+        items += [it(role, st, 10, 40 + 12 * i) for st in (0, 1)]
+    for pre, pages in (("gallery", 2), ("replay", 1)):
+        items.append(it(f"{pre}_bg", 0, 0, 0))
+        items += [it(f"{pre}_tab", st, 300 + 14 * p, 2, p) for p in range(pages) for st in (0, 1)]
+        items.append(it(f"{pre}_frame", 0, -1, -1))
+    items.append(it("music_bg", 0, 0, 0))
+    items += [it("music_list", st, 10, 20, asset=3, w=40, sx=40 * st) for st in (0, 1)]
+    sheet = np.zeros((10, 24, 4), np.uint8)
+    sheet[:, :8], sheet[:, 8:16], sheet[:, 16:] = (200, 0, 0, 255), (0, 200, 0, 255), (0, 0, 200, 255)
+    thumbs = np.zeros((30, 70, 4), np.uint8)
+    thumbs[..., 0] = np.arange(70, dtype=np.uint8)[None, :]
+    thumbs[..., 1] = np.arange(30, dtype=np.uint8)[:, None]
+    thumbs[..., 3] = 255
+    music = np.zeros((10, 80, 4), np.uint8)
+    music[..., 0] = np.arange(80, dtype=np.uint8)[None, :]
+    music[..., 3] = 255
+    head = gf.UiGallery(entries=5, replays=2, contents=6, tracks=4, bits=5, pages=2, replay_pages=1, thumb_w=10,
+                        thumb_h=8, replay_w=10, replay_h=8, open_flag=220, music_flag=221, music_flag2=222)  # fmt: skip
+    entries = [gf.UiGalleryEntry(page=p, slot=s, contents=n, first=f, sheet=2, sx=sx, sy=sy, x=x, y=y)
+               for p, s, n, f, sx, sy, x, y in ((0, 0, 2, 0, 0, 0, 20, 40), (0, 1, 1, 2, 22, 0, 40, 40),
+                                                (0, 2, 1, 3, 0, 9, 60, 40), (0, 3, 1, 4, 22, 9, 30, 60),
+                                                (1, 0, 1, 5, 0, 18, 20, 40))]  # fmt: skip
+    replays = [gf.UiGalleryReplay(page=0, slot=k, gflag=150 + k, unit=1 + k, sheet=2, sx=44, sy=9 * k, x=20 + 20 * k,
+                                  y=100) for k in (0, 1)]  # fmt: skip
+    contents = [gf.UiGalleryContent(picture=0x1000 + k, first_bit=f, bit_count=n)
+                for k, (f, n) in enumerate(((0, 1), (1, 2), (3, 1), (4, 0), (4, 1), (3, 1)))]  # fmt: skip
+    places = ((0x2000, 0, 0, 20), (0, 0, 4, 20), (0x2001, 21, 0, 30), (0x2002, 0, 8, 20))
+    tracks = [gf.UiGalleryTrack(stream=s, sx=x, sy=y, w=w, h=4) for s, x, y, w in places]
+    bits = (3, 4, 5, 7, 9)
+    d = head.pack() + b"".join(r.pack() for r in entries) + b"".join(r.pack() for r in replays)
+    d += b"".join(r.pack() for r in contents) + b"".join(r.pack() for r in tracks)
+    g = built.Gallery.of(d + b"".join(b.to_bytes(4, "little") for b in bits))
+    b = built.Built(items, {1: sheet, 2: thumbs, 3: music}, built.UiTexts({i: [(0, -12, 10, 0)] for i in range(80)},
+                    {i: [0] for i in range(80)}), 3, 0, (), g, 64)  # fmt: skip
+    return b, g
+
+
+def _pictures(sc: run.Screen) -> list[tuple[int, int, int, int, int]]:
+    """Each picture draw: its first pixel's red and green, its place, its level."""
+    return [(int(sc.prems[i][0, 0, 0]), int(sc.prems[i][0, 0, 1]), x, y, a)
+            for k, i, x, y, a, _ in sc.items if k == run.PICTURE]  # fmt: skip
+
+
+def test_a_gallery_definition_is_read_and_its_unlocks_mirror_the_eboot_s() -> None:
+    """The definition's records read back; UI_UNLOCK's mirror sets the first bit of each picture of an entry (one
+    without bits passed over) and refuses an entry with none or a bit beyond the registry; an entry is open once any
+    bit of any of its pictures is seen (a bit two entries share opens both), a replay once its flag is set."""
+    _b, g = _gallery()
+    assert (len(g.entries), len(g.replays), len(g.contents), len(g.tracks), g.bits) == (5, 2, 6, 4, [3, 4, 5, 7, 9])
+    assert g.unlock_bits([0], 64) == frozenset({3, 4}) and g.unlock_bits([3], 64) == frozenset({9})
+    with pytest.raises(art.ArtError, match="no picture"):
+        g.unlock_bits([2], 64)
+    with pytest.raises(art.ArtError, match="beyond"):
+        g.unlock_bits([3], 8)
+    assert g.open_entries(frozenset({3, 4}), 64) == frozenset({0})
+    assert g.open_entries(frozenset({7}), 64) == frozenset({1, 4}), "a shared bit opens both entries"
+    assert g.open_entries(frozenset({9}), 8) == frozenset(), "a bit beyond the registry counted"
+    assert g.open_replays({151}) == frozenset({1})
+
+
+def test_the_gallery_pages_follow_ui_s_rules_the_tabs_the_locked_frames_the_cursor() -> None:
+    """The pages' mirror (ui_gallery.c page_art): the background, every page's tab (the open page's in its second
+    state), a locked entry's frame alone at its offset from the entry's place, an open one's thumbnail (its second state
+    thumb_w + 1 to the right under the cursor), the CG pages' hint at their top left and the replay's at the menus'
+    place; the cursor's first entry and its steps (along a row wrapping round it, down to the nearest row by x)."""
+    from utsusemi.gen import formats as gf
+    from utsusemi.gen import params
+
+    b, g = _gallery()
+    sc = run.Screen("g")
+    gallery.gallery_page(sc, b, g, False, 0, frozenset({0, 1, 3}), 1)
+    draws = _pictures(sc)
+    assert draws[0][2:4] == (0, 0) and [d[:4] for d in draws[1:3]] == [(0, 200, 300, 2), (200, 0, 314, 2)], "tabs"
+    assert [d[:4] for d in draws[3:]] == [(0, 0, 20, 40), (33, 0, 40, 40), (200, 0, 59, 39), (22, 9, 30, 60)]
+    assert {it[1] for it in sc.items if it[0] == run.PICTURE and sc.prems[it[1]].shape[:2] == (8, 10)}, "thumb size"
+    hx, hy = params.RUNTIME_UI_PARAMS_GALLERY_HINT_X, params.RUNTIME_UI_PARAMS_GALLERY_HINT_Y
+    assert _boxes(sc) == [(hx, hy - 12, hx + 10, hy)], "the CG pages' hint not at their top left"
+    sc = run.Screen("r")
+    gallery.gallery_page(sc, b, g, True, 0, g.open_replays({150}), 0)
+    assert [d[:4] for d in _pictures(sc)[2:]] == [(55, 0, 20, 100), (200, 0, 39, 99)], "the replay's entries"
+    ax, ay = params.RUNTIME_UI_PARAMS_ART_HINT_X, params.RUNTIME_UI_PARAMS_ART_HINT_Y
+    assert _boxes(sc) == [(ax, ay - 12, ax + 10, ay)], "the replay's hint not at the menus' place"
+    cells, open_ = gallery.cells(g, False), frozenset({0, 1, 3})
+    assert gallery.first_open(cells, 0, open_) == 0 and gallery.first_open(cells, 1, open_) == -1
+    assert gallery.step(cells, 0, open_, 0, "right") == 1 and gallery.step(cells, 0, open_, 1, "right") == 0, "the row"
+    assert gallery.step(cells, 0, open_, 0, "down") == 3 and gallery.step(cells, 0, open_, 3, "down") == 0, "the rows"
+    assert gallery.step(cells, 0, open_, 1, "left") == 0
+    row = frozenset({0, 1, 2})
+    assert gallery.step(cells, 0, row, 1, "right") == 2 and gallery.step(cells, 0, row, 2, "right") == 0, (
+        "nearest ahead"
+    )
+    assert gallery.step(cells, 0, row, 1, "left") == 0 and gallery.step(cells, 0, row, 0, "left") == 2, "wrapping left"
+    assert gf.TEXT_UI_IDS_HINT_GALLERY != gf.TEXT_UI_IDS_HINT_REPLAY
+
+
+def test_the_viewer_shows_a_picture_s_centre_band_and_the_music_room_its_buttons() -> None:
+    """The viewer's mirror: black, then the band of the picture's full frame the screen holds, centred (a picture not
+    larger than the copy's screen at the game's scale; a larger one pans by itself: refused). The music room's mirror
+    (ui_gallery.c us_ui_music_prims): its background, each track's rectangle of the list's picture (the selected one's
+    second state) at the list's place plus its own, cut to the list's picture, one the package lacks dimmed; its hint;
+    the first track the package holds selected first, down to the next in its column, right to the other column."""
+    from utsusemi.gen import params
+
+    b, g = _gallery()
+    full = np.zeros((360, 480, 4), np.uint8)
+    full[..., 1] = np.minimum(np.arange(360), 255).astype(np.uint8)[:, None]
+    full[..., 3] = 255
+    sc = run.Screen("v")
+    gallery.viewer(sc, full)
+    assert sc.items[0][0] == run.FILL and sc.items[0][4] == 0xFF000000
+    (pic,) = [sc.prems[i] for k, i, *_ in sc.items if k == run.PICTURE]
+    assert pic.shape[:2] == (run.H, run.W) and pic[0, 0, 1] == (360 - run.H) // 2, "the band not centred"
+    with pytest.raises(art.ArtError, match="pans"):
+        gallery.viewer(run.Screen("w"), np.zeros((360, 542, 4), np.uint8))
+    sc = run.Screen("m")
+    gallery.music(sc, b, g, 0)
+    draws = _pictures(sc)
+    dim = params.RUNTIME_UI_PARAMS_MENU_DISABLED_LEVEL * 255 // 256
+    assert [(r, x, y, a) for r, _g, x, y, a in draws[1:]] == [(40, 10, 20, 255), (0, 10, 24, dim), (21, 31, 20, 255),
+                                                             (0, 10, 28, 255)]  # fmt: skip
+    widths = [sc.prems[i].shape[1] for k, i, *_ in sc.items if k == run.PICTURE][1:]
+    assert widths == [20, 20, 19, 20], "the second column's button not cut to the list's picture"
+    ax, ay = params.RUNTIME_UI_PARAMS_ART_HINT_X, params.RUNTIME_UI_PARAMS_ART_HINT_Y
+    assert _boxes(sc) == [(ax, ay - 12, ax + 10, ay)]
+    assert gallery.music_first(g) == 0 and gallery.music_step(g, 0, "down") == 3, "the dimmed track not passed over"
+    assert gallery.music_step(g, 0, "right") == 2 and gallery.music_step(g, 2, "left") == 0
+    assert gallery.music_step(g, 3, "down") == 3, "a step past the column's last"
+
+
+def test_the_gallery_s_commands_and_the_title_s_columns() -> None:
+    """UI_GFLAG, UI_UNLOCK and UI_WAIT one command per flag, per entry, a frame count; ui's gallery screens read from
+    ui.h; the title's column with Extra after the extra chapter, the column it opens with CG and Scene only when the
+    pictures are offered (the definition's open flag) and the music room only when it is (its flags; the JP copy's
+    rule, 01b1723b5f91e89c:430-459)."""
+    words = built.Scenario().gflag(220, 222).unlock(3).wait(5).words
+    assert words == [built.UI_GFLAG | 1 << 8, 220, built.UI_GFLAG | 1 << 8, 222, built.UI_UNLOCK | 1 << 8, 3,
+                     built.UI_WAIT | 1 << 8, 5]  # fmt: skip
+    assert (built.SCREENS["gallery"], built.SCREENS["viewer"], built.SCREENS["music"]) == (10, 11, 12)
+    order = built.title_order(True, True)
+    assert order.index("title_extra") + 1 == order.index("title_gallery") == order.index("title_config") - 1
+    assert "title_gallery" not in built.title_order(False)
+    assert built.extra_order(True, False) == ["title_cg", "title_replay", "title_back"]
+    assert built.extra_order(True, True) == list(built.EXTRA_ORDER)
+    assert built.extra_order(False, True) == ["title_music", "title_back"], "CG and Scene without the pictures' flag"

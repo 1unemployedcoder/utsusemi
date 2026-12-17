@@ -15,7 +15,7 @@
 #define TILE_BYTES  (US_FORMATS_META_TILE_8888_BLOCK_PX * US_FORMATS_META_TILE_8888_BLOCK_PX * 4u)
 #define ITEM_BYTES  16u
 #define ART_BYTES   24u // a [ui.art] item
-#define LAYOUT_HEAD 4u
+#define LAYOUT_HEAD ((uint32_t)sizeof(us_ui_layout_t))
 _Static_assert(US_FORMATS_UI_LAYOUT_PIECES_ADV_FRAME == US_WINDOW_ADV &&
                    US_FORMATS_UI_LAYOUT_PIECES_NVL_FRAME == US_WINDOW_NVL &&
                    US_FORMATS_UI_LAYOUT_PIECES_MAX == US_TEXT_PANELS,

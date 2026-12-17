@@ -47,10 +47,7 @@ typedef struct state_t {
     uint32_t waiting_slot; // a manual slot's request: its slot
     us_ui_screen_t waiting_from;
     us_ui_screen_t save_back; // where the save screen returns
-    // the question before leaving (ruling LR-286 (a)): the button that asked it, the screen it lies over, Yes and No
-    us_ui_act_t ask;
-    us_ui_screen_t ask_from;
-    us_ui_list_t ask_list;
+    bool replaying;           // the session is the gallery's scene replay: its end comes back to the replay's pages
 } state_t;
 
 static state_t s;
@@ -85,21 +82,12 @@ us_err_t us_ui_init(const us_ui_setup_t *setup, us_mem_arena_t *arena) {
     s.choice.answer = US_UI_NO_ANSWER;
     s.script.answer = US_UI_NO_ANSWER;
     us_err_t err = us_ui_sys_init(setup->game_title, setup->strings, setup->strings_bytes);
-    if (err == US_OK) {
-        err = records(arena, &s.run);
-    }
-    if (err == US_OK) {
-        err = records(arena, &s.choice.rec);
-    }
-    if (err == US_OK && !texts_valid()) {
-        err = US_E_PACK_ASSET;
-    }
-    if (err == US_OK) {
-        err = us_ui_menuart_set(setup->layout, setup->layout_bytes);
-    }
-    if (err == US_OK) {
-        err = us_ui_config_init(setup, arena);
-    }
+    err = err == US_OK ? records(arena, &s.run) : err;
+    err = err == US_OK ? records(arena, &s.choice.rec) : err;
+    err = err == US_OK && !texts_valid() ? US_E_PACK_ASSET : err;
+    err = err == US_OK ? us_ui_menuart_set(setup->layout, setup->layout_bytes) : err;
+    err = err == US_OK ? us_ui_gallery_set(setup->gallery, setup->gallery_bytes) : err;
+    err = err == US_OK ? us_ui_config_init(setup, arena) : err;
     return err == US_OK ? us_ui_save_init(arena, (uint32_t)US_UI_TEXT_CHARACTERS + setup->character_count) : err;
 }
 
@@ -165,10 +153,15 @@ static void loaded(void) {
 
 // Which panel buttons may be taken now: the title loads whatever the script allows (no session to keep).
 static us_ui_able_t able_now(void) {
-    const bool title = s.panel == US_UI_PANEL_TITLE;
-    return (us_ui_able_t){.save = !title && s.frame.save_ok,
-                          .load = title || s.frame.load_ok,
+    const bool title = s.panel == US_UI_PANEL_TITLE || s.panel == US_UI_PANEL_EXTRA;
+    const bool replay = !title && s.replaying; // a scene replay saves and loads nothing (e3dd504bb9e48c4b:506-514)
+    return (us_ui_able_t){.save = !title && !replay && s.frame.save_ok,
+                          .load = title || (!replay && s.frame.load_ok),
                           .extra = title && s.frame.extra,
+                          .gallery = title && us_ui_gallery_offered(&s.frame),
+                          .music = title && us_ui_gallery_music(&s.frame),
+                          .pictures = title && us_ui_gallery_pictures(&s.frame),
+                          .replay = replay,
                           .art = s.art,
                           .backlog = !title && us_text_backlog_count(s.text) > 0u,
                           .auto_on = s.frame.auto_mode};
@@ -240,10 +233,7 @@ static us_ui_screen_t busy_from(void) {
 // Asks the player before button `a` leaves the reading or the game (ruling LR-286 (a)): the Yes/No question over the
 // screen open now, No selected.
 static void ask(us_ui_act_t a) {
-    s.ask = a;
-    s.ask_from = s.screen;
-    us_ui_list_start(&s.ask_list, US_UI_ASK_BUTTONS, NULL);
-    s.ask_list.selected = US_UI_ASK_NO;
+    us_ui_ask_open(a, s.screen);
     s.screen = US_UI_SCREEN_CONFIRM;
 }
 
@@ -265,6 +255,32 @@ static void save_input(const us_ui_keys_t *k) {
     case US_UI_SAVE_NONE:
     default:
         break;
+    }
+}
+
+// Opens title panel `p` (its first column or its second) with the button that does `which` selected (the first when
+// it is not there).
+static void panel_on(us_ui_panel_t p, us_ui_act_t which) {
+    panel_open(US_UI_SCREEN_TITLE, p);
+    const us_ui_able_t a = able_now();
+    for (uint32_t i = 0; i < us_ui_panel_items(p, &a); i++) {
+        s.panel_list.selected = us_ui_panel_act(p, &a, i) == which ? i : s.panel_list.selected;
+    }
+}
+
+// The title's second column (Extra opens it in the first's place, Back closes it: 01b1723b5f91e89c:149, :155) and the
+// gallery's screens its buttons open.
+static void gallery_act(us_ui_act_t a) {
+    if (a == US_UI_ACT_GALLERY) {
+        panel_open(US_UI_SCREEN_TITLE, US_UI_PANEL_EXTRA);
+    } else if (a == US_UI_ACT_BACK) {
+        panel_on(US_UI_PANEL_TITLE, US_UI_ACT_GALLERY);
+    } else if (a == US_UI_ACT_MUSIC) {
+        us_ui_music_open();
+        s.screen = US_UI_SCREEN_MUSIC;
+    } else {
+        us_ui_gallery_open(a == US_UI_ACT_REPLAY, false);
+        s.screen = US_UI_SCREEN_GALLERY;
     }
 }
 
@@ -314,7 +330,8 @@ static void act(us_ui_act_t a, bool asked) {
         s.back = s.screen;
         s.screen = US_UI_SCREEN_CONFIG;
         break;
-    case US_UI_ACT_TITLE: // the session ends: the system record first ("on return to title"), then the title
+    case US_UI_ACT_TITLE:    // the session ends: the system record first ("on return to title"), then the title
+        s.replaying = false; // a replay's title leaves the gallery too (8ba14d69f5ae208f:114-117, sub_05af)
         close_session();
         us_ui_request(US_UI_REQ_TITLE);
         panel_open(US_UI_SCREEN_TITLE, US_UI_PANEL_TITLE);
@@ -335,6 +352,13 @@ static void act(us_ui_act_t a, bool asked) {
         s.screen = US_UI_SCREEN_NONE;
         us_ui_request(US_UI_REQ_EXIT);
         break;
+    case US_UI_ACT_GALLERY:
+    case US_UI_ACT_BACK:
+    case US_UI_ACT_CG:
+    case US_UI_ACT_REPLAY:
+    case US_UI_ACT_MUSIC:
+        gallery_act(a);
+        break;
     case US_UI_ACT_NONE:
     default:
         break;
@@ -347,7 +371,11 @@ static void panel_input(const us_ui_keys_t *k) {
     bool ok[US_UI_ITEMS];
     const us_ui_able_t a = able_now();
     us_ui_panel_able(s.panel, &a, ok);
-    const uint32_t closes = s.panel == US_UI_PANEL_TITLE  ? 0u
+    if (s.panel == US_UI_PANEL_EXTRA && (k->pressed & US_PAD_CANCEL) != 0u) { // as its Back
+        panel_on(US_UI_PANEL_TITLE, US_UI_ACT_GALLERY);
+        return;
+    }
+    const uint32_t closes = s.panel == US_UI_PANEL_TITLE || s.panel == US_UI_PANEL_EXTRA ? 0u
                             : s.panel == US_UI_PANEL_MENU ? US_PAD_CANCEL | US_PAD_START
                                                           : US_PAD_CANCEL | US_PAD_SELECT;
     if ((k->pressed & closes) != 0u) {
@@ -360,22 +388,30 @@ static void panel_input(const us_ui_keys_t *k) {
     }
 }
 
-// The question's input: Cancel answers No; up, down, left and right move between Yes and No; Confirm answers the
-// selected one: No goes back to the screen it was asked on, Yes does what its button does from there.
+// The question's input (ui_panel.c): answered, back to the screen it was asked on; Yes does what its button does.
 static void ask_input(const us_ui_keys_t *k) {
-    if ((k->pressed & US_PAD_CANCEL) != 0u) {
-        s.screen = s.ask_from;
-        return;
+    const int32_t answer = us_ui_ask_input(k);
+    if (answer >= 0) {
+        s.screen = us_ui_ask_from();
     }
-    us_ui_list_input(&s.ask_list, k, NULL);
-    if ((k->fired & (US_PAD_LEFT | US_PAD_RIGHT)) != 0u) {
-        s.ask_list.selected = US_UI_ASK_BUTTONS - 1u - s.ask_list.selected;
+    if (answer == (int32_t)US_UI_ASK_YES) {
+        act(us_ui_ask_act(), true);
     }
-    if ((k->pressed & US_PAD_CONFIRM) != 0u) {
-        s.screen = s.ask_from;
-        if (s.ask_list.selected == US_UI_ASK_YES) {
-            act(s.ask, true);
-        }
+}
+
+// The gallery's screens' input (ui_gallery.c moves between its own screens): back to the title's second column, or a
+// scene replay's session (a new game's, from the replay's unit; its end comes back to the replay's pages).
+static void gallery_input(const us_ui_keys_t *k) {
+    us_ui_act_t back = US_UI_ACT_NONE;
+    const us_ui_gallery_act_t a = us_ui_gallery_step(&s.screen, k, &s.frame, &back);
+    if (a == US_UI_GALLERY_BACK) {
+        panel_on(US_UI_PANEL_EXTRA, back);
+    } else if (a == US_UI_GALLERY_REPLAY) {
+        close_session();
+        us_save_last_choice_clear();
+        s.replaying = true;
+        s.screen = US_UI_SCREEN_NONE;
+        us_ui_request(US_UI_REQ_REPLAY);
     }
 }
 
@@ -461,6 +497,11 @@ us_ui_reading_t us_ui_input(const us_pad_t *pad) {
     case US_UI_SCREEN_SAVE:
         save_input(k);
         break;
+    case US_UI_SCREEN_GALLERY:
+    case US_UI_SCREEN_VIEWER:
+    case US_UI_SCREEN_MUSIC:
+        gallery_input(k);
+        break;
     case US_UI_SCREEN_BUSY: // a request runs under the notice
     default:
         break;
@@ -472,14 +513,18 @@ us_ui_reading_t us_ui_input(const us_pad_t *pad) {
 // too), the config's, the question's the screen's it lies over; none for the others.
 static us_ui_screen_t art_screen(us_ui_screen_t screen) {
     if (screen == US_UI_SCREEN_CONFIRM) {
-        screen = s.ask_from;
+        screen = us_ui_ask_from();
     }
     switch (screen) {
     case US_UI_SCREEN_TITLE:
     case US_UI_SCREEN_MENU:
     case US_UI_SCREEN_CONFIG:
     case US_UI_SCREEN_SAVE:
+    case US_UI_SCREEN_GALLERY:
+    case US_UI_SCREEN_MUSIC:
         return screen;
+    case US_UI_SCREEN_VIEWER: // over the page it fades out of
+        return US_UI_SCREEN_GALLERY;
     case US_UI_SCREEN_QUICK:
         return US_UI_SCREEN_MENU;
     case US_UI_SCREEN_NONE:
@@ -501,7 +546,8 @@ void us_ui_frame(const us_ui_frame_t *f) {
     if (art == US_UI_SCREEN_NONE) {
         us_ui_menuart_close();
     }
-    us_ui_choice_art(&s.choice);         // the open choice's pictures, needed while it is up
+    us_ui_gallery_frame(s.screen, us_ui_config()->effects); // the open page's thumbnails, the viewer's pictures
+    us_ui_choice_art(&s.choice);                            // the open choice's pictures, needed while it is up
     if (s.screen == US_UI_SCREEN_SAVE) { // the snapshot of the slot under the cursor, read while nothing else runs
         us_ui_save_frame(!us_ui_sys_running() && !s.waiting);
     }
@@ -509,6 +555,14 @@ void us_ui_frame(const us_ui_frame_t *f) {
 
 void us_ui_title(void) {
     close_session();
+    if (s.replaying) { // a scene replay's end: back to the replay's pages (8ba14d69f5ae208f:114-117)
+        s.replaying = false;
+        if (!s.waiting && !us_ui_sys_running()) {
+            us_ui_gallery_open(true, true);
+            s.screen = US_UI_SCREEN_GALLERY;
+            return;
+        }
+    }
     if (s.waiting || (us_ui_sys_running() && !us_ui_sys_background())) { // the title once the player's request ends
         s.panel = US_UI_PANEL_TITLE;
         bool ok[US_UI_ITEMS];
@@ -663,23 +717,6 @@ us_err_t us_ui_error(void) {
 
 // ---- the draw ------------------------------------------------------------------------------------------------------
 
-// The mark of the mode that runs in the reading's corner (runtime.ui.params.mode): Skip while skip mode runs, else
-// Auto while auto mode is on, else none.
-static void mode_prims(us_ui_prims_t *l) {
-    if (!s.frame.session || (!s.frame.skipping && !s.frame.auto_mode)) {
-        return;
-    }
-    const int32_t x = (int32_t)US_BUDGET_UI_MODE_X;
-    const int32_t y = (int32_t)US_BUDGET_UI_MODE_Y;
-    us_ui_prims_fill(l,
-                     (us_gpu_rect_t){(int16_t)x, (int16_t)y, (int16_t)(x + (int32_t)US_BUDGET_UI_MODE_W),
-                                     (int16_t)(y + (int32_t)US_BUDGET_UI_MODE_H)},
-                     US_BUDGET_UI_MODE_COLOUR);
-    (void)us_ui_prims_run(l, US_UI_PRIM_TEXT, s.frame.skipping ? US_UI_TEXT_SKIP : US_UI_TEXT_AUTO,
-                          x + (int32_t)US_BUDGET_UI_MODE_PAD_X, y + (int32_t)US_BUDGET_UI_MODE_PAD_Y,
-                          US_BUDGET_UI_MODE_LEVEL);
-}
-
 // Lays the open panel out into the frame's primitives.
 static void lay_panel(void) {
     bool ok[US_UI_ITEMS];
@@ -695,7 +732,7 @@ static void lay(us_ui_screen_t screen) {
         if (!s.hidden) {
             us_ui_choice_prims(&s.choice, us_ui_choice_level(&s.choice, s.frame.scene_us), &s.prims);
             us_ui_script_prims(&s.script, &s.prims);
-            mode_prims(&s.prims);
+            us_ui_mode_prims(&s.frame, &s.prims);
         }
         break;
     case US_UI_SCREEN_BACKLOG:
@@ -713,18 +750,20 @@ static void lay(us_ui_screen_t screen) {
         us_ui_error_prims(&s.prims);
         break;
     case US_UI_SCREEN_CONFIRM: // over the screen it was asked on
-        if (s.ask_from == US_UI_SCREEN_SAVE) {
+        if (us_ui_ask_from() == US_UI_SCREEN_SAVE) {
             us_ui_save_prims(&s.prims, s.art);
         } else {
             lay_panel();
         }
-        us_ui_ask_prims(s.ask == US_UI_ACT_TITLE  ? US_UI_TEXT_ASK_TITLE
-                        : s.ask == US_UI_ACT_EXIT ? US_UI_TEXT_ASK_EXIT
-                                                  : US_UI_TEXT_ASK_OVERWRITE,
-                        &s.ask_list, s.art, &s.prims);
+        us_ui_ask_prims(s.art, &s.prims);
         break;
     case US_UI_SCREEN_SAVE:
         us_ui_save_prims(&s.prims, s.art);
+        break;
+    case US_UI_SCREEN_GALLERY:
+    case US_UI_SCREEN_VIEWER:
+    case US_UI_SCREEN_MUSIC:
+        us_ui_gallery_lay(screen, &s.prims, s.art, &s.frame);
         break;
     case US_UI_SCREEN_BUSY: // laid out as the screen it started from
     default:

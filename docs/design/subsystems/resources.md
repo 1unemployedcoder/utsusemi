@@ -169,10 +169,10 @@ working-set and preload checks ran again at it on the real package (check3.md it
 | `audio`: mixer thread body (layout R), streams, SAS clips, routing by format, loops, ramps, audio clock, resume | 11 790 656 | `runtime.audio.ram_bytes` |
 | `save`: frames, checksums and stores the game and system save records (keyed by stable ids) whose sections the owning modules write through the `base` writer; slot metadata, generations, icon | 133 012 | `runtime.save.ram_bytes` |
 | `play`: reading session: op handlers, normal/auto/skip, waits, preload, residency gating; the session's saves (capture at each resumable op, a load's resume) and the seen registry | 184 516 | `runtime.play.ram_bytes` |
-| `ui`: menus and screens, input mapping, choice overlay, error screen | 1 102 848 | `runtime.ui.ram_bytes` |
+| `ui`: menus and screens, input mapping, choice overlay, error screen | 1 139 712 | `runtime.ui.ram_bytes` |
 | `shared:media` arena of `fx`, `video`: the particles never run during a movie; video's need is the larger | 2 414 592 | `meta.shared` |
-| **sum before the pool** | **25 469 464** | the rows above |
-| **picture pool** | **27 991 460 → 427 blocks** (the pool the boot takes: ruling LR-301) | application RAM − the sum, in blocks of `formats` `meta.block` |
+| **sum before the pool** | **25 506 328** | the rows above |
+| **picture pool** | **27 954 596 → 426 blocks** (the pool the boot takes: ruling LR-301) | application RAM − the sum, in blocks of `formats` `meta.block` |
 <!-- /gen:ram-budget -->
 
 Working set to fit, as built (`ir.residency`, `ir.preload`, wave 4, R-30): on the plan's sessions at each picture's stored scale and

@@ -96,6 +96,16 @@ LABELS: Mapping[str, str] = {  # our words, provisional (see the module text), b
     "slash": "/",
     "colon": ":",
     "dash": "-",
+    # the gallery (ui.md section 2 Gallery): the provisional labels of the title's Extra button and its column (the
+    # copy's buttons carry their own), the hints of its pages and its music room
+    "gallery": "Extra",
+    "cg": "CG",
+    "replay": "Scene Replay",
+    "music_room": "Music",
+    "back": "Back",
+    "hint_gallery": f"{CONFIRM} View   L R Page   {CANCEL} Back",
+    "hint_replay": f"{CONFIRM} Replay   L R Page   {CANCEL} Back",
+    "hint_music": f"{CONFIRM} Play   {CANCEL} Back",
     "yes": "Yes",  # the question before leaving (ruling LR-286 (a)): its buttons and its lines
     "no": "No",
     "ask_title": "Return to the title screen?",
@@ -104,6 +114,38 @@ LABELS: Mapping[str, str] = {  # our words, provisional (see the module text), b
     "skip_after_choice": "Skip After Choices",
     "auto_after_choice": "Auto After Choices",
     "master": "Master Volume",
+}
+# Our words drawn into the JP copy's config art where its pictures carry Japanese (ruling LR-330; `psp.uimenu`, by the
+# profile's `interface.CONFIG_LABELS` and `CONFIG_VALUES` keys): its rows' labels, the sliders' ends, the choices'
+# values (by their meaning in the copy's programs: the first value of skip, auto and voice keeps going, the second
+# stops)
+CONFIG_LABELS: Mapping[str, str] = {
+    "window": "Window",
+    "text_speed": "Text Speed",
+    "auto_wait": "Auto Speed",
+    "skip_unread": "Skip",
+    "skip_after_choice": "Skip After Choices",
+    "auto_after_choice": "Auto After Choices",
+    "effects": "Screen Effects",
+    "voice_stop": "Voice on Advance",
+    "master": "Master Volume",
+    "music": "Music",
+    "se": "Sound Effects",
+    "voice": "Voice",
+    "speakers": "Character Voices",
+    "speakers_note": "Press to switch on/off",
+    "opaque": "Opaque",
+    "min": "Min",
+    "max": "Max",
+    "others": "Others",
+}
+CONFIG_VALUES: Mapping[str, str] = {
+    "read_only": "Read Only",
+    "all": "All",
+    "keep": "Continue",
+    "stop": "Stop",
+    "off": "Off",
+    "on": "On",
 }
 TEXTS = "texts:text:"  # the block's identity: the text class's one asset (`pack`)
 
@@ -161,8 +203,11 @@ def texts(names: Sequence[str], saves: Sequence[str] = ()) -> dict[int, tuple[st
     return out
 
 
-# the save screen's hints: one a row under its panel, from the panel's left edge (ui_save.c), so flush left
-SAVE_HINTS = frozenset({"hint_save", "hint_load", "hint_to_load", "hint_to_save", "hint_back", "hint_page"})
+# the save screen's hints: one a row under its panel, from the panel's left edge (ui_save.c), so flush left; the CG
+# pages' at the screen's top left (ui_gallery.c: its grid fills the screen's height)
+SAVE_HINTS = frozenset(
+    {"hint_save", "hint_load", "hint_to_load", "hint_to_save", "hint_back", "hint_page", "hint_gallery"}
+)
 
 
 def right_aligned() -> frozenset[int]:

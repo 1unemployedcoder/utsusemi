@@ -38,10 +38,12 @@ from __future__ import annotations
 import zlib
 from collections.abc import Mapping
 from dataclasses import replace
+from fractions import Fraction
 
 from ..common import ConverterError
 from ..gen import formats as gf
 from ..gen import ops as g
+from ..gen import vram as gv
 from ..ir import mixer
 from . import bytecode as bc
 from . import resample as rs
@@ -198,16 +200,19 @@ def _layout(c: _Check, aid: int) -> None:
     class's asset k + 1, one 8888 frame at native scale (the runtime draws it 1:1)."""
     b = c.assets[aid]
     hd = gf.UiLayout.unpack(b)
+    head = gf.UiLayout.FORMAT.size
     size = gf.UiLayoutItem.FORMAT.size
     art = gf.UiArt.FORMAT.size
     if (
         aid != CLASSES["ui"] << SHIFT
         or hd.count > gf.UI_LAYOUT_PIECES_MAX
         or hd.art > gf.UI_ART_MAX
-        or len(b) != 4 + size * hd.count + art * hd.art
+        or len(b) != head + size * hd.count + art * hd.art
     ):
         raise c.fail(aid, f"an interface layout of {hd.count} pieces and {hd.art} art items in {len(b)} bytes")
-    pieces = [gf.UiLayoutItem.unpack(b, 4 + size * k).piece for k in range(hd.count)]
+    if hd.gallery:  # the gallery's definition: an asset of its own kind in the ui class
+        c.ref(aid + hd.gallery, frozenset({"gallery"}), aid, "the gallery's definition", none=False)
+    pieces = [gf.UiLayoutItem.unpack(b, head + size * k).piece for k in range(hd.count)]
     if len(set(pieces)) != len(pieces) or any(p >= gf.UI_LAYOUT_PIECES_MAX for p in pieces):
         raise c.fail(aid, f"the interface layout's pieces {pieces}: each known and at most once")
     for k in range(hd.count):
@@ -216,12 +221,68 @@ def _layout(c: _Check, aid: int) -> None:
         if h.format != 0 or h.frames != 1 or h.stored_scale != rs.scale16(rs.NATIVE):
             raise c.fail(aid + 1 + k, "an interface piece that is not one 8888 frame at native scale")
     for k in range(hd.art):  # the menus' art: rectangles of ui pictures, each inside its picture's full frame
-        it = gf.UiArt.unpack(b, 4 + size * hd.count + art * k)
+        it = gf.UiArt.unpack(b, head + size * hd.count + art * k)
         pic = (CLASSES["ui"] << SHIFT) + it.asset
         c.ref(pic, frozenset({"picture"}), aid, f"art item {k}", none=False)
         h = gf.AssetPicture.unpack(c.assets[pic])
         if h.format != 0 or h.frames != 1 or it.sx + it.w > h.full_w or it.sy + it.h > h.full_h or not it.w or not it.h:
             raise c.fail(aid, f"art item {k}: a rectangle outside its picture, or a picture not one 8888 frame")
+
+
+def _gallery_rect(c: _Check, aid: int, sheet: int, sx: int, sy: int, w: int, h: int, what: str) -> None:
+    """A thumbnail's two states (side by side, 1 px apart) inside its sheet: a ui picture of one 8888 frame."""
+    pic = (CLASSES["ui"] << SHIFT) + sheet
+    c.ref(pic, frozenset({"picture"}), aid, what, none=False)
+    p = gf.AssetPicture.unpack(c.assets[pic])
+    if p.format != 0 or p.frames != 1 or sx + 2 * w + 1 > p.full_w or sy + h > p.full_h or not w or not h:
+        raise c.fail(aid, f"{what}: a thumbnail outside its sheet, or a sheet not one 8888 frame")
+
+
+def _gallery(c: _Check, aid: int, units: int, bits: int) -> None:
+    """The gallery's definition (formats.toml `[ui.gallery]`): its records in its bytes, every entry and replay on its
+    page's grid (its thumbnail inside its sheet, its place on the screen, its contents inside the run), every viewer
+    picture one 8888 frame at canvas scale (its alpha crop drawn as such), every seen bit inside the directory's, every
+    replay's unit a unit and its flag a global flag, every track's music a sound (or none)."""
+    b = c.assets[aid]
+    hd = gf.UiGallery.unpack(b)
+    sizes = (gf.UiGalleryEntry.FORMAT.size, gf.UiGalleryReplay.FORMAT.size, gf.UiGalleryContent.FORMAT.size,
+             gf.UiGalleryTrack.FORMAT.size)  # fmt: skip
+    at = [gf.UiGallery.FORMAT.size]
+    for n, s in zip((hd.entries, hd.replays, hd.contents, hd.tracks), sizes, strict=True):
+        at.append(at[-1] + n * s)
+    if len(b) != at[-1] + 4 * hd.bits:
+        raise c.fail(aid, f"a gallery of {hd.entries} entries and {hd.bits} bits in {len(b)} bytes")
+    screen_w, screen_h = gv.SCREEN
+    gflags = g.LIMITS["gflag"]
+    if not (hd.open_flag < gflags and hd.music_flag < gflags and hd.music_flag2 < gflags):
+        raise c.fail(aid, "a gallery flag beyond the global flags")
+    for k in range(hd.entries):
+        e = gf.UiGalleryEntry.unpack(b, at[0] + sizes[0] * k)
+        _gallery_rect(c, aid, e.sheet, e.sx, e.sy, hd.thumb_w, hd.thumb_h, f"gallery entry {k}")
+        bad = e.page >= hd.pages or e.first + e.contents > hd.contents
+        if bad or e.x < 0 or e.y < 0 or e.x + hd.thumb_w > screen_w or e.y + hd.thumb_h > screen_h:
+            raise c.fail(aid, f"gallery entry {k}: off its pages, its contents' run or the screen")
+    for k in range(hd.replays):
+        r = gf.UiGalleryReplay.unpack(b, at[1] + sizes[1] * k)
+        _gallery_rect(c, aid, r.sheet, r.sx, r.sy, hd.replay_w, hd.replay_h, f"gallery replay {k}")
+        bad = r.page >= hd.replay_pages or r.unit >= units or r.gflag >= gflags
+        if bad or r.x < 0 or r.y < 0 or r.x + hd.replay_w > screen_w or r.y + hd.replay_h > screen_h:
+            raise c.fail(aid, f"gallery replay {k}: off its pages or the screen, or no unit or flag")
+    for k in range(hd.contents):
+        ct = gf.UiGalleryContent.unpack(b, at[2] + sizes[2] * k)
+        c.ref(ct.picture, frozenset({"picture"}), aid, f"gallery picture {k}", none=False)
+        p = gf.AssetPicture.unpack(c.assets[ct.picture])
+        if p.format != 0 or p.frames != 1 or p.stored_scale != rs.scale16(Fraction(1)):
+            raise c.fail(aid, f"gallery picture {k}: not one 8888 frame at canvas scale")
+        if ct.first_bit + ct.bit_count > hd.bits:
+            raise c.fail(aid, f"gallery picture {k}: its seen bits outside the run")
+    for k in range(hd.bits):
+        if int.from_bytes(b[at[4] + 4 * k : at[4] + 4 * k + 4], "little") >= bits:
+            raise c.fail(aid, f"gallery seen bit {k} beyond the directory's {bits}")
+    for k in range(hd.tracks):
+        tr = gf.UiGalleryTrack.unpack(b, at[3] + sizes[3] * k)
+        if tr.stream:
+            c.ref(tr.stream, frozenset({"clip", "stream"}), aid, f"gallery track {k}", none=False)
 
 
 def _texts(c: _Check, aid: int, glyphs: int) -> None:
@@ -477,6 +538,8 @@ def reread(
             _texts(c, aid, glyphs)
         elif kind == "layout":
             _layout(c, aid)
+        elif kind == "gallery":
+            _gallery(c, aid, hd.units, hd.seen_bits)
         elif kind == "picture":
             _picture(c, aid)
         elif kind == "clip":

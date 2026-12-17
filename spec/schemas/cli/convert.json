@@ -358,6 +358,11 @@
      "$ref": "common.json#/$defs/count",
      "description": "with the copies: the failures of the middle's checks (printed one per line without --json)"
     },
+    "findings": {
+     "type": "array",
+     "items": {"type": "string"},
+     "description": "with the copies: those failures, one line each as prose prints them (sites and assets as hashes)"
+    },
     "unit_blocks": {
      "type": "object",
      "description": "with the copies: the unit blocks' PRELOADs priced at the final sizes (ir.blocks.Blocks.check): the CALL sites and uses pass 9's sessions run, the PRELOADs placed, the short uses and their sites (no lead-in point admits the callee's block), the residency stalls and their sites the replayed loader finds at a CALL, the blocks' reads late for their deadlines and the other reads they make late (INV-IO-1)"

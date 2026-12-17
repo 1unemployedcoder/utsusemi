@@ -551,6 +551,7 @@ advance_subpixels = 64  # glyph advances accumulate in 1/advance_subpixels px
 glyph_vertices = 2  # a GE sprite primitive per glyph
 backlog_entries = 128
 backlog_store_bytes = 131072  # the backlog page store
+backlog_voices = 256  # the voices the backlog's entries keep, a ring beside the entries: an entry keeps every voice its line's messages took, in their order, and replays them in turn (the original's backlog, census decompilation `3bff02683e192e35:100-116`; the owner's decision of 2026-12-13); the oldest entries leave it to make room, as they leave the page store
 atlas_bytes = 1572864  # estimate: the glyph atlases
 long_unit_chars = 200  # EN units longer than this many characters split into two ADV pages
 page_glyphs_max = 4096  # the glyph records of a page and its name plate together that the window holds: text copies the page it shows, because the unit block it came from can leave the script arena while it is shown (the converter's layout must keep every page within it)
@@ -712,7 +713,7 @@ idle_sleep_ms = 2  # a typing poll that draws nothing (a slow speed's gap betwee
 layer = 4
 deps = ["base", "mem", "gen", "scene", "text", "gpu", "pad", "save", "audio", "cache", "pack", "diag"]  # pack: the menus' art's asset ids (US_PACK_ID)
 threads = ["us_main"]
-ram_bytes = 1102848            # derived: params.texts_bytes + params.art.bytes + params.thumb_bytes ([[derive]])
+ram_bytes = 1139712            # derived: params.texts_bytes + params.art.bytes + params.thumb_bytes + params.gallery_bytes ([[derive]])
 licence = "MIT"
 source = "own"
 adr = ["ADR-0055", "ADR-0068", "ADR-0076", "ADR-0082"]
@@ -720,13 +721,14 @@ doc = "menus and screens, input mapping, choice overlay, error screen"
 
 [runtime.ui.params]
 texts_bytes = 262144  # the arena's part for the interface texts, the save list's strings, ui's two buffers of a page's glyph records and the voice mutes (psp.pack ui_arena)
+gallery_bytes = 32768  # the gallery's definition (formats.toml [ui.gallery]), read whole at boot: its header, the CG and scene replay entries, their contents, the music room's tracks and the contents' seen bits, with its sector padding; the converter fails a larger one (psp.pack)
 thumb_bytes = 46080  # the save screen's snapshot: a slot's ICON0 read back into it and unpacked there into the 144 x 80 8888 texture the panel draws (system.md section 1: ICON0's size), a device buffer
 repeat_delay_frames = 24  # provisional feel until the owner's review at the Stage 3 slice (ui.md section 1, key repeat): a held direction moves again after this many frames
 repeat_interval_frames = 6  # provisional (as repeat_delay_frames): and then every this many frames
 stick_move_min = 48  # the stick moves a list like the D-pad once its offset past the dead zone reaches this (pad's units; the stick only scrolls: ui.md section 1)
 
 [runtime.ui.params.art]  # the interface pieces (formats.toml [ui.layout]; ui.md section 2): the copy's own art the converter relays to these rectangles of the screen, px; the owner approves them from the mock-ups (Stage 4)
-bytes = 794624  # the arena's part for the pieces' pictures as the pack holds them ([asset.picture], 8888 tiles of formats meta.block): the ADV frame's 4 tiles and the NVL backdrop's 8, each picture's header, mask and sector padding, rounded up to 4 KiB; the converter fails a package whose pieces need more (psp.pack)
+bytes = 798720  # the arena's part for the interface layout (formats.toml [ui.layout], its items the menus' and the gallery's) and the pieces' pictures as the pack holds them ([asset.picture], 8888 tiles of formats meta.block): the ADV frame's 4 tiles and the NVL backdrop's 8, each picture's header, mask and sector padding, rounded up to 4 KiB (the owner's copies with the gallery: 794752 bytes, the fast package of 2026-12-17); the converter fails a package whose pieces need more (psp.pack)
 adv_frame = { x = 4, y = 184, w = 472, h = 84 }  # the message window's frame at the screen's bottom: the original's frame at its own width share of the screen, its name row and text rows over the ADV text area and the name plate (runtime.text.params.window.adv, .nameplate)
 nvl_frame = { x = 8, y = 10, w = 464, h = 252 }  # the thoughts' backdrop around the NVL text area (runtime.text.params.window.nvl)
 menu_dim = 0x80000000  # the in-game menu's window over the scene: black at half, premultiplied 0xAABBGGRR (the copy's menu window fill, e3dd504bb9e48c4b:613; ruling LR-261)
@@ -735,6 +737,14 @@ hint_y = 252  # their top edge at the screen's bottom, px (every screen's: the c
 ask_x = 16  # the question before leaving (ruling LR-286 (a)): its line's text area's left edge, px, the area as wide as the choice window's text area (runtime.text.params.window.choice) and the question laid out centred in it, so centred on the screen
 ask_gap = 6  # its line's bottom this far above the Yes and No buttons' top, px
 cursor = 0x40404040  # the config's selected row: a band of white at a quarter over it, premultiplied 0xAABBGGRR (the copy's mouse screen has no cursor of its own; provisional)
+
+[runtime.ui.params.gallery]  # the gallery (ui.md section 2 Gallery; census 8ba14d69f5ae208f): its viewer and its screens' times
+fade_ms = 500  # a viewer picture's crossfade from the one before (from black for the first) and the viewer's fade out after the last: the copy's (8ba14d69f5ae208f:147, :211), none with screen effects off (sub_184a)
+pan_ms_per_px = 10  # an oversize picture's own pan over its extra length: this many ms per source px (8ba14d69f5ae208f:180, :197)
+contents_max = 32  # the most pictures the viewer keeps for one CG entry (its seen pictures' list); the converter fails an entry of more
+hint_x = 4  # the CG pages' hint of the PSP's buttons (laid out flush left): its text area's left edge, px, at the screen's top left, where the copy's grid and tabs leave room (its band starts at the tabs' row)
+hint_y = 1  # its top, px
+pan_px = 3  # the D-pad's pan over the rows (or columns) the screen cuts off, px per frame while held: the PSP's way of the copy's mouse drag (8ba14d69f5ae208f:233-280); provisional feel
 
 [runtime.ui.params.save]  # the save screen (ui.md section 2; the owner's decision of 2026-12-12: the copy's, census `a34e400c5c19a32d`, at the game's scale 3/8): what is drawn over its art items, px from the item it lies on; the owner approves it from the mock-ups
 date_x = 60  # a slot's date and time (the copy's text at 160, 19 of its row, :242-243): its text area's left edge from the row's
@@ -771,6 +781,8 @@ baseline = 14  # provisional: a row's baseline below the row's top, px (the body
 gap = 4  # provisional: between two entries, px
 dim = 0xC0000000  # provisional: drawn over the whole screen under the view, premultiplied 0xAABBGGRR
 colour_selected = 0x80402010  # provisional: drawn behind the selected entry, premultiplied as dim
+replay_gap_ms = 250  # an entry's next voice starts this long after the one before it has ended: the original's (census decompilation `3bff02683e192e35:108`)
+replay_gap_frames = 15  # derived: replay_gap_ms in whole vblanks, rounded up ([[derive]])
 
 [runtime.ui.params.menu]  # the in-game menu, the quick save menu, the title's list and MENU's screen: buttons as the choice overlay's (runtime.ui.params.choice); provisional until the owner's look at the Stage 3 slice
 dim = 0x80000000  # provisional: drawn over the whole screen under the in-game and quick save menus and the config, premultiplied 0xAABBGGRR
@@ -1039,9 +1051,14 @@ expr = "round(1000 / hz, 2)"
 inputs = { hz = "s:modules:runtime.gpu.params.vblank_hz" }
 
 [[derive]]
+path = "runtime.ui.params.backlog.replay_gap_frames"
+expr = "ceil(gap / vblank)"
+inputs = { gap = "s:modules:runtime.ui.params.backlog.replay_gap_ms", vblank = "s:modules:runtime.gpu.params.vblank_ms" }
+
+[[derive]]
 path = "runtime.ui.ram_bytes"
-expr = "texts + art + thumb"
-inputs = { texts = "s:modules:runtime.ui.params.texts_bytes", art = "s:modules:runtime.ui.params.art.bytes", thumb = "s:modules:runtime.ui.params.thumb_bytes" }
+expr = "texts + art + thumb + gallery"
+inputs = { texts = "s:modules:runtime.ui.params.texts_bytes", art = "s:modules:runtime.ui.params.art.bytes", thumb = "s:modules:runtime.ui.params.thumb_bytes", gallery = "s:modules:runtime.ui.params.gallery_bytes" }
 
 [[derive]]
 path = "runtime.cache.params.blocks_max"

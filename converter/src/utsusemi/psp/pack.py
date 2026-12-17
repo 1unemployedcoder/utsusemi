@@ -55,6 +55,7 @@
 
 from __future__ import annotations
 
+import bisect
 import hashlib
 import zlib
 from collections.abc import Callable, Iterator, Mapping, Sequence
@@ -88,7 +89,8 @@ GLYPHS = "glyphs:font:"  # the font class's asset 0
 TEXTS = "texts:text:"  # the text class's asset 0, the interface text block (`uitext`)
 STRINGS = "strings:text:"  # its asset 1, the save list's strings (`savestrings`)
 LAYOUT = "layout:ui:"  # the ui class's asset 0, the interface layout (`uiart`, formats.toml [ui.layout])
-EMPTY_LAYOUT = gf.UiLayout(count=0, art=0).pack()  # a package without interface pieces
+GALLERY = "gallery:ui:"  # the gallery's definition (`uigallery`, formats.toml [ui.gallery]): after the sheets
+EMPTY_LAYOUT = gf.UiLayout(count=0, art=0, gallery=0).pack()  # a package without interface pieces
 LINEAR = sample("linear", lambda u: u).samples
 CURVES_MAX = g.LIMITS["curves"] - 1  # the curve type's range: index 0 is linear
 AUTO = gf.SCRIPT_HEADER_AUTO_TABLE_ENTRIES
@@ -103,6 +105,7 @@ KINDS = (
     "texts",
     "strings",
     "layout",
+    "gallery",
     "picture",
     "clip",
     "stream",
@@ -110,8 +113,9 @@ KINDS = (
     "track",
     "menu",
 )
-# the kinds the pack makes itself: the directory, the unit blocks, the glyph table, the text class's two, the layout
-MADE = 6
+# the kinds the pack makes itself: the directory, the unit blocks, the glyph table, the text class's two, the layout,
+# the gallery's definition
+MADE = 7
 # an asset operand's group (spec/bytecode.toml `class`) -> the kinds its asset may be (the re-read's check)
 GROUP_KINDS: Mapping[str, frozenset[str]] = {
     "picture": frozenset({"picture"}),
@@ -382,6 +386,7 @@ class _Layout:
         strings: bool = False,
         pieces: int = 0,
         sheets: int = 0,
+        gallery: bool = False,
     ) -> None:
         by_class: dict[str, list[str]] = {c: [] for c in CLASSES}
         self.kinds: dict[str, str] = {}
@@ -400,8 +405,10 @@ class _Layout:
         by_class["script"] = [DIRECTORY, *(ir.unit_block(n) for n in names)]
         by_class["font"] = [GLYPHS, *(page_identity(i) for i in range(len(font.pages)))]
         art = [*(piece_identity(k) for k in range(pieces)), *(sheet_identity(k) for k in range(sheets))]
-        by_class["ui"] = [LAYOUT, *art, *by_class["ui"]]
+        by_class["ui"] = [LAYOUT, *art, *([GALLERY] if gallery else []), *by_class["ui"]]
         self.kinds[LAYOUT] = "layout"
+        if gallery:
+            self.kinds[GALLERY] = "gallery"
         self.kinds.update(dict.fromkeys(art, "picture"))
         self.kinds.update(dict.fromkeys(by_class["script"][1:], "unit") | {DIRECTORY: "directory", GLYPHS: "glyphs"})
         self.kinds.update(dict.fromkeys(by_class["font"][1:], "picture"))
@@ -447,15 +454,16 @@ def _directory(script: Script, lay: _Layout, blocks: Mapping[str, bytes], floor:
     units = sorted(script.units, key=lambda u: lay.units[u.unit.name])
     files = sorted(units, key=lambda u: u.unit.file_hash)
     file_index = {u.unit.name: i for i, u in enumerate(files)}
-    file_recs, first = [], 0
+    firsts = seen_firsts(script)
+    file_recs = []
     for u in files:
         rev = bytes.fromhex(u.unit.revision)
         file_recs.append(
             gf.ScriptFile(
-                name_hash=u.unit.file_hash, revision=rev, unit=lay.units[u.unit.name], seen_first=first
+                name_hash=u.unit.file_hash, revision=rev, unit=lay.units[u.unit.name], seen_first=firsts[u.unit.name]
             ).pack()
         )
-        first += len(u.seen.sites)
+    first = sum(len(u.seen.sites) for u in files)
     unit_recs = [
         gf.ScriptUnit(
             file=file_index[u.unit.name],
@@ -635,6 +643,56 @@ def art_bytes(layout: bytes, pieces: Sequence[bytes]) -> int:
     return sum(-(-len(b) // granule) * granule for b in (layout, *pieces))
 
 
+# the gallery's maker (`uigallery.definition`): given an identity's asset id (a music the package lacks: 0), a unit's
+# index and a command's global seen bit (None: no command of its file), the [ui.gallery] asset
+GalleryMaker = Callable[[Callable[[str | None], int], Callable[[str], int], Callable[[str, int], int | None]], bytes]
+
+
+@dataclass(frozen=True)
+class Interface:
+    """The ui class's own assets: the interface layout (`uiart`, its asset 0), its pieces' pictures, the menus' art
+    sheets and the gallery's thumbnail sheets after them (`uimenu`, `uigallery`), and the gallery's definition's maker
+    (its asset after the sheets; None: no gallery)."""
+
+    layout: bytes = EMPTY_LAYOUT
+    pieces: Sequence[bytes] = ()
+    sheets: Sequence[bytes] = ()
+    gallery: GalleryMaker | None = None
+
+
+def seen_firsts(script: Script) -> dict[str, int]:
+    """Each unit's first seen bit: its file's (`[script.file]` seen_first), the files in name-hash order, each counting
+    its seen flags (`_directory`'s order)."""
+    out, first = {}, 0
+    for u in sorted(script.units, key=lambda u: u.unit.file_hash):
+        out[u.unit.name] = first
+        first += len(u.seen.sites)
+    return out
+
+
+def _gallery(make: GalleryMaker, script: Script, lay: _Layout) -> bytes:
+    """The gallery's definition made with the pack's ids, unit indices and seen bits, within ui's gallery room."""
+    firsts = seen_firsts(script)
+    sites = {u.unit.name: u.seen.sites for u in script.units}
+
+    def bit(unit: str, src: int) -> int | None:
+        own = sites.get(unit, ())
+        k = bisect.bisect_left(own, src)
+        return firsts[unit] + k if k < len(own) and own[k] == src else None
+
+    def asset(identity: str | None) -> int:
+        return lay.ids.get(identity, 0) if identity is not None else 0
+
+    data = make(asset, lay.unit, bit)
+    granule = params.RUNTIME_MEM_PARAMS_DMA_ALIGN_BYTES
+    if -(-len(data) // granule) * granule > params.RUNTIME_UI_PARAMS_GALLERY_BYTES:
+        raise PackError(
+            f"the gallery's definition of {len(data)} bytes is larger than ui's gallery room "
+            f"(runtime.ui.params.gallery_bytes {params.RUNTIME_UI_PARAMS_GALLERY_BYTES})"
+        )
+    return data
+
+
 def build(
     script: Script,
     font: Font,
@@ -642,13 +700,12 @@ def build(
     *,
     texts: bytes | None = None,
     strings: bytes | None = None,
-    interface: tuple[bytes, Sequence[bytes]] = (EMPTY_LAYOUT, ()),
-    sheets: Sequence[bytes] = (),
+    interface: Interface = Interface(),
     part_max: int = PART_MAX,
 ) -> Package:
     """The package of a script, a font and the assets, with the interface text block `texts` (`uitext.block`), the
-    save list's strings `strings` (`savestrings.block`) and the interface layout and its pieces' pictures `interface`
-    (`uiart.assets`; see the module text)."""
+    save list's strings `strings` (`savestrings.block`) and the ui class's own assets `interface` (the layout and its
+    pieces' pictures, `uiart.assets`; the sheets; the gallery's maker; see the module text)."""
     need = ui_arena(len(texts or b""), len(strings or b""), len(script.characters))
     if need > params.RUNTIME_UI_PARAMS_TEXTS_BYTES:
         raise PackError(
@@ -656,7 +713,7 @@ def build(
             f"texts_bytes) cannot hold the interface texts and the save list's strings: {need} bytes with ui's own "
             "buffers"
         )
-    layout, pieces = interface
+    layout, pieces, sheets, gallery = interface.layout, interface.pieces, interface.sheets, interface.gallery
     if gf.UiLayout.unpack(layout).count != len(pieces):
         raise PackError(
             f"an interface layout of {gf.UiLayout.unpack(layout).count} pieces given {len(pieces)} pictures"
@@ -667,7 +724,9 @@ def build(
             f"ui's arena's art room of {params.RUNTIME_UI_PARAMS_ART_BYTES} bytes (runtime.ui.params.art bytes) cannot "
             f"hold the interface layout and its pieces: {art} bytes"
         )
-    lay = _Layout(script, font, assets, texts is not None, strings is not None, len(pieces), len(sheets))
+    lay = _Layout(
+        script, font, assets, texts is not None, strings is not None, len(pieces), len(sheets), gallery is not None
+    )
     resolver = bc.Resolver(lay.asset, lay.unit, lay.curve, font.glyph)
     script, blocks, deferrals = _blocks(script, resolver)
     sizes = _arena(blocks)
@@ -683,6 +742,8 @@ def build(
     made[LAYOUT] = layout
     made |= {piece_identity(k): b for k, b in enumerate(pieces)}
     made |= {sheet_identity(k): b for k, b in enumerate(sheets)}
+    if gallery is not None:
+        made[GALLERY] = _gallery(gallery, script, lay)
     encoders = {a.identity: a.encode for a in assets}
 
     def maker(identity: str) -> Callable[[], bytes]:

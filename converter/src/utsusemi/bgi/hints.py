@@ -35,6 +35,7 @@ from .resolve import Resolver
 from .ui import Pictures, safe_name
 
 TABLE = "hints.json"
+STEAM_TABLE = "hints-steam.json"  # the Steam mode's rows beside hints.json (`bgi.copyset`, tools/steamprofile.py)
 SHOWN_FORMAT = "utsusemi-shown/1"  # `utsusemi lower`'s list of the pictures the IR shows
 SHOWN_CATEGORIES = frozenset(PICTURE_CATEGORIES) - {"rule_mask"}
 CLASS_COUNTS = ("pictures", "no_face", "faces", "text_pictures")
@@ -178,17 +179,18 @@ def run(todo: Sequence[Job], jp_game: Path, en_game: Path, folder: Path = faces.
     return tuple(sorted(rows, key=lambda r: r.key))
 
 
-def read_table(root: Path) -> dict[str, framing.Hints] | None:
-    """The profile's hints.json by key hash (None: no table), validated against its schema."""
+def read_table(root: Path, name: str = TABLE) -> dict[str, framing.Hints] | None:
+    """The profile's hints.json (or `name`, the Steam mode's table) by key hash (None: no table), validated against its
+    schema."""
     import json
 
-    p = root / TABLE
+    p = root / name
     if not p.is_file():
         return None
     doc = json.loads(p.read_text(encoding="ascii"))
     bad = validate_hints(doc)
     if bad:
-        raise HintsError(f"{TABLE} is not a hints table: {bad[:3]}")
+        raise HintsError(f"{name} is not a hints table: {bad[:3]}")
     out: dict[str, framing.Hints] = {}
     for r in doc["rows"]:
         out[r[0]] = framing.Hints(r[2], r[3], tuple(_box(b) for b in r[4]), tuple(_box(b) for b in r[5]))
@@ -209,6 +211,23 @@ def coverage(table: Mapping[str, framing.Hints] | None, shown_keys: Sequence[str
     fix = "(run `utsusemi align --shown` with lower's shown.json)"
     return [f"{TABLE}: shown picture {h} has no row {fix}" for h in missing[:10]] + [
         f"{TABLE}: row {h} is no shown picture {fix}" for h in stale[:10]
+    ]
+
+
+def steam_coverage(
+    table: Mapping[str, framing.Hints] | None, steam: Mapping[str, framing.Hints] | None, shown_keys: Sequence[str]
+) -> list[str]:
+    """The Steam mode's hints (`bgi.copyset`) against the pictures its IR shows: each shown picture has a row in
+    hints.json (the same picture both copies hold) or in hints-steam.json, and every row of hints-steam.json is a shown
+    picture's (hints.json keeps the HD mode's rows, which it does not show)."""
+    fix = "(run tools/steamprofile.py write with both copies)"
+    if steam is None:
+        return [f"{STEAM_TABLE}: no Steam hints table in the profile {fix}"]
+    want = {key_hash(k) for k in shown_keys}
+    missing = sorted(want - set(table or {}) - set(steam))
+    stale = sorted(set(steam) - want)
+    return [f"{STEAM_TABLE}: shown picture {h} has no row {fix}" for h in missing[:10]] + [
+        f"{STEAM_TABLE}: row {h} is no shown picture {fix}" for h in stale[:10]
     ]
 
 

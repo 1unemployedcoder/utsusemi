@@ -58,12 +58,18 @@ class Copies:
     fonts: Path
 
     @property
+    def steam(self) -> bool:
+        """The Steam mode's inputs (data-check.sh with GAME_EN alone: the EN copy's census and inventory, no JP copy's;
+        ruling LR-336): `game` is the EN copy, in both places."""
+        return not (self.data / "jp" / "census").is_dir() and (self.data / "en" / "census").is_dir()
+
+    @property
     def census(self) -> Path:
-        return self.data / "jp" / "census"
+        return self.data / ("en" if self.steam else "jp") / "census"
 
     @property
     def entries(self) -> Path:
-        return self.data / "jp" / "inventory" / "entries.csv"
+        return self.data / ("en" if self.steam else "jp") / "inventory" / "entries.csv"
 
     @property
     def en_entries(self) -> Path:
@@ -92,20 +98,22 @@ def middle(c: Copies, ir_out: Path) -> tuple[Game, dict[str, UnitLayout], Resolv
     planning pacing reads; the passes' files go to `ir_out`."""
     from utsusemi.bgi import resolve
     from utsusemi.bgi.profiles.subahibi import interface as pi
-    from utsusemi.bgi.profiles.subahibi import pacing
+    from utsusemi.bgi.profiles.subahibi import pacing, steam
     from utsusemi.cli import plan, textlayout, timeline
     from utsusemi.cli.ir import _pictures, lowered
     from utsusemi.psp import target
 
     game, resolver = lowered(c.game, c.census, c.entries)
-    texts, _, _ = textlayout.run_text(game, c.data / "align")
+    texts, _, _ = textlayout.run_text(game, None if c.steam else c.data / "align")
     layouts, _, _ = textlayout.run_layout(game, texts, c.fonts)
-    en = resolve.read_inventory(c.en_entries, pi.SPEAKERS)
-    inputs = (c.data / "channels" / "channels.json", _pictures((c.game, c.en_game), (c.entries, c.en_entries)))
+    en = resolver if c.steam else resolve.read_inventory(c.en_entries, pi.SPEAKERS)
+    pictures = _pictures((c.game, c.en_game), (c.entries, c.en_entries), c.steam)
+    inputs = (c.data / "channels" / "channels.json", pictures)
     layouts, _, _, (stored, routes, lists, blocks) = timeline.passes_5_10(
         game, layouts, (resolver, en), ir_out, target.psp_target(c.fonts), inputs
     )
-    frames = pacing.SKIP_FRAMES_PER_PAGE  # the package's (utsusemi convert: the profile's, checked against the traces)
+    # the package's pacing (utsusemi convert: the profile's; the Steam mode the JP reference's)
+    frames = steam.SKIP_FRAMES_PER_PAGE if c.steam else pacing.SKIP_FRAMES_PER_PAGE
     planned, _ = plan.build(game, layouts, resolver, (stored, routes or {}, lists, blocks), frames)
     return game, layouts, resolver, planned
 

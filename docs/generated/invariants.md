@@ -53,8 +53,9 @@ T-TRACE-INV: an invariant whose owner exists must be named by a test; a test may
 | INV-SCR-9 | `play` | `engine/src/play/` | `converter/tests/test_play_hostrun.py`, `engine/tests/test_app.c`, `tools/tests/test_wholegame.py` | tested |
 | INV-SCR-10 | `scene` | `engine/src/scene/` | `converter/tests/test_framing.py`, `engine/tests/test_play.c`, `engine/tests/test_render.c`, `engine/tests/test_scene.c` | tested |
 | INV-SCR-11 | `bgi.lower` | `converter/src/utsusemi/bgi/lower` | `converter/tests/test_lower.py`, `converter/tests/test_lower_effects.py` | tested |
-| INV-SCR-12 | `ui` | `engine/src/ui/` | `engine/tests/test_ui_art_screens.c`, `engine/tests/test_ui_play.c` | tested |
-| INV-TXT-1 | `text` | `engine/src/text/` | `engine/tests/test_text_backlog.c` | tested |
+| INV-SCR-12 | `ui` | `engine/src/ui/` | `engine/tests/test_ui_art_screens.c`, `engine/tests/test_ui_gallery.c`, `engine/tests/test_ui_play.c` | tested |
+| INV-SCR-13 | `ui` | `engine/src/ui/` | `engine/tests/test_ui_gallery.c` | tested |
+| INV-TXT-1 | `text` | `engine/src/text/` | `converter/tests/test_play_save.py`, `engine/tests/test_play_msg.c`, `engine/tests/test_text_backlog.c`, `engine/tests/test_ui.c` | tested |
 | INV-TXT-2 | `play` | `engine/src/play/` | `converter/tests/test_play_hostrun.py`, `converter/tests/test_timeline_pages.py`, `engine/tests/test_text.c` | tested |
 | INV-AUD-1 | `audio` | `engine/src/audio/` | `engine/tests/test_audio.c` | tested |
 | INV-AUD-2 | `audio` | `engine/src/audio/` | `engine/tests/test_audio_clip.c` | tested |

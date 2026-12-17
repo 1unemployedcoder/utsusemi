@@ -163,12 +163,14 @@ Little-endian, naturally aligned; pads are zero.
 | `y` | u16 | 8 | 2 |  |
 | `pad` | u8[6] | 10 | 6 |  |
 
-## `ui.layout` (4 bytes)
+## `ui.layout` (8 bytes)
 
 | Field | Type | Offset | Bytes | Meaning |
 |---|---|---|---|---|
 | `count` | u16 | 0 | 2 | the items after this header, at most ui.layout.pieces_max; item k's picture is the ui class's asset k + 1, an [asset.picture] (8888, one frame, at native scale: drawn 1:1) |
 | `art` | u16 | 2 | 2 | the menus' art items ([ui.art]) after the pieces' items, at most ui.art.max |
+| `gallery` | u16 | 4 | 2 | the ui class's asset holding the gallery's definition ([ui.gallery]; ADR-0076), read whole at boot; zero: none (no Extra button on the title) |
+| `pad` | u16 | 6 | 2 |  |
 
 ## `ui.layout.item` (16 bytes)
 
@@ -194,8 +196,75 @@ Little-endian, naturally aligned; pads are zero.
 | `sy` | u16 | 10 | 2 |  |
 | `w` | u16 | 12 | 2 |  |
 | `h` | u16 | 14 | 2 |  |
-| `arg0` | u32 | 16 | 4 | its role's argument: a config widget's setting (`settings`), a speaker button's speaker; else none (zero) |
+| `arg0` | u32 | 16 | 4 | its role's argument: a config widget's setting (`settings`), a speaker button's speaker, a page tab's page; else none (zero) |
 | `arg1` | u32 | 20 | 4 | a config widget's value: a choice button's value; a slider's squares in the low byte and the step between them in the next (px; its item the first square); a speaker button's global flag, whose setting lets it be switched (greyed until then); else none (zero) |
+
+## `ui.gallery` (32 bytes)
+
+| Field | Type | Offset | Bytes | Meaning |
+|---|---|---|---|---|
+| `entries` | u16 | 0 | 2 | the CG pages' entries ([ui.gallery_entry]) after this header, by page then slot |
+| `replays` | u16 | 2 | 2 | the scene replay's entries ([ui.gallery_replay]) after them, by page then slot |
+| `contents` | u16 | 4 | 2 | [ui.gallery_content] records after them: each CG entry's run, in its order |
+| `tracks` | u16 | 6 | 2 | the music room's tracks ([ui.gallery_track]) after the contents, in its order |
+| `bits` | u32 | 8 | 4 | u32 seen-bit indices after the tracks: each content's run ([save.system] seen's command bits) |
+| `pages` | u8 | 12 | 1 | the CG pages (each a tab) |
+| `replay_pages` | u8 | 13 | 1 |  |
+| `thumb_w` | u8 | 14 | 1 | a CG thumbnail's size on the screen, px (each state of its strip in its sheet) |
+| `thumb_h` | u8 | 15 | 1 |  |
+| `replay_w` | u8 | 16 | 1 | a scene replay thumbnail's size on the screen, px |
+| `replay_h` | u8 | 17 | 1 |  |
+| `open_flag` | u16 | 18 | 2 | the global flag that shows the title's Extra button (`01b1723b5f91e89c:355-366`) |
+| `music_flag` | u16 | 20 | 2 | the global flags either of which shows the music room's button (`01b1723b5f91e89c:412-424`) |
+| `music_flag2` | u16 | 22 | 2 |  |
+| `pad` | u8[8] | 24 | 8 |  |
+
+## `ui.gallery_entry` (16 bytes)
+
+| Field | Type | Offset | Bytes | Meaning |
+|---|---|---|---|---|
+| `page` | u8 | 0 | 1 |  |
+| `slot` | u8 | 1 | 1 | its place in its page's grid, row-major |
+| `contents` | u16 | 2 | 2 | its pictures ([ui.gallery_content]) from `first`, in the viewer's order |
+| `first` | u16 | 4 | 2 |  |
+| `sheet` | u16 | 6 | 2 | the ui class's asset holding its thumbnail: its first state (as shown) at (sx, sy), its second (under the cursor) right of it, a pixel apart |
+| `sx` | u16 | 8 | 2 |  |
+| `sy` | u16 | 10 | 2 |  |
+| `x` | i16 | 12 | 2 | its thumbnail's top-left on the screen, px |
+| `y` | i16 | 14 | 2 |  |
+
+## `ui.gallery_content` (12 bytes)
+
+| Field | Type | Offset | Bytes | Meaning |
+|---|---|---|---|---|
+| `picture` | u32 | 0 | 4 | its viewer picture: an asset id (pack.h US_PACK_ID) of an [asset.picture] at canvas scale, 8888, one frame (its alpha crop drawn as such) |
+| `first_bit` | u32 | 4 | 4 | its seen bits from here in the bits' run: the commands that show it |
+| `bit_count` | u16 | 8 | 2 |  |
+| `pad` | u16 | 10 | 2 |  |
+
+## `ui.gallery_replay` (16 bytes)
+
+| Field | Type | Offset | Bytes | Meaning |
+|---|---|---|---|---|
+| `page` | u8 | 0 | 1 |  |
+| `slot` | u8 | 1 | 1 |  |
+| `gflag` | u16 | 2 | 2 | the global flag that unlocks it |
+| `unit` | u16 | 4 | 2 | the script unit its session starts at ([script.unit] index) |
+| `sheet` | u16 | 6 | 2 | its thumbnail as a CG entry's, replay_w wide |
+| `sx` | u16 | 8 | 2 |  |
+| `sy` | u16 | 10 | 2 |  |
+| `x` | i16 | 12 | 2 |  |
+| `y` | i16 | 14 | 2 |  |
+
+## `ui.gallery_track` (12 bytes)
+
+| Field | Type | Offset | Bytes | Meaning |
+|---|---|---|---|---|
+| `stream` | u32 | 0 | 4 | its music: an asset id (pack.h US_PACK_ID) of a stream; zero: the package holds none (its button dimmed) |
+| `sx` | u16 | 4 | 2 | its button: a rectangle of the music_list items' picture, drawn at the item's place plus (sx, sy) |
+| `sy` | u16 | 6 | 2 |  |
+| `w` | u16 | 8 | 2 |  |
+| `h` | u16 | 10 | 2 |  |
 
 ## `script.header` (64 bytes)
 

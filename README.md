@@ -64,8 +64,8 @@ make check                    # the gate: quick + sanitizer tests, EBOOT builds,
 ```sh
 uv run --locked --project converter utsusemi-patcher       # the window: version, folders, KoHD box, Make
 # or the same from the command line:
-uv run --locked --project converter utsusemi make-psp --version hd+steam \
-    --jp <the JP HD copy> --en <the EN Steam copy> [--kohd <the KoHD patch folder>] \
+uv run --locked --project converter utsusemi make-psp --version hd+steam|steam \
+    [--jp <the JP HD copy>] --en <the EN Steam copy> [--kohd <the KoHD patch folder>] \
     --out <a new folder> --eboot <EBOOT.PBP, the runtime's product build> [--any-homebrew-version | --fetch-encoders]
 ```
 
@@ -75,11 +75,14 @@ a wrong or unpatched copy is refused within seconds, and the message names the c
 patch, the KoHD chapter is left out: there is no title button for it. The result is `<out>/PSP/GAME/utsusemi`; copy
 `<out>/PSP` to the memory card's root.
 
-Encoders: on macOS, `--any-homebrew-version` uses whatever versions of `ffmpeg`, `lame` and `x264` your Homebrew
-has installed. On Windows, `--fetch-encoders` downloads pinned builds from their publishers into your user data
+Encoders: macOS needs Homebrew for them (`brew install ffmpeg lame x264`). This is a known compromise: there are no
+pinned macOS builds yet. `--any-homebrew-version` uses whatever versions your Homebrew has installed. On Windows, `--fetch-encoders` downloads pinned builds from their publishers into your user data
 folder and checks each by its SHA-256 (`tools/versions.toml` `[player_encoders]`). It shows each tool's licence
 notice and keeps a copy of it. Utsusemi does not redistribute these programs. Either way, the package's manifest
-records which versions were used. The Steam-only version is not built yet.
+records which versions were used.
+
+The Steam version (`--version steam --en <the EN Steam copy>`) needs only the patched Steam copy. It has known
+gaps: there is no gallery, the host run stalls briefly at session starts, and it has not yet been run on a PSP.
 
 ## Convert your copies and put them on the PSP (developers)
 

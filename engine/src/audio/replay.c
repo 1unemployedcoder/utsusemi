@@ -5,7 +5,9 @@
 // on one word land in the order posted).
 // The backlog's replay on the audio thread: the replay slot and its header granule, and the steps of one replay:
 // once no voice plays the channel (nothing reads the slot any more), the voice's header, then its blocks into the
-// slot, each read on the loader's audio ring as needed now; then the clip to play.
+// slot, each read on the loader's audio ring as needed now; then the clip to play. And whether the replay main asked
+// last still sounds (us_audio_replay_sounding): main counts the replays it asks, the thread those that have ended (by
+// their clip's end, a later replay, a stop, or a voice it could not read).
 
 #include "audio/audio_int.h"
 #include "base/us_assert.h"
@@ -13,6 +15,7 @@
 #include "gen/us_budget.h"
 #include "gen/us_formats.h"
 #include "loader/loader.h"
+#include "pack/pack.h"
 
 #define VOICES US_BUDGET_SND_SAS_VOICES
 
@@ -29,6 +32,10 @@ static struct {
     uint32_t r_blocks;        // owner: audio
     us_pack_asset_t r_asset;  // owner: audio
     uint32_t r_landed;        // owner: loader
+    uint32_t r_begun;         // owner: audio (the replays begun)
+    uint32_t r_play;          // owner: audio (the backlog channel's play of the replay's clip; 0: none)
+    uint32_t a_ended;         // owner: audio (the replays begun that have ended)
+    uint32_t a_asked;         // owner: main (the replays us_audio_replay asked)
 } s = {.r_reads = {.landed = &s.r_landed}};
 
 us_err_t us_audio_replay_init(us_mem_arena_t *arena) {
@@ -45,6 +52,50 @@ void us_audio_replay_begin(const us_pack_asset_t *asset) {
     s.r_reads.tag++;
     s.r_asset = *asset;
     s.r_step = STEP_IDLE;
+    US_STORE_REL(&s.a_ended, s.r_begun); // the one before, replaced, has ended
+    s.r_begun++;
+    s.r_play = 0; // the end of the one before's clip is not this one's
+}
+
+us_err_t us_audio_replay(uint32_t voice_asset) {
+    us_pack_asset_t a;
+    if (US_PACK_CLASS(voice_asset) != US_ASSET_CLASS_VOICE || us_pack_locate(voice_asset, &a) != US_OK ||
+        a.meta == 0u) {
+        return US_E_PACK_ASSET; // a voice clip's index entry carries its granules (formats pack.index_entry meta)
+    }
+    us_audio_post_replay(&a);
+    s.a_asked++;
+    return US_OK;
+}
+
+void us_audio_replay_stop(void) {
+    if (us_audio_replay_sounding()) {
+        us_audio_post_replay(NULL);
+    }
+}
+
+bool us_audio_replay_sounding(void) {
+    return s.a_asked != US_LOAD_ACQ(&s.a_ended);
+}
+
+void us_audio_replay_playing(uint32_t play) {
+    s.r_play = play;
+}
+
+void us_audio_replay_ended(uint32_t play) {
+    if (s.r_play != 0u && play == s.r_play) {
+        s.r_play = 0;
+        US_STORE_REL(&s.a_ended, s.r_begun);
+    }
+}
+
+bool us_audio_replay_end(void) {
+    const bool playing = s.r_play != 0u;
+    us_audio_reads_leave(&s.r_reads); // its reads still out end at once (the next step posts the cancels)
+    s.r_step = STEP_NONE;
+    s.r_play = 0;
+    US_STORE_REL(&s.a_ended, s.r_begun);
+    return playing;
 }
 
 // Posts one read: `bytes` at `offset` of the voice into `dst`; false when the loader's ring is full.
@@ -75,6 +126,9 @@ static bool read(uint32_t offset, uint32_t bytes, const us_dma_buf_t *dst, us_au
 
 bool us_audio_replay_step(const us_audio_voice_t *voices, uint32_t chan, us_audio_clip_t *out, us_audio_counts_t *n) {
     us_audio_reads_cancel(&s.r_reads);
+    if (s.r_step == STEP_NONE && s.r_play == 0u) { // neither read nor sounding: ended (a voice it could not read)
+        US_STORE_REL(&s.a_ended, s.r_begun);
+    }
     const bool landed = (int32_t)(US_LOAD_ACQ(&s.r_landed) - s.r_seq) > 0;
     if (s.r_step == STEP_IDLE) {
         for (uint32_t v = 0; v < VOICES; v++) {

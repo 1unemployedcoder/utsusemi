@@ -143,7 +143,7 @@ def _args(tmp_path: Path, **over: object) -> argparse.Namespace:
 @pytest.fixture
 def told(monkeypatch: pytest.MonkeyPatch) -> None:
     """The copies taken as the profile's (the identity step has its own tests below)."""
-    monkeypatch.setattr(makepsp, "_identify", lambda jp, en, kohd, root: Report(True, {}, ("identify: ok",)))
+    monkeypatch.setattr(makepsp, "_identify", lambda version, jp, en, kohd, root: Report(True, {}, ("identify: ok",)))
 
 
 def test_the_steps_run_in_order_and_the_card_holds_copies(
@@ -229,8 +229,8 @@ def test_a_refused_copy_ends_the_run_with_its_check_and_no_card(tmp_path: Path, 
 @pytest.mark.parametrize(
     ("over", "why"),
     [
-        ({"version": "steam", "jp": None, "kohd": None}, "lane ENONLY"),
-        ({"version": "steam", "jp": None}, "lane ENONLY"),
+        ({"version": "steam", "jp": None}, "the KoHD patch goes only with the HD copy"),
+        ({"version": "steam", "kohd": None}, "takes the EN Steam copy alone"),
         ({"jp": None}, "needs the JP HD copy"),
     ],
 )
@@ -254,53 +254,77 @@ KOHD_SHA = __import__("hashlib").sha256(KOHD_PAYLOAD).hexdigest()
 
 
 def _profile(root: Path) -> Path:
-    """A synthetic profile's alignment tables: two JP files, one with an EN side, the KoHD scene file's table."""
-    for side, rows in (
-        ("en", [("a" * 16, "1" * 64, "2" * 64), ("b" * 16, "3" * 64, None)]),
-        ("kohd", [("c" * 16, "4" * 64, None)]),
-    ):
+    """A synthetic profile's alignment tables: two JP files, one with an EN side, the KoHD scene file's table, and the
+    summary's lists of the files only one copy holds (what bgi.copyset reads)."""
+    from utsusemi.bgi.profiles.subahibi.judgements import KOHD_FILE
+
+    rows: dict[str, list[tuple[str, str, str | None]]] = {
+        "en": [("a" * 16, "1" * 64, "2" * 64), ("b" * 16, "3" * 64, None)],
+        "kohd": [(KOHD_FILE, "4" * 64, None)],
+    }
+    for side, side_rows in rows.items():
         (root / "alignment" / side).mkdir(parents=True, exist_ok=True)
-        for f, jp, en in rows:
+        for f, jp, en in side_rows:
             doc = {"file": f, "jp_sha256": jp} | ({"en_sha256": en} if side == "en" else {"kohd_sha256": KOHD_SHA})
             (root / "alignment" / side / f"{f}.json").write_text(json.dumps(doc), encoding="ascii")
+    summary = {"jp_only_files": ["b" * 16], "en_only_files": []}
+    (root / "alignment" / "summary.json").write_text(json.dumps(summary), encoding="ascii")
     return root
 
 
-def test_a_wrong_copy_is_refused_before_any_step(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The red-first seed of the up-front check: an EN copy with one scenario file of another payload is refused by
-    the profile's per-file hashes before the inventories run (the hashes named, never a file's name)."""
-    from utsusemi.bgi import copycheck
+# the JP copy holds the KoHD scene file too (the patch translates it); synthetic hashes throughout
+COPIES = {
+    "jp": {"a" * 16: "1" * 64, "b" * 16: "3" * 64, "fd29ee12a979cb69": "4" * 64},
+    "en": {"a" * 16: "2" * 64},
+}
 
-    root = _profile(tmp_path / "profile")
-    copies = {"jp": {"a" * 16: "1" * 64, "b" * 16: "3" * 64}, "en": {"a" * 16: "9" * 64}}
-    monkeypatch.setattr(copycheck, "found", lambda game: copies[Path(game).name])
+
+def _copies_as(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, copies: dict[str, dict[str, str]]) -> None:
+    from utsusemi.bgi import copyset
+
+    monkeypatch.setattr(copyset, "scenario_hashes", lambda game: copies[Path(game).name])
     patch = tmp_path / "scene.bin"
     patch.write_bytes(KOHD_PAYLOAD)
     monkeypatch.setattr(assets, "named", lambda folder, h: patch)
-    monkeypatch.setattr(makepsp, "PROFILE_ROOT", root, raising=False)
+    monkeypatch.setattr(makepsp, "PROFILE_ROOT", _profile(tmp_path / "profile"))
+
+
+def test_a_wrong_copy_is_refused_before_any_step(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The red-first seed of the up-front check: an EN copy with one scenario file of another payload is refused by the
+    profile's per-file hashes (bgi.copyset) before the inventories run (counts named, never a file's name)."""
+    _copies_as(monkeypatch, tmp_path, {**COPIES, "en": {"a" * 16: "9" * 64}})
     steps = Steps()
     rep = makepsp.make(_args(tmp_path, progress=False), steps)
     assert not rep.ok and rep.result["failed_step"] == "identify" and steps.argv == []
-    assert any("1 differ (" + "a" * 16 + ")" in line for line in rep.lines), rep.lines
+    assert any("refused:" in line and "1 of its 1 scenario files differ" in line for line in rep.lines), rep.lines
 
 
-def test_the_profiles_per_file_hashes_tell_each_copy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_versions_are_told_by_their_copies(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """HD + Steam: the JP and EN copies (and the KoHD patch's file); Steam: the EN copy alone; a set of the other
+    version is refused."""
+    _copies_as(monkeypatch, tmp_path, COPIES)
+    root = makepsp.PROFILE_ROOT
+    assert root is not None
+    ok = makepsp._identify("hd+steam", tmp_path / "jp", tmp_path / "en", tmp_path / "kohd", root)
+    assert ok.ok and "HD + Steam version" in ok.lines[0] and "every scenario file" in ok.lines[1]
+    assert makepsp._identify("steam", None, tmp_path / "en", None, root).ok
+    jp_as_steam = makepsp._identify("steam", None, tmp_path / "jp", None, root)
+    assert not jp_as_steam.ok and jp_as_steam.lines[0].startswith("refused: the JP copy alone makes no mode")
+
+
+def test_the_kohd_patch_is_told_by_its_scene_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from utsusemi.bgi import copycheck
+    from utsusemi.bgi.profiles.subahibi.judgements import KOHD_FILE
 
     root = _profile(tmp_path / "profile")
-    jp, en, kohd = copycheck.expected(root)
-    assert (
-        jp == {"a" * 16: "1" * 64, "b" * 16: "3" * 64} and en == {"a" * 16: "2" * 64} and kohd == {"c" * 16: KOHD_SHA}
-    )
-    v = copycheck.compare("en", en, {"a" * 16: "2" * 64, "d" * 16: "0" * 64})
-    assert not v.ok and v.extra == ("d" * 16,) and "1 extra" in v.text("the EN copy")
-    assert copycheck.compare("jp", jp, dict(jp)).ok
-    (tmp_path / "kohd").mkdir()
+    assert copycheck.expected(root) == {KOHD_FILE: KOHD_SHA}
+    patch = tmp_path / "scene.bin"
+    patch.write_bytes(b"another scene")
+    monkeypatch.setattr(assets, "named", lambda folder, h: patch)
+    v = copycheck.kohd(tmp_path, root, KOHD_FILE)
+    assert not v.ok and v.differ == (KOHD_FILE,) and "1 differ" in v.text("the KoHD patch")
     monkeypatch.setattr(assets, "named", lambda folder, h: None)
-    monkeypatch.setattr(copycheck, "found", lambda game: dict(jp) if Path(game).name == "jp" else dict(en))
-    got = copycheck.check(tmp_path / "jp", tmp_path / "en", tmp_path / "kohd", root, "c" * 16)
-    assert [(v.copy, v.ok) for v in got] == [("jp", True), ("en", True), ("kohd", False)]
-    assert got[2].missing == ("c" * 16,)
+    assert copycheck.kohd(tmp_path, root, KOHD_FILE).missing == (KOHD_FILE,)
 
 
 def test_a_check_without_kohd_compares_every_table_but_their_kohd_parts(tmp_path: Path) -> None:
@@ -316,3 +340,73 @@ def test_a_check_without_kohd_compares_every_table_but_their_kohd_parts(tmp_path
     got = data._with_kohd_of({"x": 9, "kohd_choice": [], "y": 2}, tmp_path, "ui.json", "kohd_choice")
     assert list(got.items()) == [("x", 9), ("kohd_choice", [3]), ("y", 2)]
     assert data.KOHD_PARTS == (("alignment/summary.json", "kohd"), ("ui.json", "kohd_choice"))
+
+
+def test_without_kohd_the_chapters_units_show_no_text_so_no_glyph_enters_the_font() -> None:
+    """The red-first seed of ruling LR-354: without the patch the KoHD chapter's units (unreachable) are blank - their
+    Japanese fallback would put CJK glyphs nobody sees into the font pack; every other unit keeps its text."""
+    from utsusemi.ir import text as tx
+
+    kohd, other = "f" * 16, "a" * 16
+    jp_line = chr(0x3042) + chr(0x3044)  # a synthetic Japanese line (two kana), built at run time (G-DATA-1)
+    by_id = {
+        f"{kohd}:10": tx.Text(f"{kohd}:10", "msg", "jp", "jp", (jp_line,), chr(0x3046)),
+        f"{other}:20": tx.Text(f"{other}:20", "msg", "en", "en", ("Hello.",), "Zq"),
+    }
+    texts = tx.Texts(by_id, (), (), {"msg.jp": 1, "msg.en": 1, "undecoded": 0})
+    got = tx.blank_files(texts, frozenset({kohd}))
+    k = got.by_id[f"{kohd}:10"]
+    assert (k.origin, k.paragraphs, k.speaker, k.ruby) == ("blank", ("",), "", ())
+    assert got.by_id[f"{other}:20"] == by_id[f"{other}:20"]
+    assert dict(got.counts) == {"msg.blank": 1, "msg.en": 1, "undecoded": 0}
+    assert not any(
+        chr(0x3040) <= ch <= chr(0x30FF) for t in got.by_id.values() for p in (*t.paragraphs, t.speaker) for ch in p
+    )
+
+
+def test_the_steam_version_runs_its_own_steps(tmp_path: Path, capsys: pytest.CaptureFixture[str], told: None) -> None:
+    """The Steam version (the EN copy alone, ruling LR-358): its inventory with its own sound, its dispatch facts, its
+    channels and a conversion of the Steam mode's inputs only; the card as in the HD version."""
+    steps = Steps()
+    rep = makepsp.make(_args(tmp_path, version="steam", jp=None, kohd=None), steps)
+    assert rep.ok, rep.lines
+    assert [a[0] for a in steps.argv] == ["inventory", "channels", "convert"]
+    assert "--skip-audio" not in steps.argv[0] and "--jp" not in steps.argv[0]
+    conv = steps.argv[2]
+    assert "--en-game" not in conv and "--align" not in conv and conv[conv.index("--game") + 1].endswith("en")
+    census = json.loads((tmp_path / "out" / "work" / "en" / "census" / "census.json").read_text(encoding="utf-8"))
+    assert census["dispatch_table"]  # the EN copy's dispatch facts
+    lines = [json.loads(x) for x in capsys.readouterr().err.splitlines()]
+    assert lines[-1] == {"step": 6, "of": 6, "name": "card", "state": "done"}
+    card = tmp_path / "out" / "PSP" / "GAME" / "utsusemi"
+    assert sorted(x.name for x in card.iterdir()) == ["EBOOT.PBP", "pack01.usp", "script00.usp"]
+
+
+def test_the_steam_inventory_is_the_copys_own_only_with_its_own_broken_voices(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The EN copy's inventory in the Steam mode (every sound decoded): a failure is accepted only as the copy's own
+    broken voices (profiles.subahibi.steam.BROKEN_VOICES), with its pictures decoding as the profile records."""
+    from utsusemi.bgi import copyset
+    from utsusemi.bgi.profile import PROFILE_DIR
+    from utsusemi.bgi.profiles.subahibi import steam
+
+    want = json.loads((PROFILE_DIR / "decode.json").read_text(encoding="ascii"))["copies"]["en"]["sha256"]
+    inv = tmp_path / "inv"
+    inv.mkdir()
+    (inv / "inventory.json").write_text(json.dumps({"decode": {"sha256": want}}), encoding="utf-8")
+    broken = sorted(steam.BROKEN_VOICES)[0]
+    from utsusemi.common import key_hash as real
+
+    monkeypatch.setattr("utsusemi.bgi.copyset.key_hash", lambda k: broken if k == "zqbroken" else real(k))
+
+    def entries(keys: list[str]) -> None:
+        rows = ["key,status"] + [f"{k},error" for k in keys] + ["zqok,ok"]
+        (inv / "entries.csv").write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+    entries(["zqbroken"])
+    assert copyset.steam_inventory_problems(inv) == []
+    entries(["zqbroken", "zqother"])
+    assert copyset.steam_inventory_problems(inv)[0].startswith("the inventory's failures")
+    (inv / "inventory.json").write_text(json.dumps({"decode": {"sha256": "0" * 64}}), encoding="utf-8")
+    assert "pictures decode to" in copyset.steam_inventory_problems(inv)[0]

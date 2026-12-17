@@ -88,7 +88,10 @@ logged, never an error screen (audio.md section 9).
   voice's header and blocks into the slot (class `US_LOADER_NOW`) and plays it there at full level; a replay that
   replaces one still reading cancels the old reads (`reads.c`, the stream slots' mechanism: each replay a tag, the
   cancels kept until the loader's ring has room). A stereo voice (its partner is resolved only on the main thread)
-  replays its left channel on both sides.
+  replays its left channel on both sides. `us_audio_replay_sounding` says whether the replay asked last is still read
+  or plays (main's count of replays asked against the thread's count of those ended: by its voice's end flag, a later
+  replay, a later play of the channel, or a voice it could not read), so the backlog view starts an entry's next
+  voice after it; `us_audio_replay_stop` (the view closing) cancels its reads and silences it.
 
 ## Resume
 

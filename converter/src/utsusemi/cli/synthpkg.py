@@ -419,4 +419,4 @@ def build(fonts: dict[Face, Path], shifted: bool = False) -> pk.Package:
 
     s = script()
     f, texts, _ = text(fonts, tg.PspTarget(fonts), s.units, s.characters, textlist.fading(s.speeds))
-    return pk.build(s, f, _assets(shifted), texts=texts, strings=strings(s.units), interface=interface())
+    return pk.build(s, f, _assets(shifted), texts=texts, strings=strings(s.units), interface=pk.Interface(*interface()))

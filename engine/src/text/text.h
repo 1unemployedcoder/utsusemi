@@ -6,7 +6,7 @@
 // copied from its unit block's pages, glyphs and runs when it is bound; the typing primitive that reveals a MSG's
 // glyphs at a speed of the script directory's speed table (script.md section 6, analysis note A-15); the sprites that
 // draw the shown page and its name plate, a shadow pass then a glyph pass, one GE sprite per glyph; and the backlog
-// ring, whose entries keep the MSG's site key, the voice they replay (by key, INV-TXT-1) and a copy of their glyphs
+// ring, whose entries keep the MSG's site key, the voices they replay (by key, INV-TXT-1) and a copy of their glyphs
 // in the backlog page store. Nothing is laid out here: every glyph comes positioned by the converter (ADR-0034).
 // `play` runs the ops and their waits and calls in here; `render` draws the window band (render.md section 3.3,
 // pass 10) through text's draw, its hook. Pure but for that draw, which emits through gpu: the host tests run all of
@@ -40,6 +40,8 @@
 #define US_TEXT_STORE_GLYPHS ((uint32_t)(US_BUDGET_TEXT_BACKLOG_STORE_BYTES / sizeof(us_text_glyph_t)))
 // The entries of the backlog ring.
 #define US_TEXT_BACKLOG_ENTRIES US_BUDGET_TEXT_BACKLOG_ENTRIES
+// The voices the backlog's entries keep, together.
+#define US_TEXT_BACKLOG_VOICES US_BUDGET_TEXT_BACKLOG_VOICES
 // A sprite's full opacity (us_text_sprite_t.level).
 #define US_TEXT_OPAQUE 255u
 // The palette of the shadow pass (us_text_clut); a glyph colour's is US_TEXT_CLUT_COLOUR + its colour index.
@@ -79,21 +81,30 @@ typedef struct us_text_typing_t {
     uint8_t pad[2];
 } us_text_typing_t;
 
-// A backlog entry: the site key of the MSG that ended its line (or of the op that added the page), the key and this
-// build's id of the voice it replays (0: none), its glyph records in the store (the name plate's first, then the
-// line's, rows of later pages below the earlier ones), and its window style and language.
+// A backlog entry: the site key of the MSG that ended its line (or of the op that added the page), the voices it
+// replays in turn (us_text_backlog_voice: those its line's messages took, in their order; none, one or more), its
+// glyph records in the store (the name plate's first, then the line's, rows of later pages below the earlier ones),
+// and its window style and language.
 typedef struct us_text_entry_t {
     us_key_site_t site;
-    uint64_t voice_key;
-    uint32_t voice;
-    uint32_t first;  // the store index of its first record
-    uint16_t plate;  // its name plate's records
-    uint16_t glyphs; // its line's records, after the plate's
+    uint32_t first;       // the store index of its first record
+    uint32_t voice_first; // the voice ring index of its first voice
+    uint16_t plate;       // its name plate's records
+    uint16_t glyphs;      // its line's records, after the plate's
+    uint16_t voices;      // its voices
     uint8_t style;
     uint8_t lang;
     uint8_t unresolved; // a load's entry not found again yet (keys only, no records: us_text_backlog_load)
-    uint8_t pad;
+    uint8_t pad[3];
 } us_text_entry_t;
+
+// A voice of a backlog entry: its key (what a game save keeps) and this build's asset id (what replays; 0 while a
+// load's entry is not found again).
+typedef struct us_text_voice_t {
+    uint64_t key;
+    uint32_t id;
+    uint32_t pad;
+} us_text_voice_t;
 
 // One page's part of a backlog line a load finds again (us_text_backlog_resolve): records [from, to) of page `page`.
 typedef struct us_text_part_t {
@@ -163,6 +174,11 @@ typedef struct us_text_t {
     us_text_entry_t entry[US_TEXT_BACKLOG_ENTRIES];
     uint32_t entry_head; // the oldest entry
     uint32_t entry_count;
+    // the voice ring: every entry's voices, the oldest entry's first, then the open line's
+    us_text_voice_t voice[US_TEXT_BACKLOG_VOICES];
+    uint32_t voice_head; // the oldest entry's first voice
+    uint32_t voice_used;
+    uint32_t line_voices; // the open line's, after every entry's
     // the open backlog line: its records already in the store (after every entry's), where it goes on on the shown
     // page, and how far later pages' rows are moved down
     uint32_t line_records;
@@ -466,17 +482,24 @@ void us_text_draw_picture(const us_text_panel_t *p, int32_t x, int32_t y, uint32
 
 // ---- the backlog (text.md section 6, ADR-0049) ---------------------------------------------------------------------
 
-// Ends the open backlog line (a MSG with line_end; script.md section 6): with `record` (the backlog records: not
-// MODE backlog_off) its glyphs since the line opened, on the shown page and the pages it left, and the name plate
-// it opened with become the newest entry, with `site` and the voice `voice` (an asset id of block `b`, the MSG's
-// unit; 0 none), whose key the block's key table gives; without `record` they are dropped. The oldest entries make
-// room in the ring and the store. The next line opens at the shown page's revealed end.
+// A message of the open backlog line took voice `voice` (an asset id of block `b`, the MSG's unit; 0: none, nothing
+// is kept): the line keeps it after the voices its earlier messages took, with the key the block's key table gives
+// (the original's backlog keeps every message's voice and replays them in turn, census `3bff02683e192e35:100-116`).
+// The oldest entries make room in the voice ring; a voice the open line's own fill out of the ring is not kept.
 US_THREADS(main)
-void us_text_line_end(us_text_t *t, const us_text_block_t *b, const us_key_site_t *site, uint32_t voice, bool record);
+void us_text_line_voice(us_text_t *t, const us_text_block_t *b, uint32_t voice);
+
+// Ends the open backlog line (a MSG with line_end; script.md section 6): with `record` (the backlog records: not
+// MODE backlog_off) its glyphs since the line opened, on the shown page and the pages it left, the name plate it
+// opened with and the voices its messages took (us_text_line_voice) become the newest entry, with `site`; without
+// `record` they are dropped. The oldest entries make room in the ring and the store. The next line opens at the shown
+// page's revealed end.
+US_THREADS(main)
+void us_text_line_end(us_text_t *t, const us_key_site_t *site, bool record);
 
 // Adds the records [first, end) of page `page` of block `b` with its name plate as the newest entry (BACKLOG_ADD's
-// page, a choice's log, a load's re-built entry) with `site` and `voice` (an asset id of `b`, 0 none); the open
-// line is dropped first. Errors: US_E_VM_BAD_OP for a page beyond the block's or a range beyond the page;
+// page, a choice's log) with `site` and the one voice `voice` (an asset id of `b`, 0 none); the open line, its voices
+// too, is dropped first. Errors: US_E_VM_BAD_OP for a page beyond the block's or a range beyond the page;
 // US_E_VM_BAD_HEADER for records that leave the block's or name a glyph beyond the font or a colour beyond the palette
 // (the backlog view draws them).
 US_THREADS(main)
@@ -495,26 +518,39 @@ bool us_text_backlog_entry(const us_text_t *t, uint32_t back, us_text_entry_t *o
 US_THREADS(main)
 us_text_glyph_t us_text_backlog_glyph(const us_text_t *t, const us_text_entry_t *e, uint32_t k);
 
+// Voice `k` of entry `e` (below its voices, asserted), in the order its line's messages took them.
+US_THREADS(main)
+us_text_voice_t us_text_backlog_voice(const us_text_t *t, const us_text_entry_t *e, uint32_t k);
+
 // Empties the backlog ring and the store, and drops the open line (a session's start, before a load's entries).
 US_THREADS(main)
 void us_text_backlog_clear(us_text_t *t);
 
-// Writes the backlog section of a game save (formats.toml [save.game] backlog) through `w`: the entry count (u32),
-// then oldest first each entry's site key and voice key. Errors: the writer's (US_E_SAVE_FAILED).
+// The backlog section's layout (formats.toml [save.game] backlog) us_text_backlog_save writes: each entry's voices.
+#define US_TEXT_BACKLOG_LAYOUT 2u
+// The layout before it, which us_text_backlog_load also reads: one voice key per entry.
+#define US_TEXT_BACKLOG_LAYOUT_OLD 1u
+
+// Writes the backlog section of a game save (formats.toml [save.game] backlog, layout US_TEXT_BACKLOG_LAYOUT) through
+// `w`: the entry count (u32), then oldest first each entry's site key, its voices' count (u32) and their keys.
+// Errors: the writer's (US_E_SAVE_FAILED).
 US_THREADS(main)
 US_MUST_CHECK us_err_t us_text_backlog_save(const us_text_t *t, us_serial_t *w);
 
 // Whether a site key the backlog section holds names a file of this package at its revision (the reader's check).
 typedef bool (*us_text_known_t)(void *ctx, const us_key_site_t *site);
 
-// Reads a backlog section written by us_text_backlog_save through `r`: each entry's keys, every site key with a file
-// checked by `known` (a key of no site, file and offset zero, is kept: its entry is dropped when found again). With
-// `apply` the backlog becomes those entries (the open line dropped), each unresolved: its keys, no records, until
-// play finds its line again (us_text_backlog_resolve, text.md section 6; ruling LR-35: lazily, when the backlog view
-// opens). Errors: US_E_SAVE_CORRUPT for a count beyond the ring, a key's padding or a short section;
-// US_E_SAVE_REVISION for a key `known` refuses. Nothing changes unless it returns US_OK with `apply`.
+// Reads a backlog section of layout `layout` through `r`: US_TEXT_BACKLOG_LAYOUT as us_text_backlog_save writes it,
+// or US_TEXT_BACKLOG_LAYOUT_OLD, one voice key per entry (zero: none), migrated to an entry of that one voice or none.
+// Each entry's keys, every site key with a file checked by `known` (a key of no site, file and offset zero, is kept:
+// its entry is dropped when found again). With `apply` the backlog becomes those entries (the open line dropped), each
+// unresolved: its keys, no records, until play finds its line again (us_text_backlog_resolve, text.md section 6;
+// ruling LR-35: lazily, when the backlog view opens). Errors: US_E_SAVE_CORRUPT for a count beyond the ring, voices
+// beyond the voice ring, a key's padding, a short section or a layout it does not read; US_E_SAVE_REVISION for a key
+// `known` refuses. Nothing changes unless it returns US_OK with `apply`.
 US_THREADS(main)
-US_MUST_CHECK us_err_t us_text_backlog_load(us_text_t *t, us_serial_t *r, bool apply, us_text_known_t known, void *ctx);
+US_MUST_CHECK us_err_t us_text_backlog_load(us_text_t *t, us_serial_t *r, uint32_t layout, bool apply,
+                                            us_text_known_t known, void *ctx);
 
 // The newest unresolved entry (all of them are older than every resolved one) into *out; false when none is left.
 US_THREADS(main)
@@ -522,13 +558,14 @@ bool us_text_backlog_unresolved(const us_text_t *t, us_text_entry_t *out);
 
 // Finds the newest unresolved entry's line again: the parts `parts[0 .. n)` of block `b`'s pages (n at least one; a
 // later page's rows below the earlier's by the earlier page's text height, as the line ran) and, in the ADV style, the
-// first part's page's name plate (a line of no glyph has none), with voice `voice` (an asset id of `b`, 0 none): its
-// records go into the store before every resolved entry's. When they do not fit, it and every older entry leave the
-// backlog (the oldest make room). Errors: US_E_VM_BAD_OP for a page beyond the block's or a range beyond its page,
+// first part's page's name plate (a line of no glyph has none): its records go into the store before every resolved
+// entry's, and each of its voices takes the asset id `b`'s key table gives its key; a voice whose key the table lacks
+// leaves the entry, counted in *dropped. When the records do not fit, it and every older entry leave the backlog (the
+// oldest make room). Errors: US_E_VM_BAD_OP for a page beyond the block's or a range beyond its page,
 // US_E_VM_BAD_HEADER for records that name a glyph beyond the font; nothing changes then (the caller drops the entry).
 US_THREADS(main)
 US_MUST_CHECK us_err_t us_text_backlog_resolve(us_text_t *t, const us_text_block_t *b, const us_text_part_t *parts,
-                                               uint32_t n, uint32_t voice);
+                                               uint32_t n, uint32_t *dropped);
 
 // Drops the newest unresolved entry (its line cannot be found again: no site, or another build's unit).
 US_THREADS(main)

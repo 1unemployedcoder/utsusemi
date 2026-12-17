@@ -3,8 +3,8 @@
 # Copyright (c) 2026 The Utsusemi Authors
 # Own work.
 # `make data-check GAME_JP=<dir> GAME_EN=<dir> KOHD=<dir> [DATA_OUT=<dir>] [ORACLE_FROM=<dir>]`: the converter on the
-# owner's real copies (optional; never part of `make check`, which needs no game data). All three
-# copies are required: a partial run checks less than the design cites and is a usage error.
+# owner's real copies (optional; never part of `make check`, which needs no game data). The HD mode needs all three
+# copies: a partial run checks less than the design cites and is a usage error; GAME_EN alone is the Steam mode (below).
 #
 # For each copy: `utsusemi inventory` (every entry of every archive decoded, Vorbis decoded
 # to PCM, movies decoded frame by frame) and `utsusemi census` (dispatch table, every scenario
@@ -102,10 +102,64 @@ if [[ -f "$MEASURED" ]]; then
 fi
 
 log() { printf '[data-check] %s\n' "$*"; }
+# The Steam mode (ruling LR-336; utsusemi.bgi.copyset): GAME_EN alone, the EN Steam copy (with JAST's full-content
+# patch: the profile knows that copy), no JP copy, no KoHD. Its inputs: the copy told by its hashes before any work
+# (tools/steamprofile.py identify: its scenario files the profile's EN copy's), its inventory with every sound decoded
+# (the port's sound is the EN copy's; its failures must be the copy's own broken voices, steam.BROKEN_VOICES, and its
+# pictures the profile's EN digest), its census, its sounds' channels, and the stamp the fast package checks
+# (tools/package.py inputs). INPUTS_ONLY=1 stops there; else one conversion in the Steam mode (`utsusemi convert` with
+# the EN copy alone, into DATA_OUT/steam: its checks must find nothing). The HD mode's checks that need the JP copy (the
+# command table, the alignment, the reference traces, T-REPRO, the names, the citations) are the HD data-check's.
+if [[ -n "$GAME_EN" && -z "$GAME_JP" && -z "$KOHD" ]]; then
+    [[ -d "$GAME_EN" ]] || { echo "data-check: $GAME_EN is not a directory" >&2; exit 2; }
+    cd "$ROOT/converter"
+    uv sync --locked --quiet
+    py() { uv run --locked python -I -B "$@"; }
+    log "steam: the copy told by its scenario files"
+    py "$ROOT/tools/steamprofile.py" identify --game "$GAME_EN" || { log "steam: not the EN copy the profile knows"; exit 3; }
+    "$ROOT/tools/build-openbgi.sh"
+    status=0
+    log "steam: inventory of $GAME_EN (every sound decoded)"
+    uv run --locked utsusemi inventory --game "$GAME_EN" --out "$DATA_OUT/en/inventory" || true  # its verdict: next
+    if ! py "$ROOT/tools/steamprofile.py" identify --game "$GAME_EN" --inventory "$DATA_OUT/en/inventory"; then
+        log "steam: inventory FAILED (its failures are not the copy's own broken voices, or its pictures not the EN copy's)"
+        status=1
+    fi
+    log "steam: census of $GAME_EN"
+    if ! uv run --locked utsusemi census --game "$GAME_EN" --out "$DATA_OUT/en/census"; then
+        log "steam: census FAILED (see $DATA_OUT/en/census/census.md)"
+        status=1
+    fi
+    log "steam: channels: every sound of the EN copy measured"
+    if ! uv run --locked utsusemi channels --inventory "$DATA_OUT/en/inventory/inventory.json" --game "$GAME_EN" \
+            --out "$DATA_OUT/channels"; then
+        log "steam: channels FAILED"
+        status=1
+    fi
+    rm -f "$DATA_OUT/inputs.json"
+    if [[ $status -eq 0 ]] && ! py "$ROOT/tools/package.py" inputs --data "$DATA_OUT" --write; then
+        log "steam: inputs stamp FAILED"
+        status=1
+    fi
+    if [[ "$INPUTS_ONLY" == "1" || $status -ne 0 ]]; then
+        if [[ $status -eq 0 ]]; then log "steam: inputs green -> $DATA_OUT (INPUTS_ONLY)"; else log "FAILED"; fi
+        exit $status
+    fi
+    log "steam: the conversion of the EN copy alone (passes 1-10, the package; its checks must find nothing)"
+    if ! uv run --locked utsusemi convert --game "$GAME_EN" --census-dir "$DATA_OUT/en/census" \
+            --inventory "$DATA_OUT/en/inventory/entries.csv" --channels "$DATA_OUT/channels/channels.json" \
+            --out "$DATA_OUT/steam"; then  # no MEASURED: the PSP runs measured the HD package's sites, not the EN copy's
+        log "steam: conversion FAILED (its findings above)"
+        status=1
+    fi
+    if [[ $status -eq 0 ]]; then log "steam: all green -> $DATA_OUT"; else log "FAILED"; fi
+    exit $status
+fi
 if [[ -z "$GAME_JP" || -z "$GAME_EN" || -z "$KOHD" ]]; then
-    echo "usage: make data-check GAME_JP=<FANZA FVHD folder> GAME_EN=<Steam folder> KOHD=<patch folder> [DATA_OUT=<dir>]" \
+    echo "usage: make data-check GAME_JP=<the JP HD edition folder> GAME_EN=<Steam folder> KOHD=<patch folder> [DATA_OUT=<dir>]" \
         "[ORACLE_FROM=<earlier DATA_OUT>]" >&2
-    echo "data-check: all three copies are required (a partial run is not a data check)" >&2
+    echo "   or: make data-check GAME_EN=<Steam folder> [DATA_OUT=<dir>] (the Steam mode: the EN copy alone)" >&2
+    echo "data-check: the HD mode needs all three copies (a partial run is not a data check)" >&2
     exit 2
 fi
 for copy in "$GAME_JP" "$GAME_EN" "$KOHD"; do

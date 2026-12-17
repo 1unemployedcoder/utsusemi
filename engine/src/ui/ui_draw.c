@@ -69,30 +69,62 @@ void us_ui_prims_art(us_ui_prims_t *l, uint32_t item, int32_t x, int32_t y, uint
     l->p[l->n++] = (us_ui_prim_t){.kind = US_UI_PRIM_ART, .x = x, .y = y, .index = item, .opacity = opacity};
 }
 
+void us_ui_prims_art_part(us_ui_prims_t *l, uint32_t item, us_gpu_rect_t part, int32_t x, int32_t y, uint32_t opacity) {
+    US_ASSERT(item < us_ui_menuart_count() && l->n < US_UI_PRIMS && part.x1 > part.x0 && part.y1 > part.y0);
+    l->p[l->n++] = (us_ui_prim_t){.kind = US_UI_PRIM_ART, .r = part, .x = x, .y = y, .index = item, .opacity = opacity};
+}
+
 void us_ui_prims_hex(us_ui_prims_t *l, uint64_t value, uint32_t digits, int32_t x, int32_t y) {
     US_ASSERT(digits >= 1u && digits <= 16u && l->n < US_UI_PRIMS);
     l->p[l->n++] =
         (us_ui_prim_t){.kind = US_UI_PRIM_HEX, .x = x, .y = y, .index = digits, .opacity = US_UI_FULL, .value = value};
 }
 
+// The mark of the mode that runs in the reading's corner (runtime.ui.params.mode): Skip while skip mode runs, else
+// Auto while auto mode is on, else none.
+void us_ui_mode_prims(const us_ui_frame_t *f, us_ui_prims_t *l) {
+    if (!f->session || (!f->skipping && !f->auto_mode)) {
+        return;
+    }
+    const int32_t x = (int32_t)US_BUDGET_UI_MODE_X;
+    const int32_t y = (int32_t)US_BUDGET_UI_MODE_Y;
+    us_ui_prims_fill(l,
+                     (us_gpu_rect_t){(int16_t)x, (int16_t)y, (int16_t)(x + (int32_t)US_BUDGET_UI_MODE_W),
+                                     (int16_t)(y + (int32_t)US_BUDGET_UI_MODE_H)},
+                     US_BUDGET_UI_MODE_COLOUR);
+    (void)us_ui_prims_run(l, US_UI_PRIM_TEXT, f->skipping ? US_UI_TEXT_SKIP : US_UI_TEXT_AUTO,
+                          x + (int32_t)US_BUDGET_UI_MODE_PAD_X, y + (int32_t)US_BUDGET_UI_MODE_PAD_Y,
+                          US_BUDGET_UI_MODE_LEVEL);
+}
+
+// Draws picture prim `p` (art, a choice's option, the save screen's snapshot, the gallery's) at its opacity.
+static void draw_picture(const us_ui_prim_t *p) {
+    const uint32_t level = p->opacity * US_TEXT_OPAQUE / US_UI_FULL;
+    if (p->kind == US_UI_PRIM_ART && p->r.x1 > p->r.x0) { // a part of its rectangle
+        us_ui_menuart_draw_part(p->index, &p->r, p->x, p->y, level);
+    } else if (p->kind == US_UI_PRIM_ART) {
+        us_ui_menuart_draw(p->index, p->x, p->y, level);
+    } else if (p->kind == US_UI_PRIM_THUMB) {
+        us_ui_save_thumb_draw(&p->r, level);
+    } else if (p->kind == US_UI_PRIM_GALLERY) {
+        us_ui_gallery_draw(p, level);
+    } else {
+        us_ui_choice_draw_picture(us_ui_choice_state(), p->index, p->x, p->y, level);
+    }
+    us_gpu_modulate(0xFFFFFFFFu); // gpu's base modulation for the fills after it
+}
+
 void us_ui_emit(const us_ui_prims_t *l, const us_text_t *t, us_text_glyph_t *buf) {
     bool blending = false;
     for (uint32_t i = 0; i < l->n; i++) {
         const us_ui_prim_t *p = &l->p[i];
-        if (p->kind == US_UI_PRIM_ART || p->kind == US_UI_PRIM_CHOICE || p->kind == US_UI_PRIM_THUMB) { // pictures
+        if (p->kind == US_UI_PRIM_ART || p->kind == US_UI_PRIM_CHOICE || p->kind == US_UI_PRIM_THUMB ||
+            p->kind == US_UI_PRIM_GALLERY) { // pictures
             if (!blending) {
                 us_gpu_blend(&k_over);
                 blending = true;
             }
-            const uint32_t level = p->opacity * US_TEXT_OPAQUE / US_UI_FULL;
-            if (p->kind == US_UI_PRIM_ART) {
-                us_ui_menuart_draw(p->index, p->x, p->y, level);
-            } else if (p->kind == US_UI_PRIM_THUMB) {
-                us_ui_save_thumb_draw(&p->r, level);
-            } else {
-                us_ui_choice_draw_picture(us_ui_choice_state(), p->index, p->x, p->y, level);
-            }
-            us_gpu_modulate(0xFFFFFFFFu); // gpu's base modulation for the fills after it
+            draw_picture(p);
             continue;
         }
         if (p->kind != US_UI_PRIM_FILL) {

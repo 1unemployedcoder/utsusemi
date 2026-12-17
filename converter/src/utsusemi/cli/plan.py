@@ -51,7 +51,7 @@ def build(
     costliest frames' display lists per unit, `cli.cost`, and pass 9's unit-block plan, `ir.blocks`, whose hook places
     the callees' `PRELOAD`s once the back end gives the blocks' sizes) and what it cannot hand over
     (`ir.plan.check`)."""
-    from ..bgi import curves, decisions, resolve
+    from ..bgi import curves, decisions, gallery, resolve
     from ..bgi.profiles.subahibi import procedures
     from ..gen import params
     from ..ir import plan as pl
@@ -74,9 +74,16 @@ def build(
     sounds = pl.sounds(routes, cls, chosen(aspects), resolve.lengths(resolver))
     menus = {k: tuple(v.payload for v in m.buttons) for k, m in game.menus.items()}
     others = pl.others(pl.named(units), tracks(game), menus)
+    # the gallery's definition and its viewer pictures (ADR-0076; ui.md section 2 Gallery): sites from the lowered
+    # units; the Steam mode (the EN copy lowered, `bgi.copyset`) has none yet: the EN copy's gallery (its own pages,
+    # buttons and flags) is a follow-up, so its title offers no Extra (a conscious compromise, ruling LR-336)
+    units_by = {n: lw.unit for n, lw in game.units.items()}
+    shown = gallery.definition(game.gallery, units_by, resolver) if game.copy == "jp" else None
+    others += pl.gallery_pictures(shown, cls)
     refs = {s.identity for u in units for s in u.curves()}
     refs |= {kf[6] for a in others if a.track is not None for kf in a.track.keyframes}
     unit_plans = tuple(unit_plan(game, layouts, n, added[n]) for n in names)
+    extra_entry, extra_flag = title_extra(game)
     plan = pl.Plan(
         unit_plans,
         tuple(sorted([*pictures, *sounds, *others], key=lambda a: a.identity)),
@@ -94,11 +101,20 @@ def build(
         preloads=blocks.hook({u.unit.name: u.unit for u in unit_plans}),
         blocks=blocks,
         entry=game.entry,
-        extra_entry=game.extra,
-        extra_flag=procedures.TITLE_EXTRA_FLAG if game.extra else 0,
+        extra_entry=extra_entry,
+        extra_flag=extra_flag,
+        gallery=shown,
     )
     room = (gv.MAGNIFY_STRIDE_PX, gv.MAGNIFY_ROWS)  # the magnify copy (spec/vram.toml, ruling LR-85)
     return plan, pl.check(plan) + pl.magnify(units, room) + speed_check(plan.speeds) + lost
+
+
+def title_extra(game: Game) -> tuple[str, int]:
+    """The script header's extra_entry and extra_flag (ruling LR-210): the lowered game's extra root and the profile's
+    flag that shows it; ("", 0) when the copy holds none."""
+    from ..bgi.profiles.subahibi import procedures
+
+    return game.extra, (procedures.TITLE_EXTRA_FLAG if game.extra else 0)
 
 
 def chosen(aspects: Mapping[str, Aspect]) -> Callable[[str], Aspect | None]:
@@ -211,7 +227,8 @@ def facts(plan: Plan) -> JsonObject:
     whether the unit-block preload plan is given, and the saves (ruling LR-35): the resumable sites (each captures:
     every asset live there is keyed by its unit's block, every `CALL` has a site keying its return point), the
     `CALL` sites, the keys the units add for their saves and their bytes; the speed table's fades against its glyph
-    intervals."""
+    intervals; the gallery's counts (`bgi.gallery.facts`)."""
+    from ..bgi import gallery
     from ..psp import textlist
 
     added = [len(u.saves) for u in plan.units]
@@ -241,4 +258,5 @@ def facts(plan: Plan) -> JsonObject:
         "unsized": len(plan.unsized),
         "provisional_movies": len(plan.provisional),
         "unit_block_preloads": plan.preloads is not None,
+        "gallery": gallery.facts(plan.gallery),  # its entries, pictures (those no command shows), replays, tracks
     }

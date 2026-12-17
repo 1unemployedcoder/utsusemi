@@ -53,6 +53,18 @@ turned into data or into op values (ADR-0019); library scenes become units reach
 (ADR-0018), each `CALL`'s mode (push, tail, terminal) its continuation's (`ir.calls`, ruling LR-64); debug commands
 refused.
 
+**Two modes (ruling LR-336; `copyset`).** The copies given make the mode, each copy told by the SHA-256 of its scenario
+files against the profile's alignment tables and its pictures by its decode digest (decode.json): the HD mode lowers
+the JP copy and takes its English from the EN copy and the fan translation (everything in this section); the Steam mode
+lowers the EN copy alone - its own scenes, text, pictures, sound and movies, no KoHD chapter (the copy has none: the
+title shows no entry for it). The EN copy is another build of the game (its token streams lack the JP copy's added
+voices and ruby and differ in places), so what the profile states of a JP site states the EN copy's site beside it
+(the text-flood's message, the cropped choice, the EN copy's movie archive and broken voice: `profiles/subahibi/steam.py`,
+`procedures.py`, `interface.py`), and the owner's cameras reach the EN copy's shots through `steammap` (the token
+streams aligned, then the shot's content compared picture by picture), into the profile's `framing-steam.json` and
+`hints-steam.json` (tools/steamprofile.py, from both copies); a shot no camera reaches keeps the default rule and is
+listed. The Steam mode has no reference trace of its own: its skip pacing is the JP reference's.
+
 **Picture sources (ADR-0088, critic C-09).** For every picture the front end compares the JP
 copy's version with the EN copy's version of the same name (decoded pixels, as `ui.json` already
 does) and classifies the difference automatically, without anyone viewing the pictures (the PLAN

@@ -135,6 +135,9 @@ void us_app_requests(us_app_t *a) {
         a->header.extra_entry != US_FORMATS_SCRIPT_HEADER_EXTRA_NONE) {
         us_app_session_start(a, a->header.extra_entry); // the title's extra chapter the package names (LR-210)
     }
+    if ((r & US_UI_REQ_REPLAY) != 0u && a->view.state == US_APP_TITLE && us_ui_replay_unit() < a->header.units) {
+        us_app_session_start(a, us_ui_replay_unit()); // the gallery's scene replay (8ba14d69f5ae208f:141-144)
+    }
     if ((r & US_UI_REQ_EXIT) != 0u && (a->view.overlays & (uint32_t)US_APP_EXITING) == 0u) {
         us_app_end_note(a, US_APP_WHY_EXIT, US_OK); // the menus' exit (ruling LR-261): HOME's quit's path
         a->view = us_app_transition(a->view, US_APP_EV_EXIT);

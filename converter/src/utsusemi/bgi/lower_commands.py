@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from functools import cache
 
+from ..common import key_hash
 from ..gen import ops as g
 from ..gen import params
 from ..gen import vram as gv
@@ -16,7 +17,7 @@ from ..ir import model as ir
 from ..ir.placement import BAND
 from . import curves, motion, slots
 from .lower_emit import COV, FULL, Emit, LowerError, sort_key
-from .profiles.subahibi import procedures
+from .profiles.subahibi import procedures, steam
 from .resolve import MUSIC, PICTURE, SE, VOICE, Resolver, derived
 from .specialize import Array
 
@@ -101,6 +102,8 @@ def _voice(e: Emit) -> None:
         ch, asset, vol = 0, e.asset(VOICE, 1), FULL
     else:
         ch, asset, vol = e.i(1), e.asset(VOICE, 2), e.i(3) * 2
+    if key_hash(asset.identity) in steam.BROKEN_VOICES:  # a voice its copy cannot give: the line stays silent
+        return
     e.op("VOICE_PLAY", ch=ch, asset=asset, volume=vol, character=e.resolver.character(asset))
     e.voice = asset
 

@@ -535,13 +535,14 @@ static void case_choice_fade(void) {
     us_ui_frame(&s_frame);
 }
 
-// The backlog over the entries: opened on the newest; two presses of up select the third newest.
+// The backlog over the entries, each with a voice (the cursor is only ever on such an entry: text.md section 6):
+// opened on the newest; two presses of up select the third newest.
 static void case_backlog(void) {
     for (uint32_t i = 0; i < ENTRIES; i++) {
         const us_key_site_t site = {.file = 0x1234u, .src = 0x40u + i, .kind = 1};
         const uint32_t page = k_entry_page[i];
         const uint32_t glyphs = page == PAGE_PLATED ? 2u : 3u;
-        if (us_text_backlog_page(&s_text, &s_block, page, 0, glyphs, &site, 0) != US_OK) {
+        if (us_text_backlog_page(&s_text, &s_block, page, 0, glyphs, &site, 1u + i) != US_OK) {
             smoke_put("ui.backlog.entries", "fail");
             return;
         }

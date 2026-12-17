@@ -30,13 +30,13 @@ enum {
 };
 
 static uint8_t s_pic[64u * 1024u * 3u];
-static uint8_t s_layout[4u + 24u * 96u];
+static uint8_t s_layout[sizeof(us_ui_layout_t) + (size_t)24u * 96u];
 
 // An art item: role `role`, state `state`, the picture (the ui class's asset 1) rectangle (sx, sy) of ROW_W x ROW_H
 // at (x, y), arguments a0, a1.
 static uint32_t item(uint32_t at, uint32_t role, uint32_t state, int32_t x, int32_t y, uint32_t sx, uint32_t a0,
                      uint32_t a1) {
-    uint8_t *p = s_layout + 4u + (size_t)24u * at;
+    uint8_t *p = s_layout + sizeof(us_ui_layout_t) + (size_t)24u * at;
     p[0] = (uint8_t)role;
     p[1] = (uint8_t)state;
     us_test_put16(p + 2, 1u);
@@ -131,7 +131,7 @@ static void with_art(void) {
     s_art_items = art_package();
     const uint32_t bytes = us_test_picture(s_pic, (uint32_t)sizeof s_pic, 0, PIC_TX, PIC_TY, 1, 7);
     static us_test_asset_t ui[2];
-    ui[0] = (us_test_asset_t){s_layout, 4u + 24u * s_art_items, 0};
+    ui[0] = (us_test_asset_t){s_layout, (uint32_t)sizeof(us_ui_layout_t) + 24u * s_art_items, 0};
     ui[1] = (us_test_asset_t){s_pic, bytes, us_test_picture_meta(s_pic, 0)};
     s_ui_assets = ui;
     s_ui_count = 2;
@@ -383,11 +383,14 @@ static void check_config_speakers(void) {
 // The layout's art items kept, or refused: a count past the bytes, an unknown role.
 static void check_menuart_set(void) {
     const uint32_t n = art_package();
-    US_TEST_CHECK(us_ui_menuart_set(s_layout, 4u + 24u * n) == US_OK && us_ui_menuart_count() == n);
+    US_TEST_CHECK(us_ui_menuart_set(s_layout, (uint32_t)sizeof(us_ui_layout_t) + 24u * n) == US_OK &&
+                  us_ui_menuart_count() == n);
     US_TEST_CHECK(us_ui_menuart_find(R(TITLE_EXIT), 1u) >= 0 && us_ui_menuart_find(R(BACKLOG_FRAME), 0u) < 0);
-    US_TEST_CHECK(us_ui_menuart_set(s_layout, 4u + 24u * n - 1u) == US_E_VM_BAD_HEADER && us_ui_menuart_count() == 0u);
-    s_layout[4] = 0xEEu;
-    US_TEST_CHECK(us_ui_menuart_set(s_layout, 4u + 24u * n) == US_E_VM_BAD_HEADER && "an unknown role");
+    US_TEST_CHECK(us_ui_menuart_set(s_layout, (uint32_t)sizeof(us_ui_layout_t) + 24u * n - 1u) == US_E_VM_BAD_HEADER &&
+                  us_ui_menuart_count() == 0u);
+    s_layout[sizeof(us_ui_layout_t)] = 0xEEu;
+    US_TEST_CHECK(us_ui_menuart_set(s_layout, (uint32_t)sizeof(us_ui_layout_t) + 24u * n) == US_E_VM_BAD_HEADER &&
+                  "an unknown role");
     US_TEST_CHECK(us_ui_menuart_set(NULL, 0) == US_OK && us_ui_menuart_count() == 0u && "no layout: no art");
 }
 
@@ -459,7 +462,7 @@ static void check_save_art(void) {
 static void check_refused(void) {
     with_art();
     for (uint32_t k = 0; k < s_art_items; k++) {
-        us_test_put16(s_layout + 4u + (size_t)24u * k + 2u, 7u); // asset 7 of the ui class: none
+        us_test_put16(s_layout + sizeof(us_ui_layout_t) + (size_t)24u * k + 2u, 7u); // asset 7 of the ui class: none
     }
     US_TEST_CHECK(package());
     s_h.titled = true;

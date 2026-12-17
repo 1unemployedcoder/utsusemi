@@ -200,10 +200,12 @@ fields = [
 item = { size = 16, fields = ["label text-id u32", "enable_gflag u16", "x u16", "y u16", "pad u8[6]"] }
 
 [ui.layout]                          # the interface layout (ui.md section 2): the ui class's asset 0, resident from boot
-size = 4
+size = 8
 fields = [
   { name = "count", type = "u16", doc = "the items after this header, at most ui.layout.pieces_max; item k's picture is the ui class's asset k + 1, an [asset.picture] (8888, one frame, at native scale: drawn 1:1)" },
   { name = "art", type = "u16", doc = "the menus' art items ([ui.art]) after the pieces' items, at most ui.art.max" },
+  { name = "gallery", type = "u16", doc = "the ui class's asset holding the gallery's definition ([ui.gallery]; ADR-0076), read whole at boot; zero: none (no Extra button on the title)" },
+  { name = "pad", type = "u16" },
 ]
 item = { size = 16, fields = ["piece u16", "pad u16", "x i16", "y i16", "colour u32", "shadow u32"] }
 # item `piece`: which interface piece (`pieces`), each at most once; x, y: its picture's full frame's top-left on the
@@ -226,12 +228,84 @@ fields = [
   { name = "sy", type = "u16" },
   { name = "w", type = "u16" },
   { name = "h", type = "u16" },
-  { name = "arg0", type = "u32", doc = "its role's argument: a config widget's setting (`settings`), a speaker button's speaker; else none (zero)" },
+  { name = "arg0", type = "u32", doc = "its role's argument: a config widget's setting (`settings`), a speaker button's speaker, a page tab's page; else none (zero)" },
   { name = "arg1", type = "u32", doc = "a config widget's value: a choice button's value; a slider's squares in the low byte and the step between them in the next (px; its item the first square); a speaker button's global flag, whose setting lets it be switched (greyed until then); else none (zero)" },
 ]
-roles = { title_bg = 0, title_new_game = 1, title_continue = 2, title_load = 3, title_extra = 4, title_config = 5, title_exit = 6, menu_save = 7, menu_load = 8, menu_quick_save = 9, menu_quick_load = 10, menu_last_choice = 11, menu_backlog = 12, menu_auto = 13, menu_skip = 14, menu_config = 15, menu_hide = 16, menu_title = 17, menu_exit = 18, config_bg = 19, config_choice = 20, config_slider = 21, config_voice = 22, backlog_frame = 23, backlog_knob = 24, save_bg = 25, save_tab = 26, save_slot = 27, save_panel = 28, confirm_yes = 29, confirm_no = 30 }
-max = 160
+roles = { title_bg = 0, title_new_game = 1, title_continue = 2, title_load = 3, title_extra = 4, title_config = 5, title_exit = 6, menu_save = 7, menu_load = 8, menu_quick_save = 9, menu_quick_load = 10, menu_last_choice = 11, menu_backlog = 12, menu_auto = 13, menu_skip = 14, menu_config = 15, menu_hide = 16, menu_title = 17, menu_exit = 18, config_bg = 19, config_choice = 20, config_slider = 21, config_voice = 22, backlog_frame = 23, backlog_knob = 24, save_bg = 25, save_tab = 26, save_slot = 27, save_panel = 28, confirm_yes = 29, confirm_no = 30, title_gallery = 31, title_cg = 32, title_replay = 33, title_music = 34, title_back = 35, gallery_bg = 36, gallery_tab = 37, gallery_frame = 38, replay_bg = 39, replay_tab = 40, replay_frame = 41, music_bg = 42, music_list = 43 }
+# the gallery's roles (ui.md section 2 Gallery): title_gallery the title's Extra button, title_cg ... title_back the column it
+# opens (the copy's second title column, 01b1723b5f91e89c:389-446); gallery_* the CG pages, replay_* the scene replay's pages
+# (8ba14d69f5ae208f modes 0 and 1), music_* the music room (4b401a0b439fd476): a tab's arg0 its page; a frame's x, y its offset
+# from a thumbnail's top-left (drawn under every entry the page holds); music_list one picture of the room's buttons per state,
+# its rows the tracks' (the [ui.gallery_track] rows)
+max = 256
 settings = { text_speed = 0, auto_wait = 1, window = 2, skip_unread = 3, effects = 4, music = 5, se = 6, voice = 7, voice_stop = 8, skip_after_choice = 9, auto_after_choice = 10, master = 11 }  # ui_config.c's rows (the copy's, display mode left out: ruling LR-285)
+
+[ui.gallery]                         # the gallery's definition (ui.md section 2 Gallery; ADR-0076): the ui class's asset [ui.layout] gallery names, read whole at boot
+size = 32
+fields = [
+  { name = "entries", type = "u16", doc = "the CG pages' entries ([ui.gallery_entry]) after this header, by page then slot" },
+  { name = "replays", type = "u16", doc = "the scene replay's entries ([ui.gallery_replay]) after them, by page then slot" },
+  { name = "contents", type = "u16", doc = "[ui.gallery_content] records after them: each CG entry's run, in its order" },
+  { name = "tracks", type = "u16", doc = "the music room's tracks ([ui.gallery_track]) after the contents, in its order" },
+  { name = "bits", type = "u32", doc = "u32 seen-bit indices after the tracks: each content's run ([save.system] seen's command bits)" },
+  { name = "pages", type = "u8", doc = "the CG pages (each a tab)" },
+  { name = "replay_pages", type = "u8" },
+  { name = "thumb_w", type = "u8", doc = "a CG thumbnail's size on the screen, px (each state of its strip in its sheet)" },
+  { name = "thumb_h", type = "u8" },
+  { name = "replay_w", type = "u8", doc = "a scene replay thumbnail's size on the screen, px" },
+  { name = "replay_h", type = "u8" },
+  { name = "open_flag", type = "u16", doc = "the global flag that shows the title's Extra button (`01b1723b5f91e89c:355-366`)" },
+  { name = "music_flag", type = "u16", doc = "the global flags either of which shows the music room's button (`01b1723b5f91e89c:412-424`)" },
+  { name = "music_flag2", type = "u16" },
+  { name = "pad", type = "u8[8]" },
+]
+
+[ui.gallery_entry]                   # a CG entry (0x139 of the gallery's list, 803a0b6401936de5): shown when any of its contents was seen
+size = 16
+fields = [
+  { name = "page", type = "u8" },
+  { name = "slot", type = "u8", doc = "its place in its page's grid, row-major" },
+  { name = "contents", type = "u16", doc = "its pictures ([ui.gallery_content]) from `first`, in the viewer's order" },
+  { name = "first", type = "u16" },
+  { name = "sheet", type = "u16", doc = "the ui class's asset holding its thumbnail: its first state (as shown) at (sx, sy), its second (under the cursor) right of it, a pixel apart" },
+  { name = "sx", type = "u16" },
+  { name = "sy", type = "u16" },
+  { name = "x", type = "i16", doc = "its thumbnail's top-left on the screen, px" },
+  { name = "y", type = "i16" },
+]
+
+[ui.gallery_content]                 # a picture of a CG entry: seen once any original command showing it ran
+size = 12
+fields = [
+  { name = "picture", type = "u32", doc = "its viewer picture: an asset id (pack.h US_PACK_ID) of an [asset.picture] at canvas scale, 8888, one frame (its alpha crop drawn as such)" },
+  { name = "first_bit", type = "u32", doc = "its seen bits from here in the bits' run: the commands that show it" },
+  { name = "bit_count", type = "u16" },
+  { name = "pad", type = "u16" },
+]
+
+[ui.gallery_replay]                  # a scene replay entry (0x13a of the replay's list, 66b7594e6fdace7a)
+size = 16
+fields = [
+  { name = "page", type = "u8" },
+  { name = "slot", type = "u8" },
+  { name = "gflag", type = "u16", doc = "the global flag that unlocks it" },
+  { name = "unit", type = "u16", doc = "the script unit its session starts at ([script.unit] index)" },
+  { name = "sheet", type = "u16", doc = "its thumbnail as a CG entry's, replay_w wide" },
+  { name = "sx", type = "u16" },
+  { name = "sy", type = "u16" },
+  { name = "x", type = "i16" },
+  { name = "y", type = "i16" },
+]
+
+[ui.gallery_track]                   # a track of the music room (4b401a0b439fd476:67-78)
+size = 12
+fields = [
+  { name = "stream", type = "u32", doc = "its music: an asset id (pack.h US_PACK_ID) of a stream; zero: the package holds none (its button dimmed)" },
+  { name = "sx", type = "u16", doc = "its button: a rectangle of the music_list items' picture, drawn at the item's place plus (sx, sy)" },
+  { name = "sy", type = "u16" },
+  { name = "w", type = "u16" },
+  { name = "h", type = "u16" },
+]
 
 # ------------------------------------------------------------------------------------------
 # Script pack (class script): a small resident directory + one block per unit (ADR-0085)
@@ -396,11 +470,11 @@ fields = [
 
 [text.ui]                            # the interface text block (ui.md section 2; rulings LR-7 #4, LR-28): the text-class pack's asset 0
 layout = "a block of [unit.block]'s layout holding only pages ([text.page], style 3) and their glyphs ([text.glyph]): no code, sites, seen rows, runs, asset keys, pairs or variants. Page `id` is interface text `id` (engine/src/ui/ui.h us_ui_text_t), its glyph records placed in the area it is drawn in: a label (a button's, a config value's, a notice's, a line's label) on one line of the choice window's text area (runtime.text.params.window.choice), a message in the error screen's message area (runtime.ui.params.error text_w, text_h, lines), a digit as one glyph at the area's left edge, a date's mark (slash, colon, dash) as one glyph centred in a digit's cell (runtime.ui.params.error digit_pitch). From id `characters` + the script directory's character count on, one page per [text.strings] entry in its order: that save string laid out centred in the save screen's panel lines (runtime.ui.params.save line_w, at the small size, at most line_rows lines). A text that names a button has two layouts: `id` with the circle as the confirm button, the id after it with the cross. An id with no text is a page of no glyphs. Our words, English (ADR-0032's fallback is the game's text, not the port's)"
-ids = { new_game = 0, continue = 1, load = 2, hide_window = 3, config = 4, save = 5, quick_save = 6, quick_load = 7, last_choice = 8, backlog = 9, auto = 10, skip = 11, title = 12, text_speed = 13, auto_wait = 14, skip_unread = 15, effects = 16, music = 17, se = 18, voice = 19, on = 20, off = 21, saving = 22, loading = 23, code = 24, site = 25, quit = 26, retry = 28, window = 30, extra = 31, hint_menu = 32, hint_choice = 34, hint_config = 36, hint_backlog = 38, hint_save = 40, exit = 42, ask_overwrite = 43, hint_to_load = 44, yes = 45, no = 46, ask_title = 47, ask_exit = 48, voice_stop = 49, skip_after_choice = 50, auto_after_choice = 51, master = 52, hint_load = 53, hint_to_save = 55, hint_back = 56, hint_page = 58, slash = 59, colon = 60, dash = 61 }
-two_layouts = ["quit", "retry", "hint_menu", "hint_choice", "hint_config", "hint_backlog", "hint_save", "hint_load", "hint_back"]  # the ids whose text names the confirm button (and the cancel one): `id` (circle confirms), `id` + 1 (cross)
-digits = 62  # the 16 hex digits 0-9, a-f, one glyph each: ids digits .. digits + 15
-errors = 78  # error code -(family << 8 | n), family and n below 16: its message at errors + 2 (16 family + n), two layouts (spec/errors.toml)
-characters = 590  # derived: the voice mute table's characters' names, one each in [script.character] order, from here ([[derive]])
+ids = { new_game = 0, continue = 1, load = 2, hide_window = 3, config = 4, save = 5, quick_save = 6, quick_load = 7, last_choice = 8, backlog = 9, auto = 10, skip = 11, title = 12, text_speed = 13, auto_wait = 14, skip_unread = 15, effects = 16, music = 17, se = 18, voice = 19, on = 20, off = 21, saving = 22, loading = 23, code = 24, site = 25, quit = 26, retry = 28, window = 30, extra = 31, hint_menu = 32, hint_choice = 34, hint_config = 36, hint_backlog = 38, hint_save = 40, exit = 42, ask_overwrite = 43, hint_to_load = 44, yes = 45, no = 46, ask_title = 47, ask_exit = 48, voice_stop = 49, skip_after_choice = 50, auto_after_choice = 51, master = 52, hint_load = 53, hint_to_save = 55, hint_back = 56, hint_page = 58, slash = 59, colon = 60, dash = 61, gallery = 62, cg = 63, replay = 64, music_room = 65, back = 66, hint_gallery = 67, hint_replay = 69, hint_music = 71 }
+two_layouts = ["quit", "retry", "hint_menu", "hint_choice", "hint_config", "hint_backlog", "hint_save", "hint_load", "hint_back", "hint_gallery", "hint_replay", "hint_music"]  # the ids whose text names the confirm button (and the cancel one): `id` (circle confirms), `id` + 1 (cross)
+digits = 73  # the 16 hex digits 0-9, a-f, one glyph each: ids digits .. digits + 15
+errors = 89  # error code -(family << 8 | n), family and n below 16: its message at errors + 2 (16 family + n), two layouts (spec/errors.toml)
+characters = 601  # derived: the voice mute table's characters' names, one each in [script.character] order, from here ([[derive]])
 
 [text.strings]                       # the save list's strings (system.md section 1; ruling LR-74): the text-class pack's asset 1
 size = 8
@@ -455,7 +529,7 @@ sections = [
   { name = "position", owner = "vm", fields = "resume key.site; call stack: depth u8 + limits.call_depth × key.site of return points; lflag bits in u32 words (limits.lflag); lwork i32 (limits.lwork); rng u32; modes u32; session_us u64: the VM's virtual time at the save, in us: the session's clock, which a load resumes (script.md section 5: a resumed wait ends where it would have, by the time less its vblank's; the motion manager's tick grid and the rain layer's redraws run on that clock from the session's start, so they keep their phase, ruling W3-R47); flags u8: bit 0 step_presented, set when the resume op's step presents at its virtual start by script.md section 5's presents rule (something drawn since the vblank before that start, a running effect's request, a scroll, the shown particle layer, a rain redraw or a flipbook's pattern falling due; nothing while a screen quake holds presents), which a load restores as the state of the step it resumes in, so the resumed op's first pass (a MSG's first typing poll, a CHOICE's open yields) waits for the next vblank exactly where the uninterrupted run's does (ruling W3-R55 M6; how many resumable starts set it over the planning run: `ir/timeline.json` `clock.resumable_state.presented`)" },
   { name = "scene", owner = "scene", fields = "background (key.asset, offset, scale in canvas units, tint); limits.objects objects (key.asset, x, y, scale in canvas units, angle, origin, opacity, sort key, blend, flags, flipbook frame, scroll, the mask's key.asset or none: OBJ_MASK); camera; window style, visibility and the button-bar bit (WINDOW_BAR) (not the faded mark of a CHOICE: every session starts unfaded, a loaded one too, script.md section 10); filter, blur, magnify, diffusion step and levels; the pending staged batch; each object's outgoing layer (key.asset, transform in canvas units, opacity, sort key, elapsed ms, duration); every running tween, track, motion and effect fade as (start, end, elapsed ms, duration, key.curve) in canvas units — never curve indices, stored scales or page ids; the original's own threads as of the resume op's virtual start (script.md section 5, rulings W3-R43, W3-R47): the animation queue's messages in order (kind free or start, object, a start's pattern interval in us) and whether its head, a free of a running animation, has had its first pass; each running flipbook (object, the us since the pass that started it, its pattern interval in us); each removal record (object, the us left to its fade's end, zero once it has ended, taken, posted); each running frame sequence (the background's, and the one a background change replaces until its fade ends: the us since its anchor, the us left until it ends or none, ruling W3-R59)" },
   { name = "text", owner = "text", fields = "nothing but the window state: the page is rebuilt at load from the resume MSG key (the PAGE op preceding it in the unit and every MSG between them are re-revealed), so a re-laid-out page still shows lines 1..n-1 (INV-DATA-3)" },
-  { name = "backlog", owner = "text", fields = "up to 128 [s:modules:runtime.text.params.backlog_entries=128] entries: key.site of the MSG + voice key.asset" },
+  { name = "backlog", owner = "text", fields = "up to 128 [s:modules:runtime.text.params.backlog_entries=128] entries, oldest first: key.site of the MSG, then its voices: count u32 and that many key.asset, the voices its line's messages took in their order (at most 256 [s:modules:runtime.text.params.backlog_voices=256] over all entries); the layout before it, one voice key.asset per entry (zero: none), read and migrated" },
   { name = "audio", owner = "audio", fields = "12 [s:bytecode:limits.music_channels=12] music channels (key.asset, volume, running ramp, sample position); looping SE channels (key.asset, volume, block position); the line's voice (key.asset: restarted from its start on load); timer base" },
   { name = "effects", owner = "fx", fields = "particles and rain parameters and seed (the fields are restarted from their parameters on load, ADR-0050)" },
   { name = "info", owner = "play", fields = "key.site of the SAVE_INFO ops for scene name and comment; date" },
@@ -467,7 +541,7 @@ sections = [
   { name = "header", owner = "save", fields = "magic USSS u8[4], version u16, flags u16, crc32 u32 (of the record after this field), size u32 (the record's bytes: a load reads the record by it, whatever length the utility reports), generation u32 (incremented by every save write of any kind; QA/QB and SYSA/SYSB pick the valid record with the higher generation)" },
   { name = "newest", owner = "save", fields = "slot u8 (the newest game save as save knows it: its place in Continue's scan order, QA, QB, then the manual slots, plus one; zero when none is known), pad u8[3] (zero), generation u32 (its generation; zero with no slot): a game save that completes names itself, the record following at the next safe point; Continue loads the save named when it is valid and of that generation, else reads every game save (ruling LR-56)" },
   { name = "flags", owner = "vm", fields = "gflag bits in u32 words (limits.gflag), gwork i32 (limits.gwork)" },
-  { name = "seen", owner = "play", fields = "revision_set u8[8] (SHA-256 prefix over all file revisions); seen bitset: one bit per original command and per command-less statement of the base machine (a store, jump, branch or return), by file and source offset, the original's seen flags (ADR-0075, ruling W3-R31; runtime.play.params.seen_bytes); seen_cg bitset (by key.asset); seen_movie bitset" },
+  { name = "seen", owner = "play", fields = "revision_set u8[8] (SHA-256 prefix over all file revisions); seen bitset: one bit per original command and per command-less statement of the base machine (a store, jump, branch or return), by file and source offset, the original's seen flags (ADR-0075, ruling W3-R31; runtime.play.params.seen_bytes), which the gallery's unlocks read too (a picture is seen once a command that shows it ran: ui.md section 2 Gallery); seen_cg bitset (written empty: unused); seen_movie bitset" },
   { name = "slots", owner = "save", optional = true, fields = "the slot index (the save screen's, the owner's decision of 2026-12-12): known u8 (zero: not known, nothing follows: a record whose build had no index, or one written before the index was learnt; one: known), pad u8[3] (zero); when known, per manual slot S01 .. (runtime.save.params.slots) in order: state u8 (save.h us_save_slot_state_t: empty, valid, or unreadable: a save there whose record did not pass), pad u8[3] (zero), generation u32 (a valid slot's; zero otherwise), written: year u16, month u8, day u8, hour u8, minute u8, second u8, pad u8 (the local time this build wrote it at; all zero: unknown, a slot found by a read), info u8[US_SAVE_SLOT_INFO_BYTES] (its writer's: ui's, the scene's and the comment's SAVE_INFO sites, zero for a slot found by a read)" },
   { name = "config", owner = "ui", fields = "volumes (music, SE, voice, master), text speed, auto wait, skip unread, effects on/off (default on), voice stop, skip and auto after a choice, the message window's transparency, per-speaker voice mutes (by key), button layout; the layout before this one (no master, voice stop or after-choice rows, mutes by voice prefix) read and migrated (ruling LR-286 (c))" },
 ]

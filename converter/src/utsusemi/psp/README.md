@@ -14,7 +14,7 @@
 | **Source** | own |
 | **Why (ADR)** | ADR-0058, ADR-0005, ADR-0009, ADR-0010, ADR-0013, ADR-0020, ADR-0025, ADR-0047, ADR-0056, ADR-0057 |
 | **Invariants it owns** | INV-DATA-2, INV-MEM-6, INV-AUD-4, INV-CONV-4 |
-| **Tests** | `converter/tests/conftest.py`, `converter/tests/test_budget.py`, `converter/tests/test_cache_keys.py`, `converter/tests/test_calls.py`, `converter/tests/test_clocked.py`, `converter/tests/test_cost.py`, `converter/tests/test_ir.py`, `converter/tests/test_layout.py`, `converter/tests/test_makepsp.py`, `converter/tests/test_plan.py`, `converter/tests/test_play_hostrun.py`, `converter/tests/test_product_path.py`, `converter/tests/test_psmf.py`, `converter/tests/test_psp_atlas.py`, `converter/tests/test_psp_bytecode.py`, `converter/tests/test_psp_derived.py`, `converter/tests/test_psp_framelist.py`, `converter/tests/test_psp_mp3.py`, `converter/tests/test_psp_pack.py`, `converter/tests/test_psp_pcm.py`, `converter/tests/test_psp_textlist.py`, `converter/tests/test_psp_texture.py`, `converter/tests/test_psp_uiart.py`, `converter/tests/test_psp_uimenu.py`, `converter/tests/test_psp_uitext.py`, `converter/tests/test_psp_vag.py`, `converter/tests/test_psp_voicelines.py`, `converter/tests/test_route.py`, `converter/tests/test_target.py`, `converter/tests/test_text_codec.py`, `converter/tests/test_xfade.py` |
+| **Tests** | `converter/tests/conftest.py`, `converter/tests/test_budget.py`, `converter/tests/test_cache_keys.py`, `converter/tests/test_calls.py`, `converter/tests/test_clocked.py`, `converter/tests/test_cost.py`, `converter/tests/test_ir.py`, `converter/tests/test_layout.py`, `converter/tests/test_makepsp.py`, `converter/tests/test_plan.py`, `converter/tests/test_play_hostrun.py`, `converter/tests/test_product_path.py`, `converter/tests/test_psmf.py`, `converter/tests/test_psp_atlas.py`, `converter/tests/test_psp_bytecode.py`, `converter/tests/test_psp_derived.py`, `converter/tests/test_psp_framelist.py`, `converter/tests/test_psp_mp3.py`, `converter/tests/test_psp_pack.py`, `converter/tests/test_psp_pcm.py`, `converter/tests/test_psp_textlist.py`, `converter/tests/test_psp_texture.py`, `converter/tests/test_psp_uiart.py`, `converter/tests/test_psp_uigallery.py`, `converter/tests/test_psp_uimenu.py`, `converter/tests/test_psp_uimenu_jp.py`, `converter/tests/test_psp_uitext.py`, `converter/tests/test_psp_vag.py`, `converter/tests/test_psp_voicelines.py`, `converter/tests/test_route.py`, `converter/tests/test_target.py`, `converter/tests/test_text_codec.py`, `converter/tests/test_xfade.py` |
 <!-- /gen:module -->
 
 ## How and why
@@ -94,13 +94,23 @@ vocabulary (A-DEP-2 and the vocabulary rule of `docs/design/style.md` section 8,
   layout pass lays a line, a text naming the confirm button in two layouts, encoded as a block of pages and glyphs
   only: the text class's first asset; the PSP buttons' hints (ruling LR-261) laid out flush right, the confirm and
   cancel buttons swapped in the second layout. Error `UiTextError`.
-- `uimenu` — the menus' art (ui.md §2, formats.toml `[ui.art]`, ruling LR-261): the copy's title, in-game menu and
-  config relaid at the game's scale with their backgrounds cut to the screen's centred band, ours among the copy's
-  buttons, packed per screen into sheets (an identical picture once) and written as art items after the layout's
-  pieces (at most the format's count). Error `UiMenuError`.
+- `uimenu` — the menus' art (ui.md §2, formats.toml `[ui.art]`, ruling LR-261): the EN copy's title, in-game menu,
+  config and save screen relaid at the game's scale with their backgrounds cut to the screen's centred band, ours among
+  the copy's buttons (the EN-only mode's: ruling LR-336); the elements and their packing per screen into sheets (an
+  identical picture once) as art items after the layout's pieces (at most the format's count), for both sources. Error
+  `UiMenuError`.
+- `uimenu_jp` — the full set's menus' art (rulings LR-330, LR-336): the JP copy's title, in-game menu, config and save
+  screen at the game's scale, its buttons as shown and (under the cursor) pressed, ours among them, the config's
+  Japanese labels replaced by ours (`uilabel.relabel`), as `uimenu`'s elements.
+- `uigallery` — the gallery's art and definition (ui.md §2 Gallery, formats.toml `[ui.gallery]`): the title's Extra
+  button and the column it opens, the CG and scene replay pages (tabs cut from the copy's two tab pictures and right-aligned,
+  the CG grid's rows closed up to end on the screen), each entry's frame and thumbnail as one picture per state
+  on its page's sheet, the music room's buttons, and the definition's records made with the pack's ids, unit indices
+  and seen bits. Error `UiGalleryError`.
 - `uilabel` — a button the copy does not have in the look of those it has (ruling LR-261): the siblings' plate (per
   pixel their median), their labels' ink, edge and letter height measured against it, our label rendered by FreeType
-  from the pinned latin face on it. Error `UiLabelError`.
+  from the pinned latin face on it (from their common left edge where they are flush left); `relabel` (ruling
+  LR-330): a picture's own label lifted out and ours drawn in its place in its ink. Error `UiLabelError`.
 - `savestrings` — the save list's strings (formats.toml `[text.strings]`, ruling LR-74): the scene name or comment
   each `SAVE_INFO` sets (`ir.text.save_strings`), UTF-8, keyed by the op's site and sorted: the text class's second asset,
   which `ui` reads for a save's subtitle and detail; `read` decodes one back (the re-read checks each key names a

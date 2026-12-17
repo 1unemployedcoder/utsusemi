@@ -128,6 +128,6 @@
 
 ## Not yet
 
-- The chapter menu's unit, the gallery's unlocks (Stage 4, ruling LR-74), the splash: their data does not exist yet.
+- The chapter menu's unit and the splash: their data does not exist yet.
 - video's suspend and resume (VIDEO step 2, `us_video_suspend` beside audio's suspend, `us_video_resume` after
   `us_audio_resume`): wired when that lane merges.
