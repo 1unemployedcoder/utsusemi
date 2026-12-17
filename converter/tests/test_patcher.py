@@ -40,7 +40,7 @@ def test_the_kohd_box_goes_only_with_hd(tmp_path: Path) -> None:
     p.use_kohd = False
     assert p.problems() == [] and "--kohd" not in p.command() and "--jp" not in p.command()
     p.version = "hd+steam"
-    assert p.problems() == ["HD + Steam needs the KoHD patch in this version of the patcher: tick KoHD."]
+    assert p.problems() == [] and "--kohd" not in p.command()  # the KoHD chapter left out
 
 
 def test_what_stops_a_run_is_said_before_it_starts(tmp_path: Path) -> None:
@@ -74,7 +74,10 @@ def test_progress_lines_and_the_outcome_in_the_players_words() -> None:
     card = Path("/x/out/PSP/GAME/utsusemi")
     ok, words = Patcher.outcome(json.dumps({"ok": True, "result": {"card": str(card)}}), 0)
     assert ok and words == f"Done. Copy the folder PSP from {card.parents[2]} to the memory card's root."
-    refused = {"ok": False, "result": {"failed_step": "align"}, "lines": ["make-psp: align: align: FAIL wrong copy: x"]}
+    refused = {
+        "ok": False,
+        "result": {"failed_step": "align", "problems": ["make-psp: align: align: FAIL wrong copy: x"]},
+    }
     ok, words = Patcher.outcome(json.dumps(refused), 1)
     assert not ok and words.startswith("Refused at the step align: ") and "wrong copy" in words
     ok, words = Patcher.outcome(json.dumps({"ok": False, "error": {"message": "the KoHD patch goes only..."}}), 2)

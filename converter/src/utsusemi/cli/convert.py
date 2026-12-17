@@ -150,14 +150,17 @@ def middle(
     from ..ir import residency
     from ..psp import target
     from . import plan, preload, textlayout, timeline
-    from .ir import _pictures, lowered
+    from .ir import _pictures, lowered, without_kohd
 
     game_dir = common.existing(a.game, "game copy", folder=True)
     entries = common.existing(a.inventory, "inventory entries")
     en_entries = common.existing(a.en_inventory, "EN inventory entries")
+    no_kohd = bool(getattr(a, "no_kohd", False))
     game, resolver = lowered(game_dir, Path(a.census_dir), entries)
+    if no_kohd:  # the KoHD chapter without its entry (ruling LR-348)
+        game = without_kohd(game)
     bad = [f"lower: unit {common.fnv1a64(n.encode()):016x} site {p.src:#x}: {p.what}" for n, p in game.unsettled()]
-    texts, _, bad2 = textlayout.run_text(game, common.existing(a.align, "alignment folder", folder=True))
+    texts, _, bad2 = textlayout.run_text(game, common.existing(a.align, "alignment folder", folder=True), not no_kohd)
     layouts, _, bad3 = textlayout.run_layout(game, texts, Path(a.fonts))
     en = resolve.read_inventory(en_entries, pi.SPEAKERS)
     copies = (game_dir, common.existing(a.en_game, "EN copy", folder=True))
@@ -265,6 +268,12 @@ def add_convert(sub: Sub) -> None:
         "from their source into its voices/ (psp.voicelines)",
     )
     s.add_argument("--fonts", default=str(FONTS), help="the pinned fonts' folder (tools/setup.sh --install)")
+    s.add_argument(
+        "--no-kohd",
+        action="store_true",
+        help="without the KoHD patch: its chapter has no entry (no title button; its units, unreachable, keep every "
+        "other check; the text pass does not compare its counts)",
+    )
     s.add_argument(
         "--middle",
         help="keep the middle (game, layouts, resolver, plan) pickled in this file outside the repository, for the "

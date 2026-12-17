@@ -251,3 +251,25 @@ def test_a_players_homebrew_off_the_pin_is_taken_only_when_asked_and_recorded(
     _brew(other, "lame", "0.1_1", "lame", "not a version line", monkeypatch)
     with pytest.raises(common.ToolVersionError, match="prints no lame version"):
         common.resolve("lame")
+
+
+def test_a_players_fetched_encoder_is_its_publishers_pinned_build(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With $UTSUSEMI_TOOLS=fetched (make-psp --fetch-encoders, Windows) a Homebrew tool resolves to the fetched build
+    (common.fetch, which keeps it only at its SHA-256) and `taken` names that build for the manifest; a built tool and
+    an explicit executable are unchanged."""
+    from utsusemi.common import fetch
+
+    exe = _script(tmp_path / "cache" / "x264", 'echo "x264 0.165.3222 b35605a"')
+    asked: list[tuple[str, str]] = []
+
+    def fetched(formula: str, binary: str, versions: Path) -> Path:
+        asked.append((formula, binary))
+        return exe
+
+    monkeypatch.setattr(fetch, "executable", fetched)
+    monkeypatch.setattr(fetch, "platform_key", lambda: "windows-x64")
+    monkeypatch.setenv(runner.TOOLS_ENV, runner.FETCHED)
+    assert common.resolve("x264") == exe and asked == [("x264", "x264.exe" if sys.platform == "win32" else "x264")]
+    assert runner.taken("x264").startswith("r3222 (fetched https://artifacts.videolan.org/")

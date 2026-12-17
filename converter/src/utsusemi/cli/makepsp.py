@@ -11,6 +11,7 @@ measured.json), the EBOOT is the runtime's product build given to it.
                       [--measured FILE] [--fonts DIR] [--cache DIR] [--workers N] [--progress] [--json]
 
 The steps, each one of the converter's own commands on folders under OUT/work (outside the repository):
+0. the copies told by the profile's per-file hashes (bgi.copycheck): a wrong copy is refused within seconds;
 1. `inventory` of the JP copy; 2. `inventory` of the EN copy (its sounds are the JP copy's);
 3. the census's dispatch table from the profile (OUT/work/jp/census/census.json: what pass 1 reads);
 4. `align --check --profile-dispatch`: the copies checked against the profile - a JP copy other than the one the
@@ -41,7 +42,8 @@ if TYPE_CHECKING:
 
 VERSIONS = ("hd+steam", "steam")
 TITLE = "utsusemi"  # the card's folder under PSP/GAME (engine: us_app_paths)
-STEPS = ("inventory-jp", "inventory-en", "dispatch", "align", "channels", "convert", "card")
+STEPS = ("identify", "inventory-jp", "inventory-en", "dispatch", "align", "channels", "convert", "card")
+PROFILE_ROOT: Path | None = None  # the game profile folder (None: bgi.profile.PROFILE_DIR; the tests give their own)
 EN_AUDIO = "not consumed: audio comes from JP"  # the EN copy's sounds (data-check's form)
 
 Runner = Callable[[list[str]], Report]
@@ -88,6 +90,8 @@ def make(a: argparse.Namespace, run: Runner = run_command) -> Report:
     from ..bgi.profile import PROFILE_DIR
     from ..psp import pbp
 
+    root = PROFILE_ROOT or PROFILE_DIR
+
     if a.version == "steam":
         raise UsageError(
             "make-psp: the Steam-only version is not in this build yet (lane ENONLY); use --version hd+steam"
@@ -96,8 +100,6 @@ def make(a: argparse.Namespace, run: Runner = run_command) -> Report:
         raise UsageError("make-psp: the KoHD patch goes only with the HD copy (--version hd+steam)")
     if not a.jp:
         raise UsageError("make-psp: --version hd+steam needs the JP HD copy (--jp)")
-    if not a.kohd:  # the text pass checks the KoHD files' counts against the alignment's (textlayout.cross_check)
-        raise UsageError("make-psp: HD + Steam without the KoHD patch is not in this build yet: give --kohd")
     jp = common.existing(a.jp, "the JP HD copy", folder=True)
     en = common.existing(a.en, "the EN Steam copy", folder=True)
     kohd = common.existing(a.kohd, "the KoHD patch folder", folder=True) if a.kohd else None
@@ -105,23 +107,26 @@ def make(a: argparse.Namespace, run: Runner = run_command) -> Report:
     if why := pbp.check_product(eboot):
         raise UsageError(f"make-psp: {why}")
     measured = common.existing(a.measured or PROFILE_DIR / "measured.json", "the PSP's measured times")
-    if getattr(a, "any_homebrew_version", False):  # the player's Homebrew, off the pins (common.runner)
+    if getattr(a, "any_homebrew_version", False) or getattr(a, "fetch_encoders", False):  # a player's encoders
         import os
 
         from ..common import runner
 
-        os.environ[runner.TOOLS_ENV] = runner.ANY_HOMEBREW
+        if a.any_homebrew_version and a.fetch_encoders:
+            raise UsageError("make-psp: --any-homebrew-version or --fetch-encoders, not both")
+        os.environ[runner.TOOLS_ENV] = runner.FETCHED if a.fetch_encoders else runner.ANY_HOMEBREW
     out = _fresh(Path(a.out))
     work = out / "work"
     inv_jp, inv_en = work / "jp" / "inventory", work / "en" / "inventory"
     progress = Progress(a.progress)
-    passes: list[tuple[str, list[str] | Callable[[], None]]] = [
+    passes: list[tuple[str, list[str] | Callable[[], Report | None]]] = [
+        ("identify", lambda: _identify(jp, en, kohd, root)),
         ("inventory-jp", ["inventory", "--game", str(jp), "--out", str(inv_jp)]),
         (
             "inventory-en",
             ["inventory", "--game", str(en), "--out", str(inv_en), "--skip-audio", EN_AUDIO, "--jp", str(jp)],
         ),
-        ("dispatch", lambda: _write_census(work / "jp" / "census", PROFILE_DIR)),
+        ("dispatch", lambda: _write_census(work / "jp" / "census", root)),
         (
             "align",
             [
@@ -173,6 +178,7 @@ def make(a: argparse.Namespace, run: Runner = run_command) -> Report:
                 str(work / "channels" / "channels.json"),
                 "--measured",
                 str(measured),
+                *([] if kohd else ["--no-kohd"]),
                 "--fonts",
                 str(a.fonts),
                 "--out",
@@ -185,21 +191,35 @@ def make(a: argparse.Namespace, run: Runner = run_command) -> Report:
     lines: list[str] = []
     for i, (name, what) in enumerate(passes):
         progress(i, "start")
-        if callable(what):
-            what()
+        rep = what() if callable(what) else run(what)
+        if rep is None:
             progress(i, "done")
             continue
-        rep = run(what)
         lines += [f"make-psp: {name}: {line}" for line in rep.lines[-3:]]
         if not rep.ok:
             progress(i, "failed")
-            return Report(False, _result(out, a, name, None), (*lines, *(f"make-psp: {name}: {x}" for x in rep.lines)))
+            failed = tuple(f"make-psp: {name}: {x}" for x in rep.lines)
+            return Report(False, _result(out, a, name, None, failed), (*lines, *failed))
         progress(i, "done")
     progress(len(STEPS) - 1, "start")
     card = _card(out, eboot, work / "package")
     progress(len(STEPS) - 1, "done")
     lines.append(f"make-psp: copy {path_text(card.parent.parent)} onto the memory card's root (PSP/GAME/{TITLE})")
     return Report(True, _result(out, a, None, card), tuple(lines))
+
+
+def _identify(jp: Path, en: Path, kohd: Path | None, root: Path) -> Report:
+    """The copies told by the profile's per-file hashes before any other step (bgi.copycheck)."""
+    from ..bgi import copycheck
+    from ..bgi.profiles.subahibi.judgements import KOHD_FILE
+
+    names = {
+        "jp": "the JP HD copy",
+        "en": "the EN Steam copy (with JAST's full-content patch)",
+        "kohd": "the KoHD patch",
+    }
+    got = copycheck.check(jp, en, kohd, root, KOHD_FILE)
+    return Report(all(v.ok for v in got), {}, tuple(v.text(names[v.copy]) for v in got))
 
 
 def _write_census(folder: Path, root: Path) -> None:
@@ -218,7 +238,9 @@ def _card(out: Path, eboot: Path, package: Path) -> Path:
     return card
 
 
-def _result(out: Path, a: argparse.Namespace, failed: str | None, card: Path | None) -> common.JsonObject:
+def _result(
+    out: Path, a: argparse.Namespace, failed: str | None, card: Path | None, problems: tuple[str, ...] = ()
+) -> common.JsonObject:
     files = sorted(card.iterdir()) if card is not None else []
     return {
         "version": a.version,
@@ -228,6 +250,7 @@ def _result(out: Path, a: argparse.Namespace, failed: str | None, card: Path | N
         "card": path_text(card) if card is not None else None,
         "card_files": len(files),
         "card_bytes": sum(f.stat().st_size for f in files),
+        "problems": list(problems),  # the failing step's lines (a refusal names its check): what the patcher shows
     }
 
 
@@ -252,6 +275,12 @@ def add_make_psp(sub: Sub) -> None:
     s.add_argument("--cache", help="the encoding cache's folder (default: OUT/work/package/cache)")
     s.add_argument("--workers", type=int, help="encoding processes (default: half the CPU count)")
     s.add_argument("--progress", action="store_true", help="each step's start and end as a JSON line on stderr")
+    s.add_argument(
+        "--fetch-encoders",
+        action="store_true",
+        help="fetch ffmpeg, lame and x264 from their publishers' pinned builds into the user's data folder (Windows; "
+        "each kept only at its SHA-256, its licence notice shown and kept)",
+    )
     s.add_argument(
         "--any-homebrew-version",
         action="store_true",

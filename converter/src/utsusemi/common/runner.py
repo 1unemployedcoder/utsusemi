@@ -45,6 +45,7 @@ from .repo import REPO_ROOT
 VERSIONS = REPO_ROOT / "tools" / "versions.toml"
 TOOLS_ENV = "UTSUSEMI_TOOLS"
 ANY_HOMEBREW = "homebrew-any"  # a player's conversion: Homebrew's version of a tool when its pin's keg is absent
+FETCHED = "fetched"  # a player's conversion: the encoders fetched from their publishers (common.fetch; Windows)
 TOOLS_DIR = REPO_ROOT / ".tools"
 
 
@@ -171,10 +172,16 @@ def _any_version(name: str, tool: BrewTool, exe: Path, keg: str) -> str:
 def taken(name: str) -> str:
     """The version of tool `name` a conversion takes now: its pin, or with $UTSUSEMI_TOOLS=homebrew-any the keg
     found off the pin, `<keg> (pinned <pin>)` (the manifest records it)."""
+    pin = pins(VERSIONS)[name]
+    tool = TOOLS[name]
+    if isinstance(tool, BrewTool) and os.environ.get(TOOLS_ENV) == FETCHED:
+        from . import fetch
+
+        p = fetch.pins(VERSIONS, fetch.platform_key()).get(tool.formula)
+        return f"{p.version} (fetched {p.url}, pinned {pin})" if p else f"none fetched (pinned {pin})"
     exe = resolve(name)
     st = exe.stat()
     got = _checked(name, str(exe), st.st_mtime_ns, st.st_size, str(VERSIONS))
-    pin = pins(VERSIONS)[name]
     return pin if got == pin else f"{got} (pinned {pin})"
 
 
@@ -268,11 +275,26 @@ def _checked(name: str, exe: str, mtime_ns: int, size: int, versions: str) -> st
     return _built_version(name, tool, Path(exe), pin, Path(versions))
 
 
+def _fetched(name: str, tool: BrewTool, versions: Path) -> Path:
+    """A player's encoder from its publisher's pinned build (common.fetch: kept only at its SHA-256, each file checked
+    against its record at every use)."""
+    import sys
+
+    from . import fetch
+
+    binary = f"{name}.exe" if sys.platform == "win32" else name
+    return fetch.executable(tool.formula, binary, versions)
+
+
 def resolve(name: str, executable: Path | None = None, versions: Path = VERSIONS) -> Path:
     """The executable of tool `name` (or `executable`, an explicit path to the same tool), checked
-    against its pin: ToolMissingError when absent, ToolVersionError when off the pin."""
+    against its pin: ToolMissingError when absent, ToolVersionError when off the pin. With $UTSUSEMI_TOOLS=fetched
+    a Homebrew tool is its publisher's pinned build instead (`_fetched`)."""
     if name not in TOOLS:
         raise ToolMissingError(f"{name}: not a tool the converter knows (common.runner.TOOLS)")
+    tool = TOOLS[name]
+    if executable is None and isinstance(tool, BrewTool) and os.environ.get(TOOLS_ENV) == FETCHED:
+        return _fetched(name, tool, versions)
     exe = executable if executable is not None else default_path(name)
     tool = TOOLS[name]
     hint = f"run {tool.build}" if isinstance(tool, BuiltTool) else f"brew install {tool.formula}"

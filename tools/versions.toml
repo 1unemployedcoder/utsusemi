@@ -281,3 +281,32 @@ libusb = "1.0.30"
 [host]
 apple_clang = "21.0.0"
 uv = "0.12.15"
+
+# The encoders a player's conversion fetches from their publishers on first use where no Homebrew pin can be met
+# (`utsusemi make-psp --fetch-encoders`, utsusemi.common.fetch; lane PUBLISH, ruling LR-348; Windows: macOS keeps the
+# Homebrew fallback). Each: the build's URL and SHA-256 (confirmed by hashing a download on 2026-12-17), its version
+# as the manifest records it, the files kept from it (archive member -> file name; "" the download itself), its
+# licence and where its source is. Utsusemi redistributes none of them.
+[player_encoders.windows-x64.ffmpeg]
+url = "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-16-13-58/ffmpeg-n9.1-53-gc00b149001-win64-lgpl-9.1.zip"
+sha256 = "c651731d7fc9cb04d51140dad9e2b4c24fbef58d9cfb5bdffba82c61347b5f5a"
+version = "n9.1-53-gc00b149001"
+licence = "LGPL-2.1-or-later (the build's LICENSE.txt, kept beside it)"
+source = "https://github.com/FFmpeg/FFmpeg at commit c00b149001; the build scripts: https://github.com/FFmpeg-Builds/FFmpeg-Builds"
+files = { "ffmpeg-n9.1-53-gc00b149001-win64-lgpl-9.1/bin/ffmpeg.exe" = "ffmpeg.exe", "ffmpeg-n9.1-53-gc00b149001-win64-lgpl-9.1/bin/ffprobe.exe" = "ffprobe.exe", "ffmpeg-n9.1-53-gc00b149001-win64-lgpl-9.1/LICENSE.txt" = "LICENSE.txt" }
+
+[player_encoders.windows-x64.x264]
+url = "https://artifacts.videolan.org/x264/release-win64/x264-r3222-b35605a.exe"
+sha256 = "ca622e7a1ed7efd0953d8dbb9eb08672ca45d80ce962d63d637b79462a7de3ed"
+version = "r3222"
+licence = "GPL-2.0-or-later"
+source = "https://code.videolan.org/videolan/x264 at commit b35605a (VideoLAN's build)"
+files = { "" = "x264.exe" }
+
+[player_encoders.windows-x64.lame]
+url = "https://www.rarewares.org/files/mp3/lame-4.1-x64.zip"
+sha256 = "4886be3ead4f5532d7dfaf221ef25c21056957a73750a782f88bece776bcff19"
+version = "4.1"
+licence = "LGPL-2.0-or-later"
+source = "https://lame.sourceforge.io (the build: https://www.rarewares.org)"
+files = { "lame.exe" = "lame.exe", "lame_enc.dll" = "lame_enc.dll", "libmpg123-0.dll" = "libmpg123-0.dll" }

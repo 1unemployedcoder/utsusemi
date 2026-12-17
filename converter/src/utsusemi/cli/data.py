@@ -46,14 +46,20 @@ def _skipped(root: Path, from_profile: bool, no_kohd: bool) -> frozenset[str]:
     return frozenset(out)
 
 
-def _with_kohd_of(summary: common.JsonObject, root: Path) -> common.JsonObject:
-    """This run's summary with the profile's KoHD part (a check without the patch compares everything else)."""
-    p = root / "alignment" / "summary.json"
+# the parts of a table only the KoHD patch gives: the summary's KoHD figures, the UI list's KoHD choice
+KOHD_PARTS = (("alignment/summary.json", "kohd"), ("ui.json", "kohd_choice"))
+
+
+def _with_kohd_of(doc: common.JsonObject, root: Path, rel: str, key: str) -> common.JsonObject:
+    """This run's table `rel` with the profile's KoHD part `key` (a check without the patch compares the rest): in
+    its place when the run's table has the key, else last, where a run with the patch puts it (bgi.align.run)."""
+    p = root / rel
     have = json.loads(p.read_text(encoding="ascii")) if p.is_file() else {}
-    out = {k: v for k, v in summary.items() if k != "kohd"}
-    if isinstance(have, dict) and "kohd" in have:  # last, where a run with the patch puts it (bgi.align.run)
-        out["kohd"] = have["kohd"]
-    return out
+    if not (isinstance(have, dict) and key in have):
+        return {k: v for k, v in doc.items() if k != key}
+    if key in doc:
+        return {k: (have[key] if k == key else v) for k, v in doc.items()}
+    return {**doc, key: have[key]}
 
 
 def _published_check(root: Path) -> str | None:
@@ -252,8 +258,9 @@ def cmd_align(a: argparse.Namespace) -> Report:
     copy_check = None
     if a.check:
         skipped = _skipped(root, from_profile, kohd is None)
-        if kohd is None:  # the summary compared without its KoHD part, which only the patch gives
-            tables["alignment/summary.json"] = _with_kohd_of(tables["alignment/summary.json"], root)
+        if kohd is None:  # the tables compared without their KoHD parts, which only the patch gives
+            for rel, key in KOHD_PARTS:
+                tables[rel] = _with_kohd_of(tables[rel], root, rel, key)
         drift, copy_check = _drift(tables, root, res.key.check_value(), digests, skipped)
         bad += drift
         if copy_check == "same_copy" and (root / "ui.json").is_file():  # every picture key: a loaded entry

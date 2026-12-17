@@ -39,7 +39,8 @@
     "failed_step",
     "card",
     "card_files",
-    "card_bytes"
+    "card_bytes",
+    "problems"
    ],
    "properties": {
     "version": {
@@ -78,6 +79,13 @@
     "card_bytes": {
      "$ref": "common.json#/$defs/count",
      "description": "their bytes"
+    },
+    "problems": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "the failing step's lines (a refusal names its check); empty when made"
     }
    },
    "description": "the conversion's outcome"

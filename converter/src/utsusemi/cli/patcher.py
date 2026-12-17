@@ -78,8 +78,6 @@ class Patcher:
             out.append("The KoHD patch goes only with the HD version.")
         if self.use_kohd and self.kohd_allowed() and not _folder(self.kohd):
             out.append("Choose the KoHD patch folder, or untick KoHD.")
-        if self.version == "hd+steam" and not self.use_kohd:  # make-psp's refusal, said before the run
-            out.append("HD + Steam needs the KoHD patch in this version of the patcher: tick KoHD.")
         if not self.out:
             out.append("Choose a new, empty folder for the result.")
         elif Path(self.out).exists() and any(Path(self.out).iterdir()):
@@ -102,6 +100,8 @@ class Patcher:
             argv += ["--fonts", str(fonts)]
         if sys.platform == "darwin":  # a player's Homebrew is past the pins (common.runner); the manifest says which
             argv.append("--any-homebrew-version")
+        elif sys.platform == "win32":  # the encoders from their publishers' pinned builds (common.fetch)
+            argv.append("--fetch-encoders")
         return [*argv, "--progress", "--json"]
 
     @staticmethod
@@ -127,9 +127,14 @@ class Patcher:
             card = doc.get("result", {}).get("card")
             return True, f"Done. Copy the folder PSP from {Path(str(card)).parents[2]} to the memory card's root."
         err = doc.get("error") or {}
-        lines = [str(x) for x in doc.get("lines", [])] if isinstance(doc.get("lines"), list) else []
-        failed = doc.get("result", {}).get("failed_step") if isinstance(doc.get("result"), dict) else None
-        why = err.get("message") or "; ".join(line for line in lines if "FAIL" in line or "wrong copy" in line)
+        result = doc.get("result") if isinstance(doc.get("result"), dict) else {}
+        failed = result.get("failed_step")
+        problems = [str(x) for x in result.get("problems", [])]
+        why = (
+            err.get("message")
+            or "; ".join(x for x in problems if "FAIL" in x or "not the copy" in x)
+            or "; ".join(problems[-2:])
+        )
         where = f" at the step {failed}" if failed else ""
         return False, f"Refused{where}: {why or 'see the report'}"
 

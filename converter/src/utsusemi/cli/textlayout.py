@@ -44,28 +44,32 @@ def _file_counts(texts: Texts, names: Mapping[str, str]) -> dict[str, Counter[st
     return out
 
 
-def cross_check(texts: Texts, names: Mapping[str, str], summary: JsonObject) -> tuple[JsonObject, list[str]]:
+def cross_check(
+    texts: Texts, names: Mapping[str, str], summary: JsonObject, kohd: bool = True
+) -> tuple[JsonObject, list[str]]:
     """The text pass's message counts against the alignment summary's (EN, the KoHD file, the files aligned to it
-    across files, JP fallback, unmatched)."""
+    across files, JP fallback, unmatched). Without the KoHD patch (`kohd` False, ruling LR-348: its chapter is not
+    converted) the two KoHD counts are not compared, every other one is."""
     from ..bgi.profiles.subahibi.judgements import KOHD_CROSS_FILES
 
     by = _file_counts(texts, names)
     kinds = jsonout.obj(summary["by_kind"])
     msg = jsonout.obj(kinds["aligned/msg"])
-    kohd = jsonout.obj(summary["kohd"])
     aligned = by.get("aligned", Counter())
     unmatched = sum(len(r.translated) for r in texts.unmatched if r.kind == "msg")
     pairs: dict[str, tuple[int, int]] = {
         "en": (aligned["en"], jsonout.integer(msg["jp_units_1:1"]) + jsonout.integer(msg["jp_units_n:m"])),
         "jp_fallback_and_blank": (aligned["jp"] + aligned["blank"], jsonout.integer(msg["jp_only"])),
-        "kohd_file": (by.get("kohd_file", Counter())["kohd"], _jp_units(kohd["counts"])),
-        "kohd_cross_files": (
-            by.get("kohd_cross_file", Counter())["kohd"],
-            sum(_jp_units(jsonout.obj(kohd[f])["counts"]) for f in KOHD_CROSS_FILES),
-        ),
         "unmatched_en_units": (unmatched, jsonout.integer(msg["en_only"])),
     }
+    if kohd:
+        part = jsonout.obj(summary["kohd"])
+        pairs["kohd_file"] = (by.get("kohd_file", Counter())["kohd"], _jp_units(part["counts"]))
+        cross = sum(_jp_units(jsonout.obj(part[f])["counts"]) for f in KOHD_CROSS_FILES)
+        pairs["kohd_cross_files"] = (by.get("kohd_cross_file", Counter())["kohd"], cross)
     doc: JsonObject = {k: {"pass": a, "alignment": b} for k, (a, b) in pairs.items()}
+    if not kohd:
+        doc |= dict.fromkeys(("kohd_file", "kohd_cross_files"), "absent: no KoHD patch")
     bad = [f"text: {k}: the pass has {a}, the alignment summary {b}" for k, (a, b) in pairs.items() if a != b]
     return doc, bad
 
@@ -74,8 +78,8 @@ def _jp_units(counts: JsonValue) -> int:
     return jsonout.integer(jsonout.obj(jsonout.obj(counts)["msg"])["jp_units"])
 
 
-def run_text(game: Game, align_dir: Path) -> tuple[Texts, JsonObject, list[str]]:
-    """Pass 2 over the lowered game (see the module text)."""
+def run_text(game: Game, align_dir: Path, kohd: bool = True) -> tuple[Texts, JsonObject, list[str]]:
+    """Pass 2 over the lowered game (see the module text); `kohd`: whether the KoHD patch was converted."""
     from ..bgi import textsrc
     from ..ir import text as tx
 
@@ -87,7 +91,7 @@ def run_text(game: Game, align_dir: Path) -> tuple[Texts, JsonObject, list[str]]
     rubies = [r for name, lw in sorted(game.units.items()) for r in textsrc.rubies(lw.unit, lw.folded, files.get(name))]
     texts = tx.attach(sources, textsrc.chosen_rows(files), rubies)
     summary = jsonout.obj(common.as_json(json.loads((align_dir / "summary.json").read_text(encoding="utf-8"))))
-    checked, bad = cross_check(texts, names, summary)
+    checked, bad = cross_check(texts, names, summary, kohd)
     doc: JsonObject = {
         "counts": dict(texts.counts),
         "msg_by_file_class": {k: dict(sorted(v.items())) for k, v in sorted(_file_counts(texts, names).items())},

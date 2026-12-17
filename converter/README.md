@@ -575,7 +575,7 @@ build a package with the back end into a folder outside the repository.
                             [--en-inventory EN_INVENTORY] [--align ALIGN] [--traces TRACES]
                             [--channels CHANNELS] [--measured MEASURED] --out OUT [--cache CACHE]
                             [--workers WORKERS] [--check3-voices CHECK3_VOICES] [--fonts FONTS]
-                            [--middle MIDDLE] [--json]
+                            [--no-kohd] [--middle MIDDLE] [--json]
 
 | argument | meaning | default |
 |---|---|---|
@@ -595,6 +595,7 @@ build a package with the back end into a folder outside the repository.
 | `--workers WORKERS` | encoding processes (default: half the CPU count) |  |
 | `--check3-voices CHECK3_VOICES` | the Check 3 program's folder on the card (outside the repository): write item 7 (a)'s voice lines as MP3 from their source into its voices/ (psp.voicelines) |  |
 | `--fonts FONTS` | the pinned fonts' folder (tools/setup.sh --install) | `.tools/fonts` |
+| `--no-kohd` | without the KoHD patch: its chapter has no entry (no title button; its units, unreachable, keep every other check; the text pass does not compare its counts) |  |
 | `--middle MIDDLE` | keep the middle (game, layouts, resolver, plan) pickled in this file outside the repository, for the tools' timeline (tools/slicekit/expect.py), which then does not run it again |  |
 | `--json` | print one JSON document (spec/schemas/cli/) instead of prose |  |
 
@@ -663,7 +664,7 @@ a player's conversion: his copies to the memory card's folder.
 
     uv run utsusemi make-psp --version VERSION [--jp JP] --en EN [--kohd KOHD] --out OUT --eboot EBOOT
                              [--measured MEASURED] [--fonts FONTS] [--cache CACHE] [--workers WORKERS]
-                             [--progress] [--any-homebrew-version] [--json]
+                             [--progress] [--fetch-encoders] [--any-homebrew-version] [--json]
 
 | argument | meaning | default |
 |---|---|---|
@@ -678,6 +679,7 @@ a player's conversion: his copies to the memory card's folder.
 | `--cache CACHE` | the encoding cache's folder (default: OUT/work/package/cache) |  |
 | `--workers WORKERS` | encoding processes (default: half the CPU count) |  |
 | `--progress` | each step's start and end as a JSON line on stderr |  |
+| `--fetch-encoders` | fetch ffmpeg, lame and x264 from their publishers' pinned builds into the user's data folder (Windows; each kept only at its SHA-256, its licence notice shown and kept) |  |
 | `--any-homebrew-version` | take Homebrew's ffmpeg, lame and x264 at any version (the manifest records it), not only the pins |  |
 | `--json` | print one JSON document (spec/schemas/cli/) instead of prose |  |
 
@@ -692,6 +694,7 @@ a player's conversion: his copies to the memory card's folder.
 | `card` | string or null | the card's folder (PSP/GAME/utsusemi), null when no card was made |
 | `card_files` | count | files in the card's folder |
 | `card_bytes` | count | their bytes |
+| `problems` | array of string | the failing step's lines (a refusal names its check); empty when made |
 
 ### `utsusemi frame-review`
 

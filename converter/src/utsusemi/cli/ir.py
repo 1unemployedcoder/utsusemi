@@ -13,6 +13,7 @@ passes it runs on."""
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import hashlib
 import json
 import tomllib
@@ -21,6 +22,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .. import common
+from ..bgi.profiles.subahibi.judgements import KOHD_CROSS_FILES, KOHD_FILE
 from ..common import JsonObject, JsonValue, jsonout
 from .report import Report, UsageError, add_json, path_text
 
@@ -133,6 +135,18 @@ def _waits(pending: Counter[str], table: dict[str, tuple[str, str]]) -> Counter[
     for k, n in pending.items():
         out[table[k][1]] += n
     return out
+
+
+# the KoHD chapter (the owner's decision of 2026-12-17: the KoHD patch is a box): the scene file the patch translates
+# and the files aligned to it across files, which only the patch gives English
+KOHD_CHAPTER = frozenset({KOHD_FILE, *KOHD_CROSS_FILES})
+
+
+def without_kohd(game: Game) -> Game:
+    """The game as converted without the KoHD patch (ruling LR-348): its chapter has no entry - the title's extra
+    button is gone (`Game.extra`, the plan's extra entry and flag) - while its units stay in the IR, so every other
+    check runs as with the patch; no session of the player reaches them."""
+    return dataclasses.replace(game, extra="")
 
 
 def lowered(game_dir: Path, census_dir: Path, entries: Path) -> tuple[Game, Resolver]:

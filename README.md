@@ -66,14 +66,20 @@ uv run --locked --project converter utsusemi-patcher       # the window: version
 # or the same from the command line:
 uv run --locked --project converter utsusemi make-psp --version hd+steam \
     --jp <the JP HD copy> --en <the EN Steam copy> [--kohd <the KoHD patch folder>] \
-    --out <a new folder> --eboot <EBOOT.PBP, the runtime's product build> [--any-homebrew-version]
+    --out <a new folder> --eboot <EBOOT.PBP, the runtime's product build> [--any-homebrew-version | --fetch-encoders]
 ```
 
 `make-psp` needs no developer tool. It reads the dispatch facts, the skip pacing and the PSP's measured times from
-the game profile. It refuses a copy whose hashes differ from the profile's and names the check that failed. It
-writes `<out>/PSP/GAME/utsusemi`; copy `<out>/PSP` to the memory card's root. On macOS, `--any-homebrew-version`
-uses whatever versions of `ffmpeg`, `lame` and `x264` your Homebrew has installed, and the package's manifest
-records which versions those were. The Steam-only version is not built yet.
+the game profile. Before anything else it checks every scenario file of your copies against the profile's hashes;
+a wrong or unpatched copy is refused within seconds, and the message names the check that failed. Without the KoHD
+patch, the KoHD chapter is left out: there is no title button for it. The result is `<out>/PSP/GAME/utsusemi`; copy
+`<out>/PSP` to the memory card's root.
+
+Encoders: on macOS, `--any-homebrew-version` uses whatever versions of `ffmpeg`, `lame` and `x264` your Homebrew
+has installed. On Windows, `--fetch-encoders` downloads pinned builds from their publishers into your user data
+folder and checks each by its SHA-256 (`tools/versions.toml` `[player_encoders]`). It shows each tool's licence
+notice and keeps a copy of it. Utsusemi does not redistribute these programs. Either way, the package's manifest
+records which versions were used. The Steam-only version is not built yet.
 
 ## Convert your copies and put them on the PSP (developers)
 
