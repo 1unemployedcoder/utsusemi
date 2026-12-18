@@ -533,6 +533,7 @@ sections = [
   { name = "audio", owner = "audio", fields = "12 [s:bytecode:limits.music_channels=12] music channels (key.asset, volume, running ramp, sample position); looping SE channels (key.asset, volume, block position); the line's voice (key.asset: restarted from its start on load); timer base" },
   { name = "effects", owner = "fx", fields = "particles and rain parameters and seed (the fields are restarted from their parameters on load, ADR-0050)" },
   { name = "info", owner = "play", fields = "key.site of the SAVE_INFO ops for scene name and comment; date" },
+  { name = "slot", owner = "save", optional = true, fields = "the save's own time and its writer's info, which a read of its slot gives the slot index back (the scan, a load, a snapshot), whatever the system record holds (the owner's pass of 2026-12-18: a slot listed with no date): written: year u16, month u8, day u8, hour u8, minute u8, second u8, pad u8 (the local time at the save's request; all zero: the clock could not tell, and the last choice's), info u8[US_SAVE_SLOT_INFO_BYTES] (ui's: the scene's and the comment's SAVE_INFO sites; zero for the last choice); a record of a build before it has none (its slot then listed with no time)" },
 ]
 
 [save.system]

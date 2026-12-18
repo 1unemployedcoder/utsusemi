@@ -169,6 +169,8 @@ static void write_perf(void) {
                   (unsigned)s_rec.cost_max_us);
     (void)fprintf(f, "flash_gpu_ns=%u\nsessions=%u\n", (unsigned)s_rec.gpu_ns, (unsigned)st.sessions);
     (void)fprintf(f, "pool_blocks=%u\n", (unsigned)us_cache_stats().blocks); // the cache's pool (ruling LR-301)
+    // the screens of art that showed their provisional list past the hold's bound (runtime.ui.params.art.wait_frames)
+    (void)fprintf(f, "ui_art_late=%u\n", (unsigned)us_ui_art_late());
     (void)fprintf(f, "hwlink_presses=%u\nhwlink_bad_lines=%u\nhwlink_dropped=%u\nhwlink_bytes=%u\nhwlink_forced=%u\n",
                   (unsigned)s_hl.pressed, (unsigned)s_hl.bad_lines, (unsigned)s_hl.dropped, (unsigned)s_hl.written,
                   (unsigned)s_hl.forced);

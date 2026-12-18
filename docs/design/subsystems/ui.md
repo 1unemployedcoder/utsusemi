@@ -115,7 +115,10 @@ measured ink; the config's choices and labels say in our words what the copy's p
 keeps the items; a screen's sheets
 are pictures of the ui class read through the cache when the screen opens (preloaded pinned, then
 needed every frame it is drawn), and the screen is drawn from its items only once they are all
-resident, its provisional list until then (INV-SCR-12). The selected button is its item in its
+resident (INV-SCR-12). Until then the last frame stays on screen (the owner's pass of 2026-12-18 saw the bare list
+flash before the art): `app` draws no frame while ui holds, at most `runtime.ui.params.art` `wait_frames` in a row,
+after which the provisional list shows and the opening is counted (perf.txt `ui_art_late`); a picture the cache
+refuses shows the provisional list at once. The selected button is its item in its
 second state; a button that cannot be taken now is dimmed as the provisional list's. The
 PSP buttons' hints are interface texts laid out flush right in the choice window's width, one layout
 per confirm button (`runtime.ui.params.art` `hint_*`). The owner's review saw them as mock-ups

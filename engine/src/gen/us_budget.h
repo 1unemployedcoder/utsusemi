@@ -492,6 +492,8 @@
 #define US_BUDGET_UI_ART_ASK_GAP 6u
 // spec/modules.toml runtime.ui.params.art.cursor.
 #define US_BUDGET_UI_ART_CURSOR 1077952576u
+// spec/modules.toml runtime.ui.params.art.wait_frames.
+#define US_BUDGET_UI_ART_WAIT_FRAMES 30u
 // spec/modules.toml runtime.ui.params.gallery.fade_ms.
 #define US_BUDGET_UI_GALLERY_FADE_MS 500u
 // spec/modules.toml runtime.ui.params.gallery.pan_ms_per_px.

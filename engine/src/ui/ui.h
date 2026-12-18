@@ -402,6 +402,18 @@ US_MUST_CHECK us_err_t us_ui_error(void);
 US_THREADS(main)
 void us_ui_draw(void);
 
+// Whether this frame (us_ui_frame's) shows nothing new: a screen of the menus' art whose pictures are being read holds
+// the last frame on screen (`app` draws none: render.h us_render_hold) instead of its provisional list, at most
+// spec/modules.toml runtime.ui.params.art.wait_frames frames in a row; past them its provisional list shows, the
+// opening counted (us_ui_art_late). A refused picture (no art coming) holds nothing. Main.
+US_THREADS(main)
+bool us_ui_holds_frame(void);
+
+// The screens of art that showed their provisional list because their pictures were not all resident within
+// runtime.ui.params.art.wait_frames frames of holding, since us_ui_init. Main.
+US_THREADS(main)
+uint32_t us_ui_art_late(void);
+
 // save's writer of the system record's `config` section (us_save_section_t; [meta.callbacks]). Main.
 US_THREADS(main)
 void us_ui_config_write(us_serial_t *w, void *ctx);

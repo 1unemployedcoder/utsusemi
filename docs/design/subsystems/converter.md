@@ -407,17 +407,20 @@ timeline's clock over every step put a sixth of the acceptance run's misses on o
 drew as priced, from frames whose GE was the longer side) into the measured-times file, and the next conversion reads
 it. A frame still over fails with its site and what tips it, as does a live
 bound above the runtime's cap (INV-TIME-3's converter half). `ir/cost.json` lists the 20 [s:modules:converter.ir.params.cost_top_frames=20] most expensive distinct frames, each at the first site that shows it, with their
-stacks; the first five are what Check 3 item 3 replays (check3.md). With Check 3 item 2's rates it priced
-15661 [s1:ir/timeline.json#cost.frames=15661] distinct frames at 22867 [s1:ir/timeline.json#cost.sites=22867] sites,
-795 [s1:ir/timeline.json#cost.culled_frames=795] of them after culling and
-49 [s1:ir/timeline.json#cost.clock.frames_met=49] on the clock, the most expensive at
-18.514 ms [s1:ir/timeline.json#cost.worst_ms=18.514] (the zoom unit's moving masked sprite over tracked layers; the
-densest lights site, its 16384 [s1:ir/timeline.json#cost.lights_bound_max=16384] lights alive, prices well within the
-budget once the GE draws the share a frame shows), and 36 [s1:ir/timeline.json#cost.over_budget_sites=36] sites keep a
-frame over the budget after the remedies, each failing the build with its site: every one a frame the masked composite
-alone puts over, most in ruling LR-51's zoom unit, the rest in two other units (Check 3 item 3 measured the zoom unit's
-over on the PSP: render.md §6; the hard-light stacks fit once a picture the replay does not place is priced at its alpha
-crop). Pass 10's budget part (`ir.budget`, wave 5) runs on the package as written (`convert`, its
+stacks; the first five are what Check 3 item 3 replays (check3.md). With the measured rates of Check 3 items 2 and 12
+and the runs' measured times it priced
+15663 [s1:ir/timeline.json#cost.frames=15663] distinct frames at 22867 [s1:ir/timeline.json#cost.sites=22867] sites,
+4464 [s1:ir/timeline.json#cost.culled_frames=4464] of them after culling and
+223 [s1:ir/timeline.json#cost.clock.frames_met=223] on the clock, the most expensive at
+29.104 ms [s1:ir/timeline.json#cost.worst_ms=29.104] (a cross-fading stack whose class's error band straddles the
+budget: a site to measure, listed in `ir/to_measure.json`, not remedied; the densest lights site, its
+16384 [s1:ir/timeline.json#cost.lights_bound_max=16384] lights alive, prices well within the budget once the GE draws
+the share a frame shows), and 0 [s1:ir/timeline.json#cost.over_budget_sites=0] sites keep a frame over the budget that
+fails the build after the remedies: every site whose frame the model puts over is one to measure, one the runs drew
+within the budget, or one they measured over (`measured_over`: remedied, or accepted as listed where no remedy within
+the owner's share reaches it, `accepted_by_owner`, among them the frames the masked composite alone puts over, most in
+ruling LR-51's zoom unit; Check 3 item 3 measured the zoom unit's over on the PSP: render.md §6; the hard-light stacks
+fit once a picture the replay does not place is priced at its alpha crop). Pass 10's budget part (`ir.budget`, wave 5) runs on the package as written (`convert`, its
 `budget.json`): the card per class against the card's free space, each working-set picture's blocks against the
 blocks pass 9 took it at, each clip's against its route's buffer, the font pack against the atlas region, the pool
 floor against the pool (resources.md sections 2 and 5); a broken budget fails the build with its asset.

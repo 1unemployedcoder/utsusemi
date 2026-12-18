@@ -93,8 +93,12 @@ its own reason so none depends on an unseen document.
   keeps what each manual slot holds (`[save.system]` `slots`, its own section, optional so a system record of a
   build before it still loads): empty, valid with its generation, or unreadable (a save there whose record did not
   pass, never written over blind), the local time this build wrote it at (`sys`: the firmware's local clock) and its
-  writer's info (ui's: the SAVE_INFO sites of the scene and the comment, which the screen's panel shows). Every read
-  and write of a slot corrects its entry. A system record without the index (an older build's, or none at all) leaves
+  writer's info (ui's: the SAVE_INFO sites of the scene and the comment, which the screen's panel shows). The time and
+  the info travel in the save too (`[save.game]` `slot`, save's own, optional): every read of a slot (the scan, a
+  load, a snapshot) gives the index back what the save carries, so a slot learnt by a read, or one whose system record
+  never followed its save (HOME saves nothing), is listed with its date (the owner's pass of 2026-12-18 saw a slot
+  with none); a save of a build before that section is listed with no date. Every read and write of a slot corrects
+  its entry. A system record without the index (an older build's, or none at all) leaves
   it unknown: the save screen's first opening reads every slot once (`US_SAVE_SLOT_SCAN`, one automatic load each,
   under "Loading…"; its time on the PSP UNVERIFIED, ruling LR-56's "many frames" per load) and the system record keeps
   the result from its next save. A save written to a slot just before a power loss, its system record not yet

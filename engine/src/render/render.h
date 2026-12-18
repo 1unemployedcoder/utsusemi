@@ -76,6 +76,12 @@ US_MUST_CHECK us_err_t us_render_draw(const us_scene_t *s, const us_text_t *t, u
 US_THREADS(main)
 bool us_render_stalled(void);
 
+// Draws nothing this frame, in us_render_draw's place: the last frame drawn stays on screen (ui's screen whose art is
+// still being read: ui.h us_ui_holds_frame). Not a residency stall (us_render_stalled stays false). Only between
+// us_render_frame_begin and us_render_frame_end, once, instead of us_render_draw (asserted). Main.
+US_THREADS(main)
+void us_render_hold(void);
+
 // The layers of the last frame us_render_draw drew whose texels are smaller than a screen pixel: a variant above the
 // scale it is drawn at, minified by the GE's bilinear (render.md section 10; a cross-fade's two pictures each count,
 // fx's layers and a mask do not). Returns their count and writes the first `max` of them, back to front: the drawn
@@ -85,7 +91,8 @@ US_THREADS(main)
 uint32_t us_render_minified(uint32_t *assets, uint32_t *densities, uint32_t max);
 
 // Ends the frame (phase 7): a drawn frame is handed to the GE and shown at the vblank after the next
-// (us_gpu_frame_end); a stalled one is dropped and the last drawn frame stays on screen (us_gpu_frame_hold).
+// (us_gpu_frame_end); a stalled or held one (us_render_hold) is dropped and the last drawn frame stays on screen
+// (us_gpu_frame_hold).
 // Only after us_render_frame_begin (asserted). Main.
 US_THREADS(main)
 void us_render_frame_end(void);

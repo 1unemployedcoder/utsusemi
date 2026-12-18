@@ -93,10 +93,11 @@ static void test_index_kept(void) {
     }
 }
 
-// Removes the section `name` from the system record in s_ts.card (`*bytes` long), as a build without it wrote it.
-static void drop_section(const char *name, uint32_t *bytes) {
+// Removes the section `name` from the record in s_ts.card (`*bytes` long, its header `head` bytes: the system record's
+// 20, the game record's 28), as a build without it wrote it.
+static void drop_record_section(const char *name, uint32_t head, uint32_t *bytes) {
     const uint32_t id = section_id(name);
-    uint32_t at = 20; // the system record's header: magic, version, flags, CRC, size, generation
+    uint32_t at = head; // the header: magic, version, flags, CRC, size, generation (and the game record's play time)
     while (at + 12u <= *bytes) {
         const uint32_t len = ts_le32(s_ts.card + at + 8u);
         if (ts_le32(s_ts.card + at) == id) {
@@ -113,16 +114,31 @@ static void drop_section(const char *name, uint32_t *bytes) {
     US_TEST_CHECK(false); // no such section
 }
 
-// A system record of a build before the slot index (no `slots` section) is read all the same, the index unknown; the
-// scan reads every slot: a valid one is known with its generation (its time and info unknown), a broken one unreadable,
-// the others empty.
+// Removes the section `name` from the system record in s_ts.card (drop_record_section).
+static void drop_section(const char *name, uint32_t *bytes) {
+    drop_record_section(name, 20u, bytes);
+}
+
+// A system record of a build before the slot index (no `slots` section), or one that never followed a slot's save (the
+// owner's pass of 2026-12-18: a slot listed with no date), is read all the same, the index unknown; the scan reads
+// every slot: a valid one is known with its generation and the time and the info its own record carries (its `slot`
+// section), a record of a build before that section with its generation alone (its time and info unknown), a broken one
+// unreadable, the others empty.
 static void test_old_record_and_scan(void) {
     boot(true);
-    const uint32_t gen = ts_run_slot(US_SAVE_MANUAL_SAVE, 4, 1u, NULL).generation; // S05
+    uint8_t info[US_SAVE_SLOT_INFO_BYTES];
+    for (uint32_t i = 0; i < US_SAVE_SLOT_INFO_BYTES; i++) {
+        info[i] = (uint8_t)(30u + i);
+    }
+    const uint32_t gen = ts_run_slot(US_SAVE_MANUAL_SAVE, 4, 1u, info).generation; // S05
     US_TEST_CHECK(ts_run(US_SAVE_SYSTEM_SAVE, 0).err == US_OK && ts_card_get("SYSA"));
     uint32_t bytes = s_ts.card_bytes;
     drop_section("slots", &bytes);
     US_TEST_CHECK(ts_card_put("SYSA", bytes));
+    US_TEST_CHECK(ts_card_get("S05"));
+    uint32_t game = s_ts.card_bytes;
+    drop_record_section("slot", 28u, &game); // S10: S05 as a build before the slot's own section wrote it
+    US_TEST_CHECK(ts_card_put("S10", game));
     US_TEST_CHECK(ts_card_get("S05"));
     s_ts.card[40] ^= 0xFFu; // S09: a broken copy of S05
     US_TEST_CHECK(ts_card_put("S09", s_ts.card_bytes));
@@ -134,7 +150,11 @@ static void test_old_record_and_scan(void) {
     US_TEST_CHECK(ts_run(US_SAVE_SLOT_SCAN, 0).err == US_OK && us_save_slots_known());
     US_TEST_CHECK(us_dlg_host_seen().starts == starts + US_SAVE_SLOTS); // one automatic read a slot
     const us_save_slot_t *e = us_save_slot(4);
-    US_TEST_CHECK(e->state == US_SAVE_SLOT_VALID && e->gen == gen && date_is(&e->written, 0, 0, 0, 0, 0, 0));
+    US_TEST_CHECK(e->state == US_SAVE_SLOT_VALID && e->gen == gen && info_is(e, 30u) &&
+                  date_is(&e->written, 2026, 1, 2, 3, 4, 5) && "the time and info the slot's own record carries");
+    e = us_save_slot(9);
+    US_TEST_CHECK(e->state == US_SAVE_SLOT_VALID && e->gen == gen && date_is(&e->written, 0, 0, 0, 0, 0, 0) &&
+                  e->info[0] == 0u && "an older build's record: its generation alone");
     US_TEST_CHECK(us_save_slot(8)->state == US_SAVE_SLOT_UNREADABLE && us_save_slot(8)->gen == 0u);
     US_TEST_CHECK(us_save_slot(0)->state == US_SAVE_SLOT_EMPTY && us_save_slot(63)->state == US_SAVE_SLOT_EMPTY);
     US_TEST_CHECK(us_save_system_due(false)); // the index learnt: the system record is due

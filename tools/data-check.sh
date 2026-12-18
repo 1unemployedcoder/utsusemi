@@ -20,7 +20,12 @@
 # refused, never overwritten), the command table rendered from them and this tree's judgements, then checked
 # (`tools/package.py oracle`, rulings LR-310 and LR-326). A DATA_OUT without them and no ORACLE_FROM, or an ORACLE_FROM
 # that names DATA_OUT or holds no tables, is refused (exit 3) before any work; a census that is not ORACLE_FROM's fails
-# the step.
+# the step. The same goes for the reference traces themselves (jp/trace*, measured once by the reference player), which
+# the timeline below reads (the auto traces' delay per byte and T-TRACE, the skip traces' pacing and skip check): a
+# DATA_OUT without trace folders takes ORACLE_FROM's, cloned, each folder named with its SHA-256 in the log; a run that
+# would hold no auto or no skip trace (neither DATA_OUT nor ORACLE_FROM holding them, or DATA_OUT's own lacking a pace:
+# never mixed with ORACLE_FROM's) is refused (exit 3) before any work (ruling LR-380); INPUTS_ONLY=1 takes them where
+# ORACLE_FROM holds them and goes on without them where it does not (the fast package converts without them, LR-378).
 #
 # Each copy is checked for what the port takes from it. JP: everything (pictures, sound, movies,
 # scenarios). EN: the port takes its text (and later pictures), never its sound, which comes from
@@ -167,10 +172,14 @@ for copy in "$GAME_JP" "$GAME_EN" "$KOHD"; do
     [[ -d "$copy" ]] || { echo "data-check: $copy is not a directory" >&2; exit 2; }
 done
 # the command table's oracle tables, before any work: DATA_OUT's own, or ORACLE_FROM's where it names one (what needs no
-# census of this run; the census's own check is the command-table step's)
+# census of this run; the census's own check is the command-table step's); the full check also the reference's auto and
+# skip traces its timeline reads (--traces: DATA_OUT's own, else ORACLE_FROM's; ruling LR-380)
 oracle=(--data "$DATA_OUT")
 if [[ -n "$ORACLE_FROM" ]]; then
     oracle+=(--from "$ORACLE_FROM")
+fi
+if [[ "$INPUTS_ONLY" != "1" ]]; then
+    oracle+=(--traces)
 fi
 if ! (cd "$ROOT" && uv run --locked --project converter python -I -B tools/package.py oracle "${oracle[@]}" \
         --preflight); then

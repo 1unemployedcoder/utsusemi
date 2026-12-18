@@ -58,6 +58,11 @@ struct us_save_sections_t {
 US_MUST_CHECK us_err_t us_save_record_sections(us_save_record_t record, const uint8_t *buf, uint32_t bytes,
                                                us_save_sections_t *out);
 
+// Finds section `name` of the `bytes`-byte game record at `buf` whose frame passed (us_save_record_check) by its id,
+// walking the section frames only (no owner reads it): a reader over its bytes in *r and the layout version the record
+// holds in *version; false when it holds none or its frames do not tile it.
+bool us_save_record_find(const uint8_t *buf, uint32_t bytes, const char *name, us_serial_t *r, uint16_t *version);
+
 // Lets every owner apply its section of a record us_save_record_sections passed (and the prepare, for a game
 // record): cannot fail on bytes that passed (asserted).
 void us_save_record_apply(const us_save_sections_t *s);
@@ -88,17 +93,28 @@ uint32_t us_save_newest_gen(void);
 // Names the newest game save: `slot` its place in Continue's scan + 1 (0: none, with `gen` 0), `gen` its generation.
 void us_save_newest_set(uint32_t slot, uint32_t gen);
 
-// Forgets the index (not known, every slot empty) and registers its system record section. Boot (us_save_init).
+// Forgets the index (not known, every slot empty) and registers its system record section, and the game record's own
+// `slot` section (the time and the info of the save, which a read of the slot gives the index back). Boot
+// (us_save_init).
 void us_save_slots_register(void);
 
-// What a read of manual slot `k` found: `err` US_OK (a valid record of generation `gen`), US_E_SAVE_NO_DATA (none), any
-// other (a save there that did not pass: never written over blind). A valid slot of the generation the index had keeps
-// its time and info.
-void us_save_slot_found(uint32_t k, us_err_t err, uint32_t gen);
+// The time and the info the game record about to be built carries in its `slot` section: the last choice's none
+// (`when` and `info` NULL: zeros).
+void us_save_slot_stamp(const us_save_date_t *when, const uint8_t info[US_SAVE_SLOT_INFO_BYTES]);
 
-// Manual slot `k` was written: generation `gen` (0: the write failed, the slot may be torn: unreadable), the local time
-// now and the writer's `info`.
-void us_save_slot_written(uint32_t k, uint32_t gen, const uint8_t info[US_SAVE_SLOT_INFO_BYTES]);
+// The same for a save: the local time now (all zero when the clock cannot tell, logged) and its writer's `info` (NULL:
+// zeros).
+void us_save_slot_stamp_now(const uint8_t info[US_SAVE_SLOT_INFO_BYTES]);
+
+// What a read of manual slot `k` found: `err` US_OK (a valid record of generation `gen`, the `bytes` at `buf`, whose
+// `slot` section gives its time and info when it has one), US_E_SAVE_NO_DATA (none), any other (a save there that did
+// not pass: never written over blind). A valid slot of the generation the index had keeps its time and info unless the
+// record carries them.
+void us_save_slot_read(uint32_t k, us_err_t err, uint32_t gen, const uint8_t *buf, uint32_t bytes);
+
+// Manual slot `k` was written: generation `gen` (0: the write failed, the slot may be torn: unreadable), the time and
+// the info its record carries (us_save_slot_stamp).
+void us_save_slot_written(uint32_t k, uint32_t gen);
 
 // The slot scan has read every slot: the index is known.
 void us_save_slots_learnt(void);

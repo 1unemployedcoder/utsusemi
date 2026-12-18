@@ -4,8 +4,9 @@
 // The menus' art (ui.md section 2; formats.toml [ui.art]; ruling LR-261): the art items the layout holds after its
 // pieces, kept from boot, and their pictures, which the cache loads when a screen of them is open: each is preloaded
 // (pinned) as the screen opens and, once resident, needed every frame it is drawn (us_cache_need: pinned for the frame
-// and the next), so a screen whose pictures are not all resident yet is drawn as the provisional list instead. An item
-// is drawn as the rectangle of its picture's full frame it names, 1:1, a sprite per tile it meets.
+// and the next), so a screen whose pictures are not all resident yet is not drawn from them: ui holds the last frame on
+// screen meanwhile (us_ui_holds_frame, a bounded wait), then its provisional list. An item is drawn as the rectangle of
+// its picture's full frame it names, 1:1, a sprite per tile it meets.
 
 #include "base/us_assert.h"
 #include "cache/cache.h"
@@ -36,6 +37,11 @@ typedef struct state_t {
     uint32_t assets;
     bool ready;
     bool refused; // the cache refused a picture of the open screen: its provisional list until it opens again
+    // this frame holds the last one on screen (us_ui_holds_frame), for `wait` frames in a row so far (at most
+    // runtime.ui.params.art.wait_frames); the openings that showed their provisional list past that bound
+    bool hold;
+    uint32_t wait;
+    uint32_t late;
 } state_t;
 
 static state_t s;
@@ -189,6 +195,24 @@ void us_ui_menuart_close(void) {
     s.screen = US_UI_SCREEN_NONE;
     s.assets = 0;
     s.ready = false;
+}
+
+void us_ui_menuart_hold(bool missing) {
+    // a screen whose art is being read never shows its provisional list meanwhile (the owner's pass of 2026-12-18):
+    // the last frame stays on screen, at most the bound's frames in a row; past them the list shows, counted once
+    const bool coming = missing && s.screen != US_UI_SCREEN_NONE && s.assets > 0u && !s.refused && !s.ready;
+    const uint32_t bound = US_BUDGET_UI_ART_WAIT_FRAMES;
+    s.hold = coming && s.wait < bound;
+    s.late += coming && s.wait == bound ? 1u : 0u;
+    s.wait = coming ? (s.wait <= bound ? s.wait + 1u : s.wait) : 0u;
+}
+
+bool us_ui_holds_frame(void) {
+    return s.hold;
+}
+
+uint32_t us_ui_art_late(void) {
+    return s.late;
 }
 
 // The picture of item `it` this frame (NULL: not resident).

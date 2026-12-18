@@ -546,6 +546,7 @@ void us_ui_frame(const us_ui_frame_t *f) {
     if (art == US_UI_SCREEN_NONE) {
         us_ui_menuart_close();
     }
+    us_ui_menuart_hold(art != US_UI_SCREEN_NONE && !s.art); // its art still being read: the last frame held
     us_ui_gallery_frame(s.screen, us_ui_config()->effects); // the open page's thumbnails, the viewer's pictures
     us_ui_choice_art(&s.choice);                            // the open choice's pictures, needed while it is up
     if (s.screen == US_UI_SCREEN_SAVE) { // the snapshot of the slot under the cursor, read while nothing else runs
@@ -773,8 +774,10 @@ static void lay(us_ui_screen_t screen) {
 
 const us_ui_prims_t *us_ui_frame_prims(void) {
     s.prims.n = 0;
-    lay(s.screen == US_UI_SCREEN_BUSY ? busy_from() : s.screen); // under the system's dialog or the notice
-    if (s.screen != US_UI_SCREEN_ERROR) {
+    if (!us_ui_holds_frame()) {                                      // a held frame lays out nothing: it is not drawn
+        lay(s.screen == US_UI_SCREEN_BUSY ? busy_from() : s.screen); // under the system's dialog or the notice
+    }
+    if (s.screen != US_UI_SCREEN_ERROR && !us_ui_holds_frame()) {
         us_ui_notice_prims(&s.prims);
     }
     return &s.prims;

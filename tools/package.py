@@ -51,8 +51,11 @@ census.json but the copy's folder, which holds the SHA-256 of the system program
 dispatch table, the OpenBGI build and every command's counts) and they carry that census's commands row for row
 (`CARRIED`); they are copied (each named with its SHA-256 in the document; a DATA_OUT that already holds other tables is
 refused, never overwritten), the command table rendered from them and this tree's judgements (`utsusemi commands`) and
-checked. `--preflight` (data-check asks it before any work) checks only what needs no census of this run. Exit 0 ok, 1 a
-stage failed, 2 usage, 3 a missing, stale or refused input."""
+checked. The reference traces themselves (DATA_OUT/jp/trace*, measured once by the reference player) go the same way
+(`reftraces`, ruling LR-380): a DATA_OUT without trace folders takes ORACLE_FROM's, cloned, each named with its digest;
+with `--traces` (the full data-check, whose timeline reads them) a run left without an auto or a skip trace is refused,
+and DATA_OUT's own traces are never mixed with ORACLE_FROM's. `--preflight` (data-check asks it before any work) checks
+only what needs no census of this run. Exit 0 ok, 1 a stage failed, 2 usage, 3 a missing, stale or refused input."""
 
 from __future__ import annotations
 
@@ -77,6 +80,8 @@ from typing import Any, ClassVar
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from utsusemi.common import codedigest, lifetime
 
+from reftraces import TRACE_GLOB, TRACES, RefusedError, reference_traces
+from reftraces import clone as _clone
 from slicekit import hostrun as hr
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -109,7 +114,6 @@ FOLDERS = ("jp/census", "jp/inventory", "en/inventory", "align", "channels")
 # the Steam mode's (the EN copy alone, `utsusemi.bgi.copyset`; ruling LR-336): data-check.sh with GAME_EN alone writes
 # them, no alignment and no reference traces
 STEAM_FOLDERS = ("en/census", "en/inventory", "channels")
-TRACES = "jp"  # the folders jp/trace* beside them
 TITLE = "utsusemi"  # the card folder the fast package's tree fills (the frame-counter build's)
 # the PSP runs' GE times by site data-check.sh's conversions take by default (its MEASURED; outside the repository)
 MEASURED = Path.home() / "Projects" / "life" / "psp3000-data" / "measured.json"
@@ -301,16 +305,6 @@ def _py(*args: str) -> list[str]:
     return ["uv", "run", "--locked", "--project", str(ROOT / "converter"), "python", "-I", "-B", *args]
 
 
-def _clone(src: Path, dest: Path) -> None:
-    """A copy-on-write clone (APFS), a plain copy where the file system has none."""
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    if subprocess.run(["cp", "-cR", str(src), str(dest)], capture_output=True, check=False).returncode != 0:
-        if src.is_dir():
-            shutil.copytree(src, dest)
-        else:
-            shutil.copyfile(src, dest)
-
-
 def _ops(path: Path) -> list[tuple[int, int, str, int, int]]:
     return hr.parse(path.read_text(encoding="utf-8").splitlines()).ops if path.is_file() else []
 
@@ -353,17 +347,27 @@ def measured_format(path: Path) -> Path:
     return path
 
 
-def _convert(c: Copies, data: Path, pkg: Path, logs: Path, middle: Path) -> Job:
+def convert_args(c: Copies, data: Path, pkg: Path, middle: Path) -> list[str]:
+    """The conversion's command line after `utsusemi convert`: the inputs of `data`, the package into `pkg`."""
+    from utsusemi.bgi import tracecheck
+
     if c.en_game is None:  # the Steam mode: the EN copy's inputs alone
         args = ["--game", str(c.game), "--census-dir", str(data / "en" / "census")]
         args += ["--inventory", str(data / "en" / "inventory" / "entries.csv")]
     else:
         args = ["--game", str(c.game), "--en-game", str(c.en_game), "--census-dir", str(data / "jp" / "census")]
         args += ["--inventory", str(data / "jp" / "inventory" / "entries.csv"), "--align", str(data / "align")]
-        args += ["--en-inventory", str(data / "en" / "inventory" / "entries.csv"), "--traces", str(data / "jp")]
+        args += ["--en-inventory", str(data / "en" / "inventory" / "entries.csv")]
+        # the reference's skip traces check the profile's skip pacing where the inputs hold them (ruling LR-378: a
+        # DATA_OUT made with ORACLE_FROM holds none, and convert refuses a --traces folder without one)
+        args += ["--traces", str(data / "jp")] if tracecheck.trace_files(data / "jp", "skip") else []
     args += ["--channels", str(data / "channels" / "channels.json"), "--out", str(pkg)]
     args += ["--cache", str(c.cache or c.inputs / "repro" / "cache-a"), "--middle", str(middle), "--json"]
-    args += ["--measured", str(c.measured)] if c.measured is not None else []
+    return args + (["--measured", str(c.measured)] if c.measured is not None else [])
+
+
+def _convert(c: Copies, data: Path, pkg: Path, logs: Path, middle: Path) -> Job:
+    args = convert_args(c, data, pkg, middle)
     cmd = ["uv", "run", "--locked", "--project", str(ROOT / "converter"), "utsusemi", "convert", *args]
     return Job("convert", cmd, logs / "convert.log", logs / "convert.json")
 
@@ -419,7 +423,7 @@ def run(c: Copies) -> dict[str, Any]:
     r = Report(out, start)
     for rel in FOLDERS if c.en_game is not None else STEAM_FOLDERS:
         _clone(c.inputs / rel, data / rel)
-    for t in sorted((c.inputs / TRACES).glob("trace*")) if c.en_game is not None else ():
+    for t in sorted((c.inputs / TRACES).glob(TRACE_GLOB)) if c.en_game is not None else ():
         _clone(t, data / TRACES / t.name)
     shutil.copyfile(c.inputs / STAMP, data / STAMP)
     stamp = made_of(data, c.measured)
@@ -559,16 +563,27 @@ def _converter(*args: str) -> int:
         return cli.run(list(args))
 
 
-def oracle(data: Path, source: Path | None, preflight: bool = False) -> dict[str, Any]:
-    """data-check's command-table step (the module text); its document. Refusals raise StaleError."""
+def _traces(data: Path, source: Path | None, preflight: bool, need: bool) -> dict[str, Any]:
+    """`reftraces.reference_traces`, its refusal a refused input (exit 3)."""
+    try:
+        return reference_traces(data, source, preflight, need)
+    except RefusedError as exc:
+        raise StaleError(str(exc)) from exc
+
+
+def oracle(data: Path, source: Path | None, preflight: bool = False, traces: bool = False) -> dict[str, Any]:
+    """data-check's command-table step (the module text) with its reference traces (`reference_traces`; `traces`: the
+    full check needs them); its document. Refusals raise StaleError, before anything is copied."""
     d = data / CENSUS_DIR
     if source is None:
         missing = [n for n in ORACLE if not (d / n).is_file()]
         if missing:
             raise StaleError(NO_TABLES.format(d=d, missing=" and ".join(missing), census=CENSUS_DIR))
+        held_traces = _traces(data, None, preflight, traces)
         ok = preflight or _converter("commands", "--census-dir", str(d), "--check") == 0
-        return {"ok": ok, "from": None}
+        return {"ok": ok, "from": None, "traces": held_traces}
     lent, tables = _lender(source, data)
+    lent_traces = _traces(data, source, True, traces)  # what the step will take, refused before any copy
     held = {n: (d / n).read_bytes() for n in ORACLE if (d / n).is_file()}
     other = [n for n, b in held.items() if b != tables[n]]
     if other:
@@ -578,7 +593,7 @@ def oracle(data: Path, source: Path | None, preflight: bool = False) -> dict[str
         )
     digests = {n: hashlib.sha256(b).hexdigest() for n, b in tables.items()}
     if preflight:
-        return {"ok": True, "from": str(source), "tables": digests}
+        return {"ok": True, "from": str(source), "tables": digests, "traces": lent_traces}
     if not (d / "census.json").is_file():
         raise StaleError(f"{d} has no census.json (data-check's census step writes it)")
     mine = _doc(d / "census.json")
@@ -594,9 +609,11 @@ def oracle(data: Path, source: Path | None, preflight: bool = False) -> dict[str
         part = d / f"{n}.part"
         part.write_bytes(tables[n])
         part.replace(d / n)
+    lent_traces = _traces(data, source, False, traces)
     rendered = _converter("commands", "--census-dir", str(d)) == 0
     checked = _converter("commands", "--census-dir", str(d), "--check") == 0
-    return {"ok": rendered and checked, "from": str(source), "census": ours, "copied": copied, "tables": digests}
+    doc = {"ok": rendered and checked, "from": str(source), "census": ours, "copied": copied, "tables": digests}
+    return doc | {"traces": lent_traces}
 
 
 MIDDLE = "middle.pkl"  # in RUN, while the run reads it: the conversion's middle (`utsusemi convert --middle`)
@@ -680,6 +697,7 @@ def main(argv: list[str]) -> int:
     o.add_argument("--data", required=True, help="the DATA_OUT whose JP census folder builds the command table")
     o.add_argument("--from", dest="source", help="an earlier DATA_OUT of the same copy and census (ORACLE_FROM)")
     o.add_argument("--preflight", action="store_true", help="only what needs no census of this run (before any work)")
+    o.add_argument("--traces", action="store_true", help="the full check: the reference's traces, own or ORACLE_FROM's")
     r = sub.add_parser("run", help="the fast package")
     r.add_argument("--inputs", required=True, help="a data-check's DATA_OUT (its inputs and their stamp)")
     r.add_argument("--out", required=True)
@@ -699,7 +717,7 @@ def main(argv: list[str]) -> int:
         if a.cmd == "measured":
             doc = {"ok": True, "measured": str(measured_file(a.file))}
         elif a.cmd == "oracle":
-            doc = oracle(Path(a.data), Path(a.source) if a.source else None, a.preflight)
+            doc = oracle(Path(a.data), Path(a.source) if a.source else None, a.preflight, a.traces)
         elif a.cmd == "inputs":
             data = Path(a.data)
             if not data.is_dir():

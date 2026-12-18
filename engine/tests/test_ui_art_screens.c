@@ -176,9 +176,11 @@ static bool title_up(void) {
 }
 
 // Frames until the title is up and five more; whether a frame drew art while its picture was not resident (never),
-// and whether the first title frames drew the provisional list while it was being read.
+// whether a title frame drew the provisional list while it was being read (never within the bound: the owner's pass of
+// 2026-12-18 saw the bare list for a moment before the art), and whether such a frame held the last one on screen.
 static bool s_drew_absent;
 static bool s_provisional;
+static bool s_held;
 
 static uint32_t art_count(void) {
     uint32_t items[1];
@@ -190,13 +192,17 @@ static uint32_t art_count(void) {
 static void title_frames(void) {
     s_drew_absent = false;
     s_provisional = false;
+    s_held = false;
     for (uint32_t n = 0, up = 0; n < 300u && up < 5u; n++) { // the title up, its art's picture read and resident
+        const bool was_up = title_up(); // the frame draws the title (it opens at a frame's end: app's request_end)
         US_TEST_CHECK(frame() == US_APP_CONTINUE);
         const us_cache_pic_t *pic = NULL; // the frame's: the cache installs what was read as the frame begins
         const bool resident = us_cache_held(US_PACK_ID(US_ASSET_CLASS_UI, 1u), &pic) == US_CACHE_RESIDENT;
         up += title_up() ? 1u : 0u;
         s_drew_absent = s_drew_absent || (!resident && art_count() != 0u);
-        s_provisional = s_provisional || (title_up() && art_count() == 0u && prim_count(US_UI_PRIM_TEXT) > 0u);
+        s_provisional =
+            s_provisional || (was_up && title_up() && art_count() == 0u && prim_count(US_UI_PRIM_TEXT) > 0u);
+        s_held = s_held || (was_up && !resident && us_gpu_facts().list == 0u && us_ui_holds_frame());
     }
 }
 
@@ -208,7 +214,9 @@ static void check_title_art(void) {
     US_TEST_CHECK(boot_as(true, false) == US_OK);
     us_app_self()->play.vm.gflag[0] = 0; // the extra chapter's flag (the package names none: no button) unset
     title_frames();
-    US_TEST_CHECK(title_up() && !s_drew_absent && s_provisional && "the provisional list until the art is resident");
+    US_TEST_CHECK(title_up() && !s_drew_absent && !s_provisional && s_held &&
+                  "the last frame held, never the provisional list, until the art is resident");
+    US_TEST_CHECK(us_ui_art_late() == 0u && "an art read within the bound is not counted");
     const us_cache_pic_t *pic = NULL;
     US_TEST_CHECK(us_cache_held(US_PACK_ID(US_ASSET_CLASS_UI, 1u), &pic) == US_CACHE_RESIDENT && "the art's picture");
     uint32_t items[16];
@@ -521,8 +529,35 @@ static void check_refused(void) {
     US_TEST_CHECK(title_up() && art_count() == 0u && prim_count(US_UI_PRIM_TEXT) > 0u && "the provisional list");
 }
 
+// A screen whose pictures are never read (the loader not pumped): the last frame held for
+// runtime.ui.params.art.wait_frames frames in a row, then the provisional list, the opening counted once.
+static void check_art_late(void) {
+    with_art();
+    s_h.titled = true;
+    US_TEST_CHECK(boot_as(true, false) == US_OK);
+    s_h.pump_every = UINT32_MAX; // nothing the cache asks for lands from here on
+    uint32_t held = 0;
+    uint32_t provisional = 0;
+    for (uint32_t n = 0; n < 3u * US_BUDGET_UI_ART_WAIT_FRAMES + 60u; n++) {
+        const bool was_up = title_up(); // the frame draws the title (it opens at a frame's end: app's request_end)
+        US_TEST_CHECK(frame() == US_APP_CONTINUE);
+        if (!was_up) {
+            continue;
+        }
+        const bool hold = us_ui_holds_frame();
+        US_TEST_CHECK(hold == (us_gpu_facts().list == 0u) && "a held frame draws nothing (the last one stays)");
+        US_TEST_CHECK((!hold || provisional == 0u) && "never held again once the bound has passed");
+        held += hold ? 1u : 0u;
+        provisional += !hold && art_count() == 0u && prim_count(US_UI_PRIM_TEXT) > 0u ? 1u : 0u;
+    }
+    US_TEST_CHECK(held == US_BUDGET_UI_ART_WAIT_FRAMES && "held for the bound, no longer");
+    US_TEST_CHECK(provisional > 0u && "then the provisional list");
+    US_TEST_CHECK(us_ui_art_late() == 1u && "the opening counted once");
+}
+
 int main(void) {
     child(check_menuart_set, "the layout's art items");
+    child(check_art_late, "a screen whose art is not read within the bound");
     child(check_title_art, "the title from its art");
     child(check_menu_art, "the in-game menu from its art");
     child(check_config_art, "the config from its art");

@@ -75,7 +75,9 @@ of the Stage 0 bench.
   DATA_OUT, only when its census is this one (`census_digest`: census.json but the copy's folder) and its tables carry
   that census's commands row for row; they are copied with their SHA-256 (never over other tables), the command table
   is rendered (`utsusemi commands`) and checked; without them and without `ORACLE_FROM` data-check is refused before any
-  work (`--preflight`).
+  work (`--preflight`). The reference traces themselves (`jp/trace*`, which the full check's timeline reads) go the same
+  way (ruling LR-380): a DATA_OUT without trace folders takes `ORACLE_FROM`'s, cloned with their digests; a full check
+  left without an auto or a skip trace is refused before any work (`--traces`).
 - `uimock.py` makes the interface mock-ups the owner approves (Stage 4): the EN copy's interface art relaid per
   screen (`uimockkit/screens.py`, from the copy's system programs), drawn by the uimock EBOOT
   (`../engine/tests/psp/uimock`, built by the gate) in PPSSPPHeadless, each frame checked against the same draws

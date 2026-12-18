@@ -190,7 +190,7 @@ def middle(
     `ir_out/placements.json`), without the oracle's checks, the plan, the pictures' sizes in blocks as pass 9's working
     set took them (the budget's comparison, `cli.budget`), and what the plan was made from (the lowered game, its
     layouts, the resolver: `--middle`)."""
-    from ..bgi import resolve, tracecheck
+    from ..bgi import resolve
     from ..bgi.profiles.subahibi import interface as pi
     from ..bgi.profiles.subahibi import pacing, steam
     from ..ir import residency
@@ -221,15 +221,31 @@ def middle(
     # `profiles.subahibi.steam`); the HD mode's reference skip traces, when given, must keep the same
     frames = steam.SKIP_FRAMES_PER_PAGE if a.steam else pacing.SKIP_FRAMES_PER_PAGE
     if not a.steam and getattr(a, "traces", None):
-        traces = common.existing(a.traces, "traces folder", folder=True)
-        kept = tracecheck.skip_pacing(tracecheck.trace_files(traces, "skip"))["skip_frames_per_page"]
-        if kept != frames:
-            bad4 = [*bad4, f"skip pacing: the traces keep {kept} frames a page, the profile {frames} (bgi.profiles)"]
+        bad4 = [*bad4, *skip_pacing_check(common.existing(a.traces, "traces folder", folder=True), frames)]
     planned, bad5 = plan.build(game, layouts, resolver, (stored, routes or {}, lists, blocks), frames)
     with (ir_out / "plan.json").open("w", encoding="utf-8") as f:
         common.json_dump(plan.facts(planned), f)
     sizes = residency.Sizes(preload.frames_of(game, (resolver, en)), stored, facts.tiles())
     return planned, bad + bad2 + bad3 + bad4 + bad5, sizes, (game, layouts, resolver)
+
+
+def skip_pacing_check(traces: Path, frames: int) -> list[str]:
+    """The reference's skip traces under `traces` against the profile's pacing `frames` (`profiles.subahibi.pacing`):
+    a folder without a skip trace measures none (ruling LR-378: a DATA_OUT made with ORACLE_FROM holds no traces, and
+    its package converts without --traces), else the pacing they keep must be the profile's."""
+    from ..bgi import tracecheck
+
+    kept = tracecheck.skip_pacing(tracecheck.trace_files(traces, "skip"))["skip_frames_per_page"]
+    if kept is None:
+        return [
+            f"skip pacing: {traces} holds no skip trace (--traces names the reference's skip traces; inputs without "
+            "them convert without --traces)"
+        ]
+    return (
+        []
+        if kept == frames
+        else [f"skip pacing: the traces keep {kept} frames a page, the profile {frames} (bgi.profiles)"]
+    )
 
 
 def _inputs(primary: Path, en: Path | None) -> dict[str, str]:

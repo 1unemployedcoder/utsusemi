@@ -21,10 +21,10 @@ e.g. a package's packs and an EBOOT). deploy writes the build manifest (the SHA-
 every file of the card tree, build/deploy-manifest.json), copies to the card only the files whose
 hash differs, and removes only what a deploy put there: the files the previous manifest lists that
 the new build no longer has, and every `._*` file macOS left in a deployed title's folder. What the
-PSP writes (a title's `results/`, `crash.txt`, `traces/`; the frame-counter build's `perf.txt`, `flash.log` and
-`hwlink/`) and any file no manifest lists (the Check 3 program's 1 GiB `c3pack.bin` beside its EBOOT) stay. The card
-is written only by the PSP, through the adapter's reader path (PLAN.md risk 7): in USB mode, or by our copier under
-PSPLink. A pack (spec/formats.toml `[pack]`, a
+PSP writes (a title's `results/`, `crash.txt`, `traces/`; the frame-counter build's `perf.txt`, `diag.txt`,
+`flash.log` and `hwlink/`) and any file no manifest lists (the Check 3 program's 1 GiB `c3pack.bin` beside its
+EBOOT) stay. The card is written only by the PSP, through the adapter's reader path (PLAN.md risk 7): in USB mode, or
+by our copier under PSPLink. A pack (spec/formats.toml `[pack]`, a
 `.usp` file) is hashed as the converter's manifest hashes it, with its package id and header CRC zeroed (ruling
 LR-4, `utsusemi.psp.manifest.zeroed`), and its package id is recorded beside it: a rebuild changes every pack's id,
 so a pack whose content is the card's gets only its header rewritten in place, and a change to one class re-copies
@@ -89,8 +89,9 @@ ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build" / "deploy"
 MANIFEST = ROOT / "build" / "deploy-manifest.json"
 # what the PSP writes in a title's folder, never removed: the bench's and Check 3's results, the crash record, the
-# traces, and the frame-counter build's counters, recorder dumps and debug channel (engine/tests/psp/perf/README.md)
-FETCH = ("results", "crash.txt", "traces", "perf.txt", "flash.log", "hwlink")
+# traces, and the frame-counter build's counters, diag's newest log lines (the errors with their raw codes: the owner's
+# pass of 2026-12-18 came back without them), recorder dumps and debug channel (engine/tests/psp/perf/README.md)
+FETCH = ("results", "crash.txt", "traces", "perf.txt", "diag.txt", "flash.log", "hwlink")
 PACK = Path(gf.PACK_FILE_NAME).suffix  # a pack file's suffix (formats.toml [pack] file_name)
 HEADER = gf.PackHeader.FORMAT.size
 RECORD = pt.RECORD  # each deployed title's record on the card (pspkit.put)

@@ -80,9 +80,8 @@ typedef struct state_t {
     us_save_starts_t starts;
     us_save_op_t op;
     us_save_meta_t meta;
-    uint32_t slot;                         // a manual slot's request: the slot; the scan: the slot it reads next
-    uint8_t info[US_SAVE_SLOT_INFO_BYTES]; // a manual save's info, for the slot index
-    us_dma_buf_t icon_buf;                 // US_SAVE_SLOT_ICON: the caller's device buffer
+    uint32_t slot;         // a manual slot's request: the slot; the scan: the slot it reads next
+    us_dma_buf_t icon_buf; // US_SAVE_SLOT_ICON: the caller's device buffer
     step_t step;
     uint32_t bytes;  // a save: the record's length
     uint32_t target; // a pair's save: which save it writes
@@ -392,7 +391,7 @@ static void scanned(uint8_t *buf, const us_dlg_result_t *r) {
     if (s.scan < 2u) {
         note(US_SAVE_GAME, s.scan, buf, r); // what the pair holds, for the next quick save
     } else {
-        us_save_slot_found(s.scan - 2u, err, f.gen);
+        us_save_slot_read(s.scan - 2u, err, f.gen, buf, f.bytes);
     }
     if (err == US_OK && f.gen > s.counter) {
         s.counter = f.gen;
@@ -433,7 +432,7 @@ static void named(uint8_t *buf, const us_dlg_result_t *r) {
     if (k < 2u) {
         note(US_SAVE_GAME, k, buf, r); // what the pair holds, for the next quick save
     } else {
-        us_save_slot_found(k - 2u, err, f.gen);
+        us_save_slot_read(k - 2u, err, f.gen, buf, f.bytes);
     }
     if (err == US_OK && f.gen > s.counter) {
         s.counter = f.gen;
@@ -469,7 +468,7 @@ static void written(us_save_record_t rec, const us_dlg_result_t *r) {
         learn(is_manual(s.op) ? us_save_scan_index(r->name) : s.target, s.out.generation);
     }
     if (is_manual(s.op)) { // the slot index names it; a failed write may have torn it
-        us_save_slot_written(s.slot, r->err == US_OK ? s.out.generation : 0u, s.info);
+        us_save_slot_written(s.slot, r->err == US_OK ? s.out.generation : 0u);
         us_save_system_dirty();
     }
 }
@@ -485,7 +484,7 @@ static us_err_t slot_read_done(const us_dlg_result_t *r) {
     if (err == US_OK && f.gen > s.counter) {
         s.counter = f.gen; // a card write the system record has not followed yet
     }
-    us_save_slot_found(s.slot, err, f.gen);
+    us_save_slot_read(s.slot, err, f.gen, s.record[US_SAVE_GAME], f.bytes);
     return err;
 }
 
@@ -507,7 +506,8 @@ static void icon_read(const us_dlg_result_t *r) {
     (void)slot_read_done(r);
     s.out.err = r->err;
     if (r->err == US_OK && !us_save_icon_unpack(s.icon_buf.ptr, r->icon_bytes, s.icon_buf.bytes)) {
-        s.out.err = US_E_SAVE_CORRUPT;
+        s.out.err = US_E_SAVE_CORRUPT; // the bytes the utility says it read into the snapshot's buffer, logged
+        us_diag_log("save: snapshot refused", s.out.err, (int32_t)r->icon_bytes);
     }
     if (s.out.err == US_OK) {
         us_sys_dma_to_device(&s.icon_buf, 0, s.icon_buf.bytes); // the GE samples it (C-MEM-2)
@@ -522,7 +522,7 @@ static void step_done(const us_dlg_result_t *r) {
     uint8_t *other = other_buffer(rec);
     s.dlg = false;
     s.out.raw = r->raw;
-    if (r->err != US_OK) {
+    if (r->err != US_OK && r->err != US_E_SAVE_NO_DATA) { // no save there is no failure (the scan's empty slots)
         us_diag_log("save: utility", r->err, r->raw);
     }
     switch (s.step) {
@@ -550,7 +550,7 @@ static void step_done(const us_dlg_result_t *r) {
                 err = us_save_record_check(rec, own, r->data_bytes, &f);
             }
             s.step = STEP_DONE;
-            us_save_slot_found(s.slot, err, f.gen);
+            us_save_slot_read(s.slot, err, f.gen, own, f.bytes);
             if (err == US_OK) {
                 improve(us_save_scan_index(r->name), f.gen);
                 begin_load(rec, own, &f);
@@ -594,6 +594,8 @@ static bool prepared(void) {
     }
     if (err == US_OK) {
         us_save_record_apply(&s.held);
+    } else {
+        us_diag_log("save: prepare refused", err, 0); // the session's prepare: a key its blocks lack
     }
     loaded(US_SAVE_GAME, err, &s.held_frame);
     s.step = STEP_DONE;
@@ -630,8 +632,8 @@ static void start(us_save_op_t op, uint32_t slot, const us_save_meta_t *meta) {
         check_meta(op, meta);
         s.meta = *meta;
         s.step = is_manual(op) ? STEP_WRITE : STEP_PROBE_A;
-        for (uint32_t i = 0; i < US_SAVE_SLOT_INFO_BYTES; i++) {
-            s.info[i] = meta->info != NULL ? meta->info[i] : 0u;
+        if (record_of(op) == US_SAVE_GAME) { // the save's own time and info, its record's `slot` section
+            us_save_slot_stamp_now(meta->info);
         }
     } else {
         US_ASSERT(meta == NULL);
@@ -765,6 +767,7 @@ const uint8_t *us_save_icon_png(uint32_t *bytes) {
 us_err_t us_save_last_choice_take(uint64_t play_ms) {
     US_ASSERT(idle_for_the_session());
     s.last_bytes = 0;
+    us_save_slot_stamp(NULL, NULL); // no slot's: no time, no info
     uint32_t bytes = 0;
     const us_err_t err = us_save_record_build(US_SAVE_GAME, s.last, &bytes);
     if (err != US_OK) {

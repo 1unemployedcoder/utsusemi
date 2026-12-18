@@ -83,7 +83,9 @@
   after its pieces, kept from boot (a count past the layout's bytes or an unknown role fails the boot,
   `US_E_VM_BAD_HEADER`); a screen's sheets, ui pictures, preloaded pinned as it opens and needed every frame it is
   drawn; the screen drawn from its items, each its sheet's rectangle 1:1 a sprite per tile it meets, only once
-  all of them are resident (INV-SCR-12). The title: its background, its column of buttons at the first one's place
+  all of them are resident (INV-SCR-12); until then ui holds the last frame on screen (`us_ui_holds_frame`: `app`
+  draws none, render's `us_render_hold`) for at most `art.wait_frames` frames in a row, then the provisional list
+  shows, counted (`us_ui_art_late`). The title: its background, its column of buttons at the first one's place
   and the step to the second, the selected one in its second state. The in-game menu: the scene dimmed by the
   copy's half (`menu_dim`), its rows, the hint. The config: its background, the selected row's band (`cursor`),
   each choice's chosen button in its second state, each slider's squares on up to its value, the per-speaker

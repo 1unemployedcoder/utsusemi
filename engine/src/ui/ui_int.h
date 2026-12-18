@@ -619,6 +619,13 @@ bool us_ui_menuart_frame(us_ui_screen_t screen);
 US_THREADS(main)
 void us_ui_menuart_close(void);
 
+// This frame's hold (ui.h us_ui_holds_frame): `missing`, the open screen of art is not drawn from it this frame; it
+// holds while the pictures us_ui_menuart_frame opened are still being read (none refused by the cache, which leaves the
+// screen to its provisional list at once), at most runtime.ui.params.art.wait_frames frames in a row, past which the
+// opening is counted (us_ui_art_late). Main, once a frame after us_ui_menuart_frame.
+US_THREADS(main)
+void us_ui_menuart_hold(bool missing);
+
 // Draws art item `item` with its rectangle's top-left at (x, y), every channel at `level` (0 ... US_TEXT_OPAQUE),
 // premultiplied over the frame (the caller's blend); nothing while its picture is not resident this frame. Main.
 US_THREADS(main)

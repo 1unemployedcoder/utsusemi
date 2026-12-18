@@ -48,7 +48,7 @@ working-set and preload checks ran again at it on the real package (check3.md it
 - A change to one class re-copies only that class; no playthrough order is promised.
 - Every pack: a 128-byte header [s:formats:pack.header.size=128] (magic, version, class, part, package id, CRCs), a dense index
   of 12-byte entries [s:formats:pack.index_entry.size=12] (sector offset, size, class meta), data aligned to 2048 bytes [s:formats:meta.sector=2048] (≤ 2 KB per
-  asset [s:formats:meta.sector=2048]; with the packs' headers and indices 0.54 % [s1:repro/a/budget.json#card.padding_pct=0.54] of the package as written;
+  asset [s:formats:meta.sector=2048]; with the packs' headers and indices 0.49 % [s1:repro/a/budget.json#card.padding_pct=0.49] of the package as written;
   unaligned speed was not measured).
 - **Asset ids** (class 5 bits [s:formats:key.asset.class_bits=5] | index 27 bits [s:formats:key.asset.index_bits=27], dense per class, assigned by sorted asset key)
   exist only inside one build. **Asset keys** (ADR-0090) identify content across builds:
@@ -66,8 +66,8 @@ working-set and preload checks ran again at it on the real package (check3.md it
   with the content of the entry loaded instead [s1:jp/inventory/inventory.json#totals.shadowed_same_content=19], get no key and are not packed. Saves store keys; each unit block carries the keys
   of the assets it references.
 - No compression (ADR-0057); the card has room: the package as written (each picture 8888, or T8 where its colours
-  fit losslessly, R-8; voices ADPCM at 44.1 kHz [s:formats:meta.pcm_rate_hz=44100]) is 5.87 GiB [s1:repro/a/budget.json#card.total_gib=5.87] in
-  13 pack files [s1:repro/a/budget.json#card.files=13], 11.3 % [s1:repro/a/budget.json#card.free_share_pct=11.3] of the card's 52 GiB free [s:modules:converter.ir.params.card_free_bytes=55834574848] (pass 10's
+  fit losslessly, R-8; voices ADPCM at 44.1 kHz [s:formats:meta.pcm_rate_hz=44100]) is 6.51 GiB [s1:repro/a/budget.json#card.total_gib=6.51] in
+  13 pack files [s1:repro/a/budget.json#card.files=13], 12.5 % [s1:repro/a/budget.json#card.free_share_pct=12.5] of the card's 52 GiB free [s:modules:converter.ir.params.card_free_bytes=55834574848] (pass 10's
   budget, `ir.budget`, fails the build where the package does not fit).
 - Integrity: header and index CRCs at boot; asset bytes are verified on the Mac against the
   build manifest (`tools/psp.sh verify`).
@@ -178,8 +178,8 @@ working-set and preload checks ran again at it on the real package (check3.md it
 Working set to fit, as built (`ir.residency`, `ir.preload`, wave 4, R-30): on the plan's sessions at each picture's stored scale and
 variants as 8888, its crop chains and the per-frame span, the largest working set is
 367 [s1:ir/timeline.json#preload.working_set.largest_blocks=367] blocks, a margin of
-72 [s1:ir/timeline.json#preload.working_set.margin_blocks=72] blocks in the pool of
-439 [s1:ir/timeline.json#preload.pool_blocks=439] blocks (the shared media arena sized by `video` since the GE composes cross-fades and moving masked
+59 [s1:ir/timeline.json#preload.working_set.margin_blocks=59] blocks in the pool of
+426 [s1:ir/timeline.json#preload.pool_blocks=426] blocks (the shared media arena sized by `video` since the GE composes cross-fades and moving masked
 sprites, ruling W4-R23), with INV-MEM-3 holding at
 every item (0 [s1:ir/timeline.json#preload.plan.inv_mem_3_violations=0] violations). INV-IO-1 holds at every item at
 Check 3 item 8's planning throughput (check3.md item 8's 8B): no read is late (the loads queued ahead counted earliest
@@ -191,11 +191,11 @@ hold, where the earlier region left voice plays read at their ops (rulings LR-14
 pool's: the blocks the larger region takes leave the margin above, the pinned and in-flight blocks staying within
 the smaller pool at every item; on the PSP the boot takes exactly the planned pool (ruling LR-301), for which the
 image and the script arena smaller than their budgets leave room. Pass 10's budget (`ir.budget`, R-7, R-8) measures the package as
-written against those sizes: each of the 2 615 [s1:repro/a/budget.json#pictures.working_set_assets=2615] working-set pictures is stored in at
+written against those sizes: each of the 3 466 [s1:repro/a/budget.json#pictures.working_set_assets=3466] working-set pictures is stored in at
 most the blocks pass 9 took it at (0 [s1:repro/a/budget.json#pictures.over_assumed=0] stored larger: one would fail the build; the alpha
-crop and lossless T8 store 31 484 [s1:repro/a/budget.json#pictures.blocks=31484] of the 37 990 [s1:repro/a/budget.json#pictures.assumed_blocks=37990] blocks taken), so the working set checked here
-bounds the real one at every frame; the font pack's 217 664 bytes [s1:repro/a/budget.json#font.bytes=217664] fit the text arena's atlas region of
-1 572 864 [s:modules:runtime.text.params.atlas_bytes=1572864], and the script arena's floor is 4 114 432 bytes [s1:repro/a/budget.json#script.arena_floor=4114432] of
+crop and lossless T8 store 41 547 [s1:repro/a/budget.json#pictures.blocks=41547] of the 48 053 [s1:repro/a/budget.json#pictures.assumed_blocks=48053] blocks taken), so the working set checked here
+bounds the real one at every frame; the font pack's 218 944 bytes [s1:repro/a/budget.json#font.bytes=218944] fit the text arena's atlas region of
+1 572 864 [s:modules:runtime.text.params.atlas_bytes=1572864], and the script arena's floor is 4 116 480 bytes [s1:repro/a/budget.json#script.arena_floor=4116480] of
 the 4 194 304 [s:modules:runtime.vm.params.arena_estimate_bytes=4194304] the RAM budget counts for it. The pool's margin is for preload and for the pictures stored above 3/8 [s:bytecode:canvas.scale_num=3] [s:bytecode:canvas.scale_den=8] (ADR-0020); the
 converter recomputes the working set per frame with real stored sizes, variants and the preload
 plan, and fails the build when pinned + in-flight blocks exceed `pool_floor_blocks` at any

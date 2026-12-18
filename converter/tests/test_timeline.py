@@ -206,6 +206,42 @@ def test_staged_effects_start_with_their_batch_and_wait_fx_waits_for_them() -> N
     assert now[2].us_end == 305_000
 
 
+def test_no_skip_trace_measures_no_pacing_and_convert_says_so(tmp_path: object) -> None:
+    """Ruling LR-378: a trace folder without a skip trace (a DATA_OUT made with ORACLE_FROM holds none) measures no
+    skip pacing - not 0 frames a page - so convert's check names the missing traces instead of a pacing they do not
+    keep; a skip trace keeping the profile's pacing passes, one keeping another fails."""
+    import json
+    from pathlib import Path
+
+    from utsusemi.bgi import tracecheck as tc
+    from utsusemi.cli import convert
+
+    assert isinstance(tmp_path, Path)
+
+    def msg(off: int, f0: int) -> str:
+        e = {"ev": "cmd", "file": "Main", "off": f"{off:#x}", "token": "0x140", "t0": 0, "t1": 0, "f0": f0, "f1": f0,
+             "args": [{"s": "abcd"}, 0, 0, 1, 1], "ops": []}  # fmt: skip
+        return json.dumps(e) + "\n"
+
+    assert tc.skip_pacing([])["skip_frames_per_page"] is None
+    empty = tmp_path / "empty"
+    (empty / "scene" / "auto").mkdir(parents=True)  # an auto trace alone: no skip trace either
+    (empty / "scene" / "auto" / "trace.jsonl").write_text(msg(0x10, 0) + msg(0x20, 3), encoding="utf-8")
+    assert convert.skip_pacing_check(empty, 1) == [
+        f"skip pacing: {empty} holds no skip trace (--traces names the reference's skip traces; inputs without them "
+        "convert without --traces)"
+    ]
+    run = tmp_path / "traces" / "scene" / "skip"
+    run.mkdir(parents=True)
+    (run / "summary.json").write_text(json.dumps({"pace": "skip"}), encoding="utf-8")
+    (run / "trace.jsonl").write_text(msg(0x10, 0) + msg(0x20, 1) + msg(0x30, 2), encoding="utf-8")
+    tracefiles.write(run)
+    assert convert.skip_pacing_check(tmp_path / "traces", 1) == []
+    assert convert.skip_pacing_check(tmp_path / "traces", 2) == [
+        "skip pacing: the traces keep 1 frames a page, the profile 2 (bgi.profiles)"
+    ]
+
+
 def test_trace_events_pacing_and_interval_differences(tmp_path: object) -> None:
     """The converter side of T-TRACE on a synthetic trace: events by site, the delay per byte (a message's auto
     advance over its CP932 bytes), the end of typing, the skip pacing, the matching by site and the comparison in

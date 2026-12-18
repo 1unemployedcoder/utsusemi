@@ -428,11 +428,12 @@ crop at its draw scale (a hard-light asset at its picture's; §12), the runtime'
 above its price, 16.052 ms [r:check3_20261207_212453:c3.item3.f4.ge_p99_us=16052] against 14.072 ms [r:check3_20261207_212453:c3.item3.f4.priced_us=14072],
 without its clear and its window, its layers minified two to three times and its masked sprite three times where the
 game draws the layers at their stored scale and magnifies the sprite: at item 2's masked rate `ir.cost` prices that
-frame at 18.083 ms [s1:ir/timeline.json#cost.check3[1].ge_ms=18.083], close to its measured time with the clear (0.405 ms [s:cost-model:pass.clear_ms=0.405]) and the
+frame at 18.82 ms [s1:ir/site_prices.json#sites[21913].model_ms=18.82], close to its measured time with the clear (0.405 ms [s:cost-model:pass.clear_ms=0.405]) and the
 window (1.81 ms [s:cost-model:window_pass.nvl_ms=1.81]) it did not draw. Item 3 measures the real frames again at their
 placements (`ir/cost.json` carries each picture's draw scale); the layer rate is item 12's now (above), and minification
-keeps no measured cost until item 12's `minify` pair measures it. Frames the masked composite alone puts over the budget have no remedy (§5): the build fails
-naming each site.
+keeps no measured cost until item 12's `minify` pair measures it. Frames the masked composite alone puts over the budget have no remedy (§5): they
+are accepted as listed under the owner's decision of 2026-12-11 (ruling LR-207, §6: `accepted_by_owner` in
+`ir/cost.json`, counted and measured again), not failed.
 
 The overrun policy (a frame that misses vblank shows the previous frame once more, time
 advances by the vblanks elapsed, the miss is counted) is a safety net, not a plan: 30 fps [s:modules:runtime.app.params.half_rate_fps=30] is
@@ -489,9 +490,9 @@ has among them, and a factor shifted by the remedy are priced by the same line f
 each frame at the costliest width its blur passes, at its own factor, with the transition's figures where the frame has
 a composite or a rule's pass; a site given the factor takes its new path's price in every frame of that blur (§6), and a
 frame its blur alone tips over the budget fails naming the site, the width and the price (the owner's look fork with
-the masked composites'). On the game none fails so; 4 [s1:ir/timeline.json#cost.blur_factor_sites=4] sites take the
-factor, each listed in `ir/cost.json` (`blur_factors`) with its width and its frame's price at the width's own factor and
-with it. The width is rounded half up, as the runtime rounds it.
+the masked composites'). On the game none fails so, and 0 [s1:ir/timeline.json#cost.blur_factor_sites=0] sites take
+the factor (a site that takes it is listed in `ir/cost.json`, `blur_factors`, with its width and its frame's price at the
+width's own factor and with it). The width is rounded half up, as the runtime rounds it.
 
 The error is the algorithm's own: every error value the item wrote on the PSP equals the one the same program writes on
 PPSSPP's software renderer, the exact-GE stand-in (the gate's hwtest smoke). The narrow path stays within its

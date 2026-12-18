@@ -280,14 +280,21 @@ static us_err_t drawn_frame(us_app_t *a) {
         a->battery_low = false; // the low battery's save has started
     }
     phase(a, US_APP_PHASE_UI);
-    // the frame is drawn whatever the step did (render's frame ends only after its draw); the first error stands
+    // the frame is drawn whatever the step did (render's frame ends only after its draw); the first error stands; a
+    // screen of ui whose art is still being read draws nothing, the last frame staying on screen (us_ui_holds_frame)
     const us_text_t *text = us_ui_window_hidden() ? NULL : &a->play.text;
     a->draw_at = a->phase_at; // the draw's parts count from the draw phase's start (us_app_draw_part)
-    const us_err_t drew = scene ? us_render_draw(&a->play.scene, text, now) : us_render_draw(a->blank, NULL, 0u);
+    const bool hold = a->ui_up && us_ui_holds_frame();
+    us_err_t drew = US_OK;
+    if (hold) {
+        us_render_hold();
+    } else {
+        drew = scene ? us_render_draw(&a->play.scene, text, now) : us_render_draw(a->blank, NULL, 0u);
+    }
     err = err != US_OK ? err : drew;
     err = err != US_OK || !a->ui_up ? err : us_ui_error();
     phase(a, US_APP_PHASE_DRAW);
-    const bool drawn = scene && err == US_OK && !us_render_stalled();
+    const bool drawn = scene && err == US_OK && !us_render_stalled() && !hold;
     us_render_frame_end(); // gpu's overlay: the running system dialog over the finished frame
     frame_end(a, session, clocks, drawn, back, text, now);
     return err;

@@ -51,11 +51,11 @@ run on the PSP. Item 13 runs exactly that stop on the PSP, with the flags of a k
 needs nothing from the game or the card and runs alone over the link (`engine/hwtest/README.md`).
 
 **Order.** Item 3 replays the five most expensive real frames that the converter's `ir.cost`
-computes (render.md §6; `ir/cost.json`: by the cost model after culling, on the session clock, with item 2's measured
-rates 18.514 [s1:ir/timeline.json#cost.check3[0].ge_ms=18.514], 18.083 [s1:ir/timeline.json#cost.check3[1].ge_ms=18.083],
-17.953 [s1:ir/timeline.json#cost.check3[2].ge_ms=17.953], 17.905 [s1:ir/timeline.json#cost.check3[3].ge_ms=17.905] and
-17.71 ms [s1:ir/timeline.json#cost.check3[4].ge_ms=17.71]: the zoom unit's moving masked sprite over tracked layers,
-ruling LR-51), so Check 3 runs after the converter rework has produced the IR timeline; the other items need nothing
+computes (render.md §6; `ir/cost.json`: by the cost model after culling, on the session clock, with the measured rates
+of items 2 and 12: 29.104 [s1:ir/timeline.json#cost.check3[0].ge_ms=29.104], 28.321 [s1:ir/timeline.json#cost.check3[1].ge_ms=28.321],
+28.04 [s1:ir/timeline.json#cost.check3[2].ge_ms=28.04], 26.763 [s1:ir/timeline.json#cost.check3[3].ge_ms=26.763] and
+26.33 ms [s1:ir/timeline.json#cost.check3[4].ge_ms=26.33]: cross-fading stacks of two units and the zoom unit's moving
+masked sprite over tracked layers, ruling LR-51), so Check 3 runs after the converter rework has produced the IR timeline; the other items need nothing
 from the game. Its fourth run replayed the five of the cost model before item 2's rates and a picture's crop (render.md
 §6 says what they measured).
 

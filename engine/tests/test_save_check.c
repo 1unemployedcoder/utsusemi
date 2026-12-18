@@ -7,16 +7,18 @@
 // (INV-SYS-8); a pair whose two saves both fail; ICON0's PNG checked against the standards with checksums of the
 // test's own; and the misuses that stop the program. Requests and round trips: test_save.c.
 
+#include "diag/diag.h"
 #include "save/save_int.h" // ICON0's seal, checked directly
 #include "us_test_death.h"
 #include "us_test_save.h"
 
-// The quick save setup() leaves on the card: a 28-byte game header, then three sections of 4 values, each a 12-byte
-// frame (id, version, pad, bytes) and a 28-byte body (key u64, count u32, 4 x u32).
-#define REC_BYTES 148u
-#define FRAME_A   28u
-#define FRAME_B   68u
-#define FRAME_C   108u
+// The quick save setup() leaves on the card: a 28-byte game header, save's own `slot` section (a 12-byte frame: id,
+// version, pad, bytes; a 40-byte body: the time and the info), then three sections of 4 values, each a 12-byte frame
+// and a 28-byte body (key u64, count u32, 4 x u32).
+#define REC_BYTES 200u
+#define FRAME_A   80u
+#define FRAME_B   120u
+#define FRAME_C   160u
 
 static owner_t s_a;
 static owner_t s_b;
@@ -60,6 +62,44 @@ static void expect_unread(uint32_t bytes, us_err_t want) {
     US_TEST_CHECK(s_a.checks == 0u && s_b.checks == 0u && s_c.checks == 0u);
 }
 
+// Whether diag's log holds a line `<what> <err> 0x<raw>` (us_diag_log_text): a refused load names its check, so the
+// PSP's diag.txt says which one refused a save (the owner's pass of 2026-12-18 had only the message).
+static bool logged(const char *what, us_err_t err, uint32_t raw) {
+    static char text[US_BUDGET_DIAG_BYTES];
+    char line[160];
+    size_t n = 0;
+    const char *parts[3] = {" ", what, " "};
+    for (uint32_t k = 0; k < 3u; k++) {
+        for (const char *c = parts[k]; *c != '\0' && n + 1u < sizeof line; c++) {
+            line[n++] = *c;
+        }
+    }
+    for (const char *c = us_err_name(err); *c != '\0' && n + 1u < sizeof line; c++) {
+        line[n++] = *c;
+    }
+    static const char HEX[] = "0123456789abcdef";
+    const char head[3] = {' ', '0', 'x'};
+    for (uint32_t k = 0; k < 3u; k++) {
+        line[n++] = head[k];
+    }
+    for (int32_t shift = 28; shift >= 0; shift -= 4) {
+        line[n++] = HEX[(raw >> (uint32_t)shift) & 0xFu];
+    }
+    line[n++] = '\n';
+    line[n] = '\0';
+    (void)us_diag_log_text(text, (uint32_t)sizeof text);
+    return strstr(text, line) != NULL;
+}
+
+// FNV-1a 32 of `name`: a section's id (spec/formats.toml [save] section_frame).
+static uint32_t section_id(const char *name) {
+    uint32_t h = 2166136261u;
+    for (const char *p = name; *p != '\0'; p++) {
+        h = (h ^ (uint8_t)*p) * 16777619u;
+    }
+    return h;
+}
+
 // INV-SYS-8: the record's frame.
 static void test_frame(void) {
     setup(1);
@@ -75,6 +115,7 @@ static void test_frame(void) {
     s_ts.card[4] = 2; // a record of another format version: refused although its CRC32 holds
     ts_card_reseal(REC_BYTES);
     expect_unread(REC_BYTES, US_E_SAVE_REVISION);
+    US_TEST_CHECK(logged("save: record frame refused", US_E_SAVE_REVISION, 2u << 16u) && "its version and flags");
     setup(1);
     s_ts.card[6] = 1; // a flag this build does not know
     ts_card_reseal(REC_BYTES);
@@ -118,6 +159,8 @@ static void test_system_size(void) {
 static void test_sections(void) {
     setup(2); // the build reads another layout of "scene": an older build's section
     expect_unread(REC_BYTES, US_E_SAVE_REVISION);
+    US_TEST_CHECK(logged("save: section refused", US_E_SAVE_REVISION, section_id("scene")) &&
+                  logged("save: section layout", US_E_SAVE_REVISION, 1u) && "the refused section and its layout");
     ts_boot(false); // a build without "text": the record holds a section it does not know
     s_a = ts_owner("position", 0, 0);
     s_b = ts_owner("scene", 0, 0);
@@ -403,6 +446,11 @@ static void test_misuse(void) {
 }
 
 int main(void) {
+    static uint8_t diag_region[US_BUDGET_DIAG_BYTES + 4096u];
+    us_mem_arena_t d;
+    us_mem_arena_init(&d, diag_region, sizeof diag_region);
+    US_TEST_CHECK(us_diag_init(&d, "/dev/null") == US_OK); // the refusals' lines (logged)
+    us_diag_thread_add(US_DIAG_MAIN, us_sys_thread_self());
     test_frame();
     test_system_size();
     test_sections();

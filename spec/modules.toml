@@ -737,6 +737,7 @@ hint_y = 252  # their top edge at the screen's bottom, px (every screen's: the c
 ask_x = 16  # the question before leaving (ruling LR-286 (a)): its line's text area's left edge, px, the area as wide as the choice window's text area (runtime.text.params.window.choice) and the question laid out centred in it, so centred on the screen
 ask_gap = 6  # its line's bottom this far above the Yes and No buttons' top, px
 cursor = 0x40404040  # the config's selected row: a band of white at a quarter over it, premultiplied 0xAABBGGRR (the copy's mouse screen has no cursor of its own; provisional)
+wait_frames = 30  # a screen whose pictures are being read (the cache's preload as it opens) holds the last frame on screen at most this many frames in a row, never showing its provisional list meanwhile (the owner's pass of 2026-12-18: the bare list showed for a moment before the art); past them the provisional list shows and each such opening is counted (perf.txt ui_art_late). Our choice: half a second, above a screen's sheets' read from the card at the loader's rate, provisional until the PSP's count says otherwise
 
 [runtime.ui.params.gallery]  # the gallery (ui.md section 2 Gallery; census 8ba14d69f5ae208f): its viewer and its screens' times
 fade_ms = 500  # a viewer picture's crossfade from the one before (from black for the first) and the viewer's fade out after the last: the copy's (8ba14d69f5ae208f:147, :211), none with screen effects off (sub_184a)

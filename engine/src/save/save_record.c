@@ -11,6 +11,7 @@
 
 #include "base/base.h"
 #include "base/us_assert.h"
+#include "diag/diag.h"
 #include "gen/us_formats.h"
 #include "save/save_int.h"
 
@@ -141,11 +142,14 @@ us_err_t us_save_record_check(us_save_record_t record, const uint8_t *buf, uint3
             return US_E_SAVE_CORRUPT;
         }
     }
-    // the version before anything it lays out: another one is a record this build cannot read (INV-SYS-8)
-    if (us_serial_get_u16(&r) != US_SAVE_FRAME_VERSION) {
+    // the version before anything it lays out: another one is a record this build cannot read (INV-SYS-8); each
+    // refusal for another build's record names its check in diag (the version and the flags as the record holds them)
+    const uint16_t version = us_serial_get_u16(&r);
+    const uint16_t flags = us_serial_get_u16(&r);
+    if (version != US_SAVE_FRAME_VERSION) {
+        us_diag_log("save: record frame refused", US_E_SAVE_REVISION, (int32_t)((uint32_t)version << 16u | flags));
         return US_E_SAVE_REVISION;
     }
-    const uint16_t flags = us_serial_get_u16(&r);
     const uint32_t crc = us_serial_get_u32(&r);
     // each record says its own length: the utility may deliver more than was written, or report its buffer's room
     // (ruling LR-16)
@@ -156,10 +160,35 @@ us_err_t us_save_record_check(us_save_record_t record, const uint8_t *buf, uint3
         return US_E_SAVE_CORRUPT;
     }
     if (flags != 0u) {
+        us_diag_log("save: record frame refused", US_E_SAVE_REVISION, (int32_t)((uint32_t)version << 16u | flags));
         return US_E_SAVE_REVISION;
     }
     *out = (us_save_frame_t){.bytes = size, .gen = gen, .play_ms = play_ms};
     return US_OK;
+}
+
+bool us_save_record_find(const uint8_t *buf, uint32_t bytes, const char *name, us_serial_t *r, uint16_t *version) {
+    const uint32_t id = name_id(name);
+    uint32_t pos = header_bytes(US_SAVE_GAME);
+    while (pos <= bytes && bytes - pos >= FRAME_BYTES) {
+        us_serial_t f;
+        us_serial_reader(&f, buf + pos, FRAME_BYTES);
+        const uint32_t at = us_serial_get_u32(&f);
+        const uint16_t v = us_serial_get_u16(&f);
+        (void)us_serial_get_u16(&f);
+        const uint32_t len = us_serial_get_u32(&f);
+        pos += FRAME_BYTES;
+        if (len > bytes - pos) {
+            return false;
+        }
+        if (at == id) {
+            us_serial_reader(r, buf + pos, len);
+            *version = v;
+            return true;
+        }
+        pos += len;
+    }
+    return false;
 }
 
 // Whether `sec`'s owner reads layout `version`: its own, or one from its `oldest` on (a migration).
@@ -190,7 +219,10 @@ static us_err_t find_sections(us_save_record_t record, const uint8_t *buf, uint3
             i++;
         }
         if (i == s.count[record] || !takes(&s.reg[record][i].sec, version)) {
-            return US_E_SAVE_REVISION; // a section this build does not know, or of a layout its owner does not read
+            // a section this build does not know, or of a layout its owner does not read: its id, then that layout
+            us_diag_log("save: section refused", US_E_SAVE_REVISION, (int32_t)id);
+            us_diag_log("save: section layout", US_E_SAVE_REVISION, (int32_t)version);
+            return US_E_SAVE_REVISION;
         }
         if (found[i]) {
             return US_E_SAVE_CORRUPT;
@@ -203,6 +235,7 @@ static us_err_t find_sections(us_save_record_t record, const uint8_t *buf, uint3
     }
     for (uint32_t i = 0; i < s.count[record]; i++) {
         if (!found[i] && !s.reg[record][i].sec.optional) {
+            us_diag_log("save: section missing", US_E_SAVE_REVISION, (int32_t)s.reg[record][i].id);
             return US_E_SAVE_REVISION; // written by a build that did not have this section
         }
         if (!found[i]) { // an optional one: its owner reads no bytes, of layout 0 (us_save_read_version)
@@ -228,6 +261,7 @@ static us_err_t read_sections(const us_save_sections_t *w, bool apply) {
         }
         if (err != US_OK) {
             US_ASSERT(!apply); // the check pass read the same bytes and passed: nothing may fail half applied
+            us_diag_log("save: section check refused", err, (int32_t)g->id); // its owner's check (a key, a value)
             return err;
         }
     }

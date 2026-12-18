@@ -26,8 +26,8 @@
 #include "dlg/dlg.h"
 #include "mem/mem.h"
 
-// The most sections one record holds: spec/formats.toml [save.game] lists seven besides its header, [save.system]
-// five.
+// The most sections one record holds: spec/formats.toml [save.game] lists eight besides its header (its `text` is
+// written by no owner: seven registered), [save.system] five.
 #define US_SAVE_SECTIONS_MAX 7u
 
 // The manual slots, S01 ... (spec/modules.toml runtime.save.params.slots: the copy's save screen's 8 pages of 8).

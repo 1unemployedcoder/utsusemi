@@ -6,8 +6,9 @@ what makes that step's output moves (the code its command reaches, its command l
 stale or missing stamp refuses the inputs; `run` chains its stages (the conversion beside the timeline's middle and the
 EBOOTs, then the host run beside the smoke in a folder of its own, then the smoke's trace against the host run's, then
 the card tree) and stops where the package is not written; `oracle`, data-check's command-table step, takes a fresh
-DATA_OUT's oracle tables only from an ORACLE_FROM of the same census and refuses the rest. No game data: the stages are
-stand-ins, the censuses synthetic."""
+DATA_OUT's oracle tables only from an ORACLE_FROM of the same census and refuses the rest, and the full check's
+reference traces DATA_OUT's own or ORACLE_FROM's (tools/reftraces.py), refusing a run without them. No game data: the
+stages are stand-ins, the censuses and traces synthetic."""
 
 from __future__ import annotations
 
@@ -25,6 +26,7 @@ from typing import Any, ClassVar
 import pytest
 
 import package as pk
+import reftraces as rt
 
 
 def _tree(tmp: Path) -> Path:
@@ -197,6 +199,21 @@ def fake(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> pk.Copies:
     (inputs / "jp" / "trace-skip").mkdir()
     (inputs / pk.STAMP).write_text("{}")
     return pk.Copies(tmp_path / "jp", tmp_path / "en", inputs, tmp_path / "out", tmp_path / "cache")
+
+
+def test_the_conversion_checks_the_skip_pacing_only_against_skip_traces_the_inputs_hold(tmp_path: Path) -> None:
+    """Ruling LR-378: inputs made with ORACLE_FROM hold no reference traces, so their conversion runs without --traces
+    (convert refuses a traces folder without a skip trace); inputs holding a skip trace check the profile's pacing."""
+    data = tmp_path / "data"
+    copies = pk.Copies(tmp_path / "jp", tmp_path / "en", data, tmp_path / "out")
+    (data / "jp" / "census").mkdir(parents=True)
+    assert "--traces" not in pk.convert_args(copies, data, tmp_path / "pkg", tmp_path / "middle")
+    run = data / "jp" / "scene" / "skip"
+    run.mkdir(parents=True)
+    (run / "summary.json").write_text(json.dumps({"pace": "skip"}), encoding="utf-8")
+    (run / "trace.jsonl").write_text("", encoding="utf-8")
+    args = pk.convert_args(copies, data, tmp_path / "pkg", tmp_path / "middle")
+    assert args[args.index("--traces") + 1] == str(data / "jp")
 
 
 def test_run_chains_its_stages_and_leaves_the_card_tree(fake: pk.Copies) -> None:
@@ -446,17 +463,85 @@ def test_a_source_of_another_census_is_refused(tmp_path: Path, capsys: pytest.Ca
         assert pk.main(["oracle", "--data", str(data), "--from", str(source), "--preflight"]) == 3
 
 
+def _trace(folder: Path, pace: str) -> None:
+    """One synthetic reference trace of `pace` in `folder`: its summary.json names the pace (no game data)."""
+    folder.mkdir(parents=True)
+    (folder / "summary.json").write_text(json.dumps({"pace": pace}), encoding="utf-8")
+    (folder / "trace.jsonl").write_text('{"t0": 0}\n', encoding="utf-8")
+
+
+def _traced(root: Path, paces: tuple[str, ...] = rt.TRACE_PACES) -> Path:
+    """`root`'s JP folder given one reference trace per pace of `paces`, each in a trace folder of its own."""
+    for pace in paces:
+        _trace(root / rt.TRACES / f"trace-{pace}" / "scene-1", pace)
+    return root
+
+
+def test_the_full_check_takes_the_reference_traces_from_oracle_from_or_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The defect of LR-380: the full data-check's timeline reads the reference's auto and skip traces in DATA_OUT/jp
+    (the reference player measures them once; data-check never does), a fresh DATA_OUT holds none, and the lowering
+    failed after the hours of the input steps. With --traces (the full check) a DATA_OUT without trace folders takes
+    ORACLE_FROM's, cloned, each named with its digest; neither holding a trace of each pace is refused before any work
+    and at the step, copying nothing; the inputs alone (no --traces: INPUTS_ONLY) go on without them (ruling LR-378)."""
+    lent = _census("/copies/jp")
+    bare = _out(tmp_path / "bare", lent, _tables(lent))  # an earlier DATA_OUT with the tables and no trace
+    source = _traced(_out(tmp_path / "earlier", lent, _tables(lent)))
+    data = _out(tmp_path / "fresh", _census("/copies/moved/jp"))
+    for extra in (["--preflight"], []):
+        assert pk.main(["oracle", "--data", str(data), "--from", str(bare), "--traces", *extra]) == 3
+        out = capsys.readouterr().out
+        assert "no auto and skip reference trace" in out and "ORACLE_FROM" in out
+        assert not (data / pk.CENSUS_DIR / "coverage.json").exists() and not (data / rt.TRACES / "trace-auto").exists()
+    assert pk.main(["oracle", "--data", str(data), "--from", str(bare)]) == 0  # INPUTS_ONLY: no trace needed
+    args = ["oracle", "--data", str(data), "--from", str(source), "--traces"]
+    assert pk.main([*args, "--preflight"]) == 0 and not (data / rt.TRACES / "trace-auto").exists()  # copies nothing
+    capsys.readouterr()
+    assert pk.main([*args, "--json"]) == 0
+    doc = json.loads(capsys.readouterr().out)
+    names = [f"trace-{pace}" for pace in rt.TRACE_PACES]
+    assert doc["ok"] and doc["traces"]["copied"] == names
+    for name in names:
+        lent_files = sorted(p.relative_to(source / rt.TRACES) for p in (source / rt.TRACES / name).rglob("*"))
+        assert sorted(p.relative_to(data / rt.TRACES) for p in (data / rt.TRACES / name).rglob("*")) == lent_files
+        assert doc["traces"]["folders"][name] == rt.folder_digest(source / rt.TRACES / name)
+    assert not any(p.name.startswith(".") for p in data.iterdir())  # no clone left half made
+    assert pk.main([*args, "--json"]) == 0 and json.loads(capsys.readouterr().out)["traces"]["copied"] == []  # its own
+    assert pk.main(["oracle", "--data", str(data), "--traces"]) == 0  # without ORACLE_FROM: DATA_OUT's own traces
+
+
+@pytest.mark.parametrize("seed", ["auto", "skip"])
+def test_a_data_out_holding_traces_of_one_pace_is_refused_never_mixed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], seed: str
+) -> None:
+    """A DATA_OUT whose trace folders hold no trace of a pace the full check reads (`seed`) is refused naming that
+    pace, even beside an ORACLE_FROM that holds both: its own traces are never mixed with another run's."""
+    lent = _census("/copies/jp")
+    source = _traced(_out(tmp_path / "earlier", lent, _tables(lent)))
+    data = _traced(_out(tmp_path / "fresh", lent), tuple(p for p in rt.TRACE_PACES if p != seed))
+    before = sorted(p.relative_to(data) for p in data.rglob("*"))
+    for extra in (["--preflight"], []):
+        assert pk.main(["oracle", "--data", str(data), "--from", str(source), "--traces", *extra]) == 3
+        assert f"no {seed} reference trace" in capsys.readouterr().out
+    assert sorted(p.relative_to(data) for p in data.rglob("*")) == before
+
+
 def test_data_check_refuses_a_fresh_data_out_before_any_work(tmp_path: Path) -> None:
     """tools/data-check.sh asks the preflight before the OpenBGI build and the inventories: a fresh DATA_OUT without
-    ORACLE_FROM, or with one that holds no tables, exits 3 with the instruction and writes nothing."""
+    ORACLE_FROM, or with one that holds no tables, or (the full check) with one that holds the tables and no reference
+    trace, exits 3 with the instruction and writes nothing."""
     copies = {name: tmp_path / name for name in ("GAME_JP", "GAME_EN", "KOHD")}
     for p in copies.values():
         p.mkdir()
     out = tmp_path / "out"
+    lent = _census("/copies/jp")
+    bare = _out(tmp_path / "bare", lent, _tables(lent))
     env = {k: v for k, v in os.environ.items() if k not in ("ORACLE_FROM", "INPUTS_ONLY")}
     env |= {k: str(v) for k, v in copies.items()} | {"DATA_OUT": str(out), "MEASURED": str(tmp_path / "none.json")}
     script = [str(pk.ROOT / "tools" / "data-check.sh")]
-    for extra in ({}, {"ORACLE_FROM": str(tmp_path / "GAME_EN")}):
+    for extra in ({}, {"ORACLE_FROM": str(tmp_path / "GAME_EN")}, {"ORACLE_FROM": str(bare)}):
         run = subprocess.run(script, env=env | extra, capture_output=True, text=True, timeout=300, check=False)
         assert run.returncode == 3, run.stdout + run.stderr
         assert "ORACLE_FROM=" in run.stdout + run.stderr and not out.exists()
+        assert extra.get("ORACLE_FROM") != str(bare) or "no auto and skip reference trace" in run.stdout

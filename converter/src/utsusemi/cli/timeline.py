@@ -245,6 +245,7 @@ def run(
     (`cli.route`), the decoded pictures the port shows by source key (`cli.xfade`) and a hardware run's GE times by
     site (`cli.cost`, ruling LR-193; None: none)."""
     from ..bgi import database, tracecheck
+    from ..bgi.profiles.subahibi import pacing as skip_profile
     from ..bgi.profiles.subahibi import procedures
     from ..gen import params
     from ..ir.mixer import Mixer
@@ -300,6 +301,9 @@ def run(
     doc["seen_at_start"] = len(start)
     skip = tracecheck.skip_pacing(tracecheck.trace_files(data_jp, "skip"))
     frames = skip["skip_frames_per_page"]
+    if frames is None:  # no skip trace: the skip check has nothing to compare, the plan takes the profile's pacing
+        bad.append(f"skip pacing: {data_jp} holds no skip trace (the timeline's skip check runs on the reference's)")
+        frames = skip_profile.SKIP_FRAMES_PER_PAGE
     assert isinstance(frames, int)
     run_doc, bad2 = traces.skip_check(game, layouts, pacing, data_jp, frames, start)
     doc["skip"] = {**skip, "run": run_doc}

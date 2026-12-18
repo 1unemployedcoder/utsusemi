@@ -44,6 +44,7 @@ static struct {
     bool begun;   // between us_render_frame_begin and us_render_frame_end
     bool drawn;   // us_render_draw ran in the frame
     bool stalled; // and found a picture missing
+    bool held;    // or drew nothing on purpose (us_render_hold)
 } s;
 
 static us_render_plan_t s_plan; // the frame's scene band (main thread only; too large for a stack frame)
@@ -79,6 +80,7 @@ us_err_t us_render_frame_begin(void) {
     s.begun = true;
     s.drawn = false;
     s.stalled = false;
+    s.held = false;
     const uint32_t list = us_gpu_list_number();
     return us_cache_frame_begin(list, us_render_newest_done(list));
 }
@@ -87,10 +89,16 @@ bool us_render_stalled(void) {
     return s.stalled;
 }
 
+void us_render_hold(void) {
+    US_ASSERT(s.begun && !s.drawn);
+    s.drawn = true;
+    s.held = true;
+}
+
 void us_render_frame_end(void) {
     US_ASSERT(s.begun && s.drawn);
     s.begun = false;
-    if (s.stalled) {
+    if (s.stalled || s.held) {
         us_gpu_frame_hold(); // script.md section 8: the last frame drawn whole stays on screen
     } else {
         us_gpu_frame_end();

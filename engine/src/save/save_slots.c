@@ -11,6 +11,7 @@
 #include <stddef.h>
 
 #include "base/us_assert.h"
+#include "diag/diag.h"
 #include "save/save_int.h"
 #include "sys/sys.h"
 
@@ -29,6 +30,7 @@ static struct {
     bool known; // the slot index: read from the system record, or learnt by the slot scan
     us_save_slot_t slot[US_SAVE_SLOTS];
     char names[US_SAVE_SLOTS][4]; // the manual slots' names: S01 ...
+    us_save_slot_t stamp;         // the time and info of the game record being built (its `slot` section)
 } s;
 
 // The system record's `newest` section (spec/formats.toml save.system; save's own): slot u8 (scan index + 1, 0 none),
@@ -177,8 +179,100 @@ static us_err_t slots_read(us_serial_t *r, bool apply, void *ctx) {
     return US_OK;
 }
 
+// The game record's `slot` section (spec/formats.toml save.game; save's own, optional: a record of a build before it
+// has none, and a read of its slot then learns no time): written (year u16, month, day, hour, minute, second, pad: u8
+// each), info u8[US_SAVE_SLOT_INFO_BYTES]: the save's own time and info, so a read of the slot (the scan, a load, a
+// snapshot) gives them back whatever the system record's index holds (the owner's pass of 2026-12-18: a slot listed
+// with no date).
+#define SLOT_VERSION 1u
+#define SLOT_BYTES   (8u + US_SAVE_SLOT_INFO_BYTES)
+
+static void put_date(us_serial_t *w, const us_save_date_t *d) {
+    us_serial_put_u16(w, d->year);
+    us_serial_put_u8(w, d->month);
+    us_serial_put_u8(w, d->day);
+    us_serial_put_u8(w, d->hour);
+    us_serial_put_u8(w, d->minute);
+    us_serial_put_u8(w, d->second);
+    us_serial_put_u8(w, 0u);
+}
+
+static void get_date(us_serial_t *r, us_save_date_t *d) {
+    d->year = us_serial_get_u16(r);
+    d->month = us_serial_get_u8(r);
+    d->day = us_serial_get_u8(r);
+    d->hour = us_serial_get_u8(r);
+    d->minute = us_serial_get_u8(r);
+    d->second = us_serial_get_u8(r);
+    d->pad = us_serial_get_u8(r);
+}
+
+static void stamp_write(us_serial_t *w, void *ctx) {
+    (void)ctx;
+    put_date(w, &s.stamp.written);
+    for (uint32_t i = 0; i < US_SAVE_SLOT_INFO_BYTES; i++) {
+        us_serial_put_u8(w, s.stamp.info[i]);
+    }
+}
+
+// Reads the `slot` section's bytes from `r` into *e; false when they are not what this build writes.
+static bool stamp_parse(us_serial_t *r, us_save_slot_t *e) {
+    get_date(r, &e->written);
+    for (uint32_t i = 0; i < US_SAVE_SLOT_INFO_BYTES; i++) {
+        e->info[i] = us_serial_get_u8(r);
+    }
+    return us_serial_status(r) == US_OK && r->pos == r->size && date_valid(&e->written);
+}
+
+static us_err_t stamp_read(us_serial_t *r, bool apply, void *ctx) {
+    (void)ctx;
+    (void)apply; // a load's slot is told by the read that found the record (us_save_slot_found)
+    us_save_slot_t e;
+    return us_save_read_version() == 0u || stamp_parse(r, &e) ? US_OK : US_E_SAVE_CORRUPT;
+}
+
+void us_save_slot_stamp_now(const uint8_t info[US_SAVE_SLOT_INFO_BYTES]) {
+    us_sys_date_t now;
+    const bool told = us_sys_local_time(&now);
+    const us_save_date_t when = {.year = now.year,
+                                 .month = now.month,
+                                 .day = now.day,
+                                 .hour = now.hour,
+                                 .minute = now.minute,
+                                 .second = now.second};
+    if (!told) {
+        us_diag_log("save: no local time", US_E_SAVE_FAILED, 0); // the slot is listed with no date
+    }
+    us_save_slot_stamp(told ? &when : NULL, info);
+}
+
+void us_save_slot_stamp(const us_save_date_t *when, const uint8_t info[US_SAVE_SLOT_INFO_BYTES]) {
+    s.stamp.written = when != NULL ? *when : (us_save_date_t){.year = 0};
+    for (uint32_t i = 0; i < US_SAVE_SLOT_INFO_BYTES; i++) {
+        s.stamp.info[i] = info != NULL ? info[i] : 0u;
+    }
+}
+
+// The `slot` section of the `bytes`-byte game record at `buf` whose frame passed (us_save_record_check): its time and
+// info into *out (state and generation untouched); false, *out untouched, for a record without one (a build's before
+// it) or with one this build does not write.
+static bool record_slot(const uint8_t *buf, uint32_t bytes, us_save_slot_t *out) {
+    us_serial_t r;
+    uint16_t version = 0;
+    if (!us_save_record_find(buf, bytes, "slot", &r, &version) || version != SLOT_VERSION || r.size != SLOT_BYTES) {
+        return false;
+    }
+    us_save_slot_t e = *out;
+    if (!stamp_parse(&r, &e)) {
+        return false;
+    }
+    *out = e;
+    return true;
+}
+
 void us_save_slots_register(void) {
     s.known = false;
+    s.stamp = (us_save_slot_t){.state = US_SAVE_SLOT_EMPTY};
     for (uint32_t k = 0; k < US_SAVE_SLOTS; k++) {
         s.slot[k] = (us_save_slot_t){.state = US_SAVE_SLOT_EMPTY};
         const uint32_t n = k + 1u;
@@ -190,16 +284,26 @@ void us_save_slots_register(void) {
     const us_save_section_t slots = {
         .name = "slots", .version = SLOTS_VERSION, .optional = true, .write = slots_write, .read = slots_read};
     us_save_register(US_SAVE_SYSTEM, &slots);
+    const us_save_section_t stamp = {
+        .name = "slot", .version = SLOT_VERSION, .optional = true, .write = stamp_write, .read = stamp_read};
+    us_save_register(US_SAVE_GAME, &stamp);
 }
 
-// What a read of manual slot `k` found (its error `err`, the record's header `f` when valid): the slot index follows
-// it, keeping the time and the info of the save it names when the generation is the one it had.
-void us_save_slot_found(uint32_t k, us_err_t err, uint32_t gen) {
+// What a read of manual slot `k` found (its error `err`, the record's generation `gen` and its own time and info `rec`
+// when valid): the slot index follows it, the time and the info the record carries, else those of the save it names
+// when the generation is the one it had.
+static void slot_found(uint32_t k, us_err_t err, uint32_t gen, const us_save_slot_t *rec) {
     US_ASSERT(k < US_SAVE_SLOTS);
     us_save_slot_t *e = &s.slot[k];
     if (err == US_OK) {
         if (e->state != US_SAVE_SLOT_VALID || e->gen != gen) {
             *e = (us_save_slot_t){.state = US_SAVE_SLOT_VALID, .gen = gen};
+        }
+        if (rec != NULL) {
+            e->written = rec->written;
+            for (uint32_t i = 0; i < US_SAVE_SLOT_INFO_BYTES; i++) {
+                e->info[i] = rec->info[i];
+            }
         }
     } else if (err == US_E_SAVE_NO_DATA) {
         *e = (us_save_slot_t){.state = US_SAVE_SLOT_EMPTY};
@@ -208,21 +312,21 @@ void us_save_slot_found(uint32_t k, us_err_t err, uint32_t gen) {
     }
 }
 
-void us_save_slot_written(uint32_t k, uint32_t gen, const uint8_t info[US_SAVE_SLOT_INFO_BYTES]) {
+void us_save_slot_read(uint32_t k, us_err_t err, uint32_t gen, const uint8_t *buf, uint32_t bytes) {
+    us_save_slot_t rec = {.state = US_SAVE_SLOT_VALID, .gen = gen};
+    const bool carried = err == US_OK && record_slot(buf, bytes, &rec);
+    slot_found(k, err, gen, carried ? &rec : NULL);
+}
+
+void us_save_slot_written(uint32_t k, uint32_t gen) {
     US_ASSERT(k < US_SAVE_SLOTS);
     us_save_slot_t *e = &s.slot[k];
     *e = (us_save_slot_t){.state = gen != 0u ? US_SAVE_SLOT_VALID : US_SAVE_SLOT_UNREADABLE, .gen = gen};
-    us_sys_date_t now;
-    if (gen != 0u && us_sys_local_time(&now)) {
-        e->written = (us_save_date_t){.year = now.year,
-                                      .month = now.month,
-                                      .day = now.day,
-                                      .hour = now.hour,
-                                      .minute = now.minute,
-                                      .second = now.second};
-    }
-    for (uint32_t i = 0; gen != 0u && i < US_SAVE_SLOT_INFO_BYTES; i++) {
-        e->info[i] = info[i];
+    if (gen != 0u) { // the time and the info its record carries
+        e->written = s.stamp.written;
+        for (uint32_t i = 0; i < US_SAVE_SLOT_INFO_BYTES; i++) {
+            e->info[i] = s.stamp.info[i];
+        }
     }
 }
 

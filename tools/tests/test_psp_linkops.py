@@ -189,6 +189,7 @@ def _played(card: Path) -> None:
     _write(t1 / "results" / "r.txt", "format=subahibi-bench/1\n")
     _write(t1 / "results" / "deep" / "s.txt", "x=1\n")
     _write(t1 / "perf.txt", "frames=2\n" * 40)
+    _write(t1 / "diag.txt", "log 1 main save: load refused US_E_SAVE_REVISION 0x00000000\n")  # the error lines
     _write(t1 / "hwlink" / "telemetry.txt", "utsusemi-hwlink/2\n")
     _write(card / "PSP" / "GAME" / "t2" / "crash.txt", "crash\n")
     _write(card / "PSP" / "GAME" / "t2" / "c3pack.bin", b"sectors")
@@ -202,7 +203,14 @@ def test_logs_fetch_what_the_psp_wrote_over_the_link_checked_by_size(
     out = tmp_path / "out"
     code, doc = _main(["logs", "--port", str(stub.port), "--out", str(out)], capsys)
     assert code == 0 and doc["mode"] == "psplink" and doc["short"] == []
-    want = ["t1/hwlink/telemetry.txt", "t1/perf.txt", "t1/results/deep/s.txt", "t1/results/r.txt", "t2/crash.txt"]
+    want = [
+        "t1/diag.txt",
+        "t1/hwlink/telemetry.txt",
+        "t1/perf.txt",
+        "t1/results/deep/s.txt",
+        "t1/results/r.txt",
+        "t2/crash.txt",
+    ]
     assert doc["fetched"] == want
     for rel in want:
         assert (out / rel).read_bytes() == (card / "PSP" / "GAME" / rel).read_bytes(), rel

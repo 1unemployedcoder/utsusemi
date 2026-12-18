@@ -641,7 +641,8 @@ def trace_delay(evs: list[Event]) -> Fraction | None:
 
 def skip_pacing(paths: list[Path]) -> JsonObject:
     """The skip traces' pacing of waiting messages (R-29): the frames between a waiting message and the next message,
-    how many messages ran over how many frames, and `skip_frames_per_page`, the gap most of them keep."""
+    how many messages ran over how many frames, and `skip_frames_per_page`, the gap most of them keep - None when no
+    gap was measured (no skip trace: an empty set has no pacing, not 0 frames a page; ruling LR-378)."""
     gaps: Counter[int] = Counter()
     msgs = frames = 0
     for p in paths:
@@ -658,7 +659,7 @@ def skip_pacing(paths: list[Path]) -> JsonObject:
             prev = e
         if first is not None and last is not None:
             frames += last - first
-    mode = max(gaps, key=lambda k: (gaps[k], -k)) if gaps else 0
+    mode = max(gaps, key=lambda k: (gaps[k], -k)) if gaps else None
     return {
         "traces": len(paths),
         "msgs": msgs,
