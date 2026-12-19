@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -31,10 +32,28 @@ sys.prefix = sys.exec_prefix = prefix
 sys.path.insert(0, site)
 opened = set()
 def note(event, args):
-    if event == "open" and str(args[0]).startswith(checkout) and "/.venv/" not in str(args[0]):
+    if event == "open" and str(args[0]).startswith(checkout) and "/.venv/" not in str(args[0]).replace(chr(92), "/"):
         opened.add(str(args[0]))
 sys.addaudithook(note)
 """
+
+
+def test_the_note_leaves_out_the_environments_packages_on_either_system() -> None:
+    """The prelude's note of what a child opens (run here on paths, opening nothing): a file of the checkout counts, one
+    of its environment's packages does not, with Windows' separators as with POSIX's."""
+    code = PRELUDE.split("sys.addaudithook", 1)[0]
+    for checkout, sep in (("/work/zq", "/"), ("D:\\a\\zq", "\\")):
+        here: dict[str, Any] = {}
+        saved, path = (sys.argv, sys.prefix, sys.exec_prefix), list(sys.path)
+        try:
+            sys.argv = ["child", "prefix", "site", checkout]
+            exec(code, here)
+        finally:
+            (sys.argv, sys.prefix, sys.exec_prefix), sys.path[:] = saved, path
+        ours = sep.join([checkout, "spec", "formats.toml"])
+        for f in (ours, sep.join([checkout, "converter", ".venv", "Lib", "zq.py"]), sep.join(["other", "zq.py"])):
+            here["note"]("open", (f, "r", 0))
+        assert here["opened"] == {ours}, checkout
 
 
 @pytest.fixture(scope="module")
