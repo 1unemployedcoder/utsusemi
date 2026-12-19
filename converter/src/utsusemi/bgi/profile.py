@@ -13,7 +13,8 @@ of its tables are utsusemi.bgi.profile_schema. The profile of Subarashiki Hibi l
 - ui.json: the UI-visible strings and pictures the port must render (written by `utsusemi align`), the
   pictures named by their source asset keys' hashes (utsusemi.bgi.assets; ruling LR-77).
 - pictures.json: the class, the source copy and the review reason of every picture that differs between
-  the copies (written by `utsusemi align`, utsusemi.bgi.picture_sources, ADR-0088).
+  the copies (written by `utsusemi align`, utsusemi.bgi.picture_sources, ADR-0088), with the owner's choices
+  (written into it by the picture-review page, utsusemi.bgi.picture_choices, and kept by align).
 - decode.json: per copy, the decode digest (utsusemi.bgi.decode_digest, INV-CONV-5) and the count of its
   items of each kind (written by `utsusemi align` from the two copies' inventories).
 - archives.py: how the engine finds an entry among the archives (the precedence of ADR-0090, measured).

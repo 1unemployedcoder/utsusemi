@@ -157,14 +157,14 @@ def test_a_misfit_is_listed_for_review_in_pictures_json() -> None:
     assert unmatched == 1
     doc = ps.document(got)
     assert profile_schema.validate("pictures.json", doc) == []
-    bad = doc | {"rows": [[*_h("data02xxx.arc", "pic"), "event_cg", "unclassified", "jp", "placement"]]}
+    bad = doc | {"rows": [[*_h("data02xxx.arc", "pic"), "event_cg", "unclassified", "jp", "placement", None]]}
     assert profile_schema.validate("pictures.json", bad)  # only a class that takes the EN picture
 
 
 def test_a_picture_the_ports_interface_lays_out_waits_for_its_layout() -> None:
     """W3-R29 (4): a picture whose decision takes the EN picture, of other dimensions, outside the scenario
     commands' picture group (the system programs load it; the port's interface lays it out) is listed for an
-    automatic re-check (`placement_recheck`, the JP picture until the placement check can run on it); one of the
+    automatic re-check (`placement_recheck`, the JP picture until the interface's layout settles it); one of the
     same size, one in the scenario group (the timeline checks it) and one listed for another reason keep theirs."""
     other_size = ps.Source("pictures.arc", "sg_a", "ui", ps.Decision("text", None), resized=True)
     same_size = ps.Source("pictures.arc", "sg_b", "ui", ps.Decision("text", None))
@@ -195,3 +195,51 @@ def test_align_records_the_misfits_and_keeps_them(tmp_path: Path) -> None:
     with pytest.raises(ConverterError):
         data._misfits(str(found), tmp_path)
     assert data._misfits(None, tmp_path / "empty") == set()
+
+
+def test_the_owners_choice_of_a_picture_that_does_not_fit_fails_naming_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A picture the owner took from the EN copy joins the check whatever its class; where it does not fit, the check
+    fails by its own line and leaves it out of placements.json, so `align --placements` never turns his decision over;
+    one that fits, and one he left on the JP copy, are no finding. A picture the interface lays out is no member, and an
+    op that shows one fails."""
+    from types import SimpleNamespace
+
+    from utsusemi.bgi import profile
+    from utsusemi.bgi.resolve import Entry, Resolver
+    from utsusemi.cli import placement as cp
+    from utsusemi.ir.layout import UnitLayout
+
+    group = "data02xxx.arc"
+    names = ("wide", "same", "left", "menu")
+
+    def entry(n: str, digit: str, w: int) -> Entry:
+        return Entry(group, n, (group,), "sprite", "", f"src:{group}/{n}:" + digit * 16, w, 40)
+
+    jp = Resolver.build([entry(n, "1", 400) for n in names], ())
+    en = Resolver.build([entry(n, "2", 401 if n == "same" else 300) for n in names], ())
+    unstable = ps.Decision("unclassified", "unstable")
+    sources = [ps.Source(group, n, "sprite", unstable, True) for n in names[:3]]
+    chosen, _ = ps.chosen(sources, {_h(group, "wide"): "en", _h(group, "same"): "en", _h(group, "left"): "jp"})
+    menu = ps.Source(group, "menu", "ui", ps.Decision("text", "placement_recheck"), True, (ps.INTERFACE, "jp"))
+    (tmp_path / "pictures.json").write_text(json.dumps(ps.document([*chosen, menu])), encoding="ascii")
+    monkeypatch.setattr(profile, "PROFILE_DIR", tmp_path)
+    refs = {n: ir.AssetRef(jp.by_name[(group, n)].key) for n in names}
+    body = [_set(1, refs["wide"], 0, 0), _set(2, refs["same"], 0, 0), _set(3, refs["left"], 0, 0)]
+
+    def check(*ops: ir.Op) -> tuple[dict[str, object], list[str]]:
+        layouts = {"u": UnitLayout(ir.Unit("u", "0" * 16, (*ops, ir.op("END", 999))), (), (), {})}
+        placed = cp.Placed.of(SimpleNamespace(units={}), layouts, jp, en)  # type: ignore[arg-type]
+        places = pl.ObjectPlaces()
+        for o in ops:
+            placed.observer.op(places, "u", o)
+        return placed.facts(tmp_path)  # type: ignore[return-value]
+
+    doc, bad = check(*body)
+    assert len(bad) == 1 and "the owner chose its EN picture, which does not fit" in bad[0], bad
+    assert (doc["population"], doc["chosen_by_the_owner"], doc["misfits"]) == (2, 2, 1)
+    assert json.loads((tmp_path / "placements.json").read_text(encoding="utf-8"))["rows"] == []
+    assert doc["awaiting_interface_layout"] == 0
+    _, bad = check(_set(1, refs["menu"], 0, 0))
+    assert len(bad) == 1 and "placement_recheck" in bad[0], bad

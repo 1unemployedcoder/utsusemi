@@ -27,13 +27,13 @@ commands fails (ADR-0076: revisit if a registration depends on state the convert
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from ..common import ConverterError, JsonObject, name_hash
 from ..ir import model as ir
 from ..ir import plan as pl
-from . import hints, program
+from . import hints, program, scenario
 from .profiles.subahibi import interface as pi
 from .resolve import Resolver, derived
 
@@ -171,6 +171,20 @@ def lists(progs: Mapping[str, program.Program]) -> Lists:
     return Lists(
         tuple(sorted(cg, key=lambda e: (e.page, e.slot))), tuple(sorted(replay, key=lambda e: (e.page, e.slot)))
     )
+
+
+def thumbnails(
+    files: Iterable[tuple[str, bytes]], table: Mapping[int, program.Signature]
+) -> frozenset[tuple[str, str]]:
+    """The labels of the lists' thumbnails (the hashes of their lookup group and name, as the game profile's
+    pictures.json names a picture) among a copy's scenario files (name, decoded payload): the gallery and the scene
+    replay draw them, and no command of the scenes shows one."""
+    progs = {
+        n: program.build(scenario.parse(d), table) for n, d in files if name_hash(n) in (pi.CG_LIST, pi.REPLAY_LIST)
+    }
+    found = lists(progs)
+    names = [e.thumb for e in found.cg] + [e.thumb for e in found.replay]
+    return frozenset((pi.GALLERY_GROUP, name_hash(n)) for n in names)
 
 
 # ---- the definition --------------------------------------------------------------------------------------------------

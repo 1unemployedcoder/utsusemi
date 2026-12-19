@@ -44,7 +44,7 @@ The measures (each field's definition):
   (`identical`, `text`, `mosaic`, `other`, `unclassified`), how many take the EN picture (`source_en`), and
   how many are listed for review (`review`) and for each reason (`review_<reason>`: `cg_text`,
   `mosaic_en_signal`, `en_mosaic`, `unstable`, `size_cg`, `size_disagrees`, `undecided`, `other`, `placement`,
-  `placement_recheck`);
+  `placement_recheck`), and whose source somebody decided over the class (`decided_owner`, `decided_interface`);
   `total` the same over every category.
 - census.*: `blur_width_min` / `blur_width_max` the box widths W = 2*round(L*3/8)+1 (the canvas
   scale of spec/bytecode.toml) of the smallest and largest 0x340 strength L observed
@@ -145,6 +145,7 @@ def _pictures() -> dict[str, dict[str, int]]:
     col = {c: i for i, c in enumerate(doc["columns"])}
     zero = {"differing": 0, "source_en": 0, "review": 0}
     zero |= dict.fromkeys(doc["classes"], 0) | {f"review_{r}": 0 for r in doc["reviews"]}
+    zero |= {f"decided_{d}": 0 for d in doc["deciders"]}
     out: dict[str, dict[str, int]] = {}
     for r in doc["rows"]:
         for k in (r[col["category"]], "total"):
@@ -155,6 +156,8 @@ def _pictures() -> dict[str, dict[str, int]]:
             if r[col["review"]] is not None:
                 d["review"] += 1
                 d[f"review_{r[col['review']]}"] += 1
+            if r[col["decided"]] is not None:
+                d[f"decided_{r[col['decided']]}"] += 1
     return dict(sorted(out.items()))
 
 

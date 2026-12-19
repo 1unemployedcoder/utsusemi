@@ -1,0 +1,78 @@
+UTSUSEMI PATCHER - PLAYER'S GUIDE
+
+The patcher reads your own copies of Subarashiki Hibi on your computer and writes a folder for your PSP's memory
+card. It contains no part of the game.
+
+
+1. WHAT YOU NEED
+
+- A PSP-3000 with custom firmware (ARK-4) that runs homebrew.
+- A memory card for it with at least 7 GB of free space: the game's folder takes about 7 GB.
+- For the "Steam" version: the English release on Steam (Wonderful Everyday) with JAST's full-content patch applied.
+  Without that patch the patcher refuses the folder.
+- For the "HD + Steam" version: the same patched Steam copy, and the Japanese HD edition, version 1.647.
+  Optional with it: the KoHD English fan patch, unpacked into a folder.
+- A Mac with Apple silicon and macOS 14 or later, or a 64-bit Windows 10 or 11 PC.
+- About 25 GB of free disk space while it works, and time: the conversion takes an hour or more, on an older computer
+  several hours.
+
+
+2. STARTING IT ON A MAC
+
+The patcher uses Homebrew for three encoders. Once, before the first run:
+  - install Homebrew from https://brew.sh
+  - open Terminal and run:  brew install ffmpeg lame x264
+
+Unpack the zip and move "Utsusemi Patcher" to your Applications folder. The app is not signed by a registered
+developer and not notarised by Apple, so macOS stops it the first time:
+  1. Open it. macOS says that "Utsusemi Patcher" was not opened, because Apple could not verify that it is free of
+     malware. Press Done (not Move to Trash).
+  2. Open System Settings > Privacy & Security and scroll down to Security. It says that "Utsusemi Patcher" was
+     blocked. Press Open Anyway. The button is there for about an hour after step 1.
+  3. Confirm with Open Anyway and your password or Touch ID.
+After that it opens like any other app. If you would rather not do this, do not use the patcher; the source code is
+on the project's page.
+
+
+3. STARTING IT ON WINDOWS
+
+Unpack the whole zip first (right-click > Extract All), into a short path such as C:\Utsusemi. Open the unpacked
+folder and start "Utsusemi Patcher" (Utsusemi Patcher.cmd).
+
+The files are not signed, so Windows may stop them the first time:
+  - "Windows protected your PC": press More info, then Run anyway.
+  - "Open File - Security Warning" with an unknown publisher: press Run.
+Some PCs managed by a school or a company do not offer these buttons.
+
+On the first conversion the patcher downloads three encoders (ffmpeg, x264, LAME; about 180 MB) from their own
+publishers and checks each one before using it.
+
+
+4. MAKING THE PSP VERSION
+
+Choose the version, then the folders of your copies and a new, empty folder for the result. Tick KoHD if you have
+that patch; without it the KoHD chapter is left out. Press Make. Keep the window open and the computer awake until it
+says Done. macOS may ask whether the patcher may read the folders you chose: allow it. Your copies are only read,
+never changed. A wrong, changed or unpatched copy is refused at the start, and the message says which check failed.
+
+
+5. COPYING IT TO THE PSP
+
+Connect the PSP by USB (Settings > USB Connection) or put the memory card in a reader. Copy the folder PSP from the
+result folder to the root of the memory card, and let it join the PSP folder that is there. The game's files are then
+in PSP/GAME/utsusemi. On the PSP it is under Game > Memory Stick as Subarashiki Hibi, with a picture from your copy's
+title screen. You can then delete the result folder's "work" folder.
+
+
+6. KNOWN GAPS
+
+- Windows: the patcher is built and started on Windows by automatic tests, but no whole conversion of the real game
+  has run on a Windows PC yet.
+- The "Steam" version has no gallery, stalls briefly when a session starts, and has not been run on a real PSP yet.
+- macOS needs Homebrew for the encoders.
+
+
+7. LICENCES
+
+LICENSE and NOTICE are the project's. The folder "licenses" has the licence of every other part of this package.
+Subarashiki Hibi belongs to its rights holders. This project is not connected with them.

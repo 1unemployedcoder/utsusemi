@@ -36,8 +36,9 @@ The decision per picture (`decide`, ADR-0088's revisit, critic M2-M4 of wave 1) 
   tells an edit of line art from text, and content edits in CGs are what the owner's policy guards.
 A picture listed for review keeps the JP picture until the owner decides (profile.picture_source); so does one
 whose EN picture of other dimensions does not fit a placement the timeline shows (`placed`, review `placement`:
-pass 4's placement check, utsusemi.ir.placement), and, until the check can run on it, one of other dimensions that
-the port's own interface lays out (`awaiting_layout`, review `placement_recheck`).
+pass 4's placement check, utsusemi.ir.placement). One of other dimensions that the port's own interface lays out
+(`awaiting_layout`, review `placement_recheck`) is settled by that layout (`laid_out`). The owner's decisions (the
+picture-review page, utsusemi.bgi.picture_choices) go over all of it (`chosen`).
 
 Every measure is an integer, or a ratio of integers compared exactly (fractions.Fraction): no floating
 point reaches a decision (subsystems/converter.md section 5, an explicit rounding rule: none is needed).
@@ -52,6 +53,7 @@ from __future__ import annotations
 import os
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, replace
 from fractions import Fraction
 from pathlib import Path
@@ -64,12 +66,22 @@ from . import assets, picture
 from .arc import Archive
 from .layers import unwrap
 from .profile import ProfileKey
-from .profile_schema import CG_CATEGORIES, IDENT, PICTURE_REVIEW, PICTURE_SOURCE, PICTURES_FORMAT, picture_source
+from .profile_schema import (
+    CG_CATEGORIES,
+    IDENT,
+    PICTURE_COLUMNS,
+    PICTURE_DECIDED,
+    PICTURE_REVIEW,
+    PICTURE_SOURCE,
+    PICTURES_FORMAT,
+    picture_source,
+)
 from .resolve import PICTURE
 
 SOURCE = PICTURE_SOURCE  # class -> the copy whose picture is used (the profile's schema holds the vocabulary)
 CLASSES = tuple(SOURCE)
 REVIEW = PICTURE_REVIEW  # why a picture is listed for review
+OWNER, INTERFACE = PICTURE_DECIDED  # who decided a source over the class's
 
 CHANGED = 48  # a pixel differs when a premultiplied channel or alpha differs by more (codec noise stays below)
 CELL = 8  # the cell of the changed-region map
@@ -548,14 +560,21 @@ def decide_pair(jp: Image, en: Image, category: str) -> Decision:
 @dataclass(frozen=True)
 class Source:
     """The classified source of one picture both copies hold under one name with other decoded pixels:
-    its lookup group, its label (the copy's ASCII name, or `x-` and its keyed hash), category, decision and
-    whether the two pictures differ in size."""
+    its lookup group, its label (the copy's ASCII name, or `x-` and its keyed hash), category, decision,
+    whether the two pictures differ in size, and who decided its copy over the decision (one of PICTURE_DECIDED) with
+    that copy (None: nobody)."""
 
     group: str
     name: str
     category: str
     decision: Decision
     resized: bool = False
+    settled: tuple[str, str] | None = None
+
+    @property
+    def label(self) -> tuple[str, str]:
+        """The hashes of its lookup group and its label, as pictures.json and placements.json name it (ruling LR-77)."""
+        return name_hash(self.group), name_hash(self.name)
 
     @property
     def cls(self) -> str:
@@ -566,8 +585,12 @@ class Source:
         return self.decision.review
 
     @property
+    def decided(self) -> str | None:
+        return self.settled[0] if self.settled else None
+
+    @property
     def source(self) -> str:
-        return self.decision.source
+        return self.settled[1] if self.settled else self.decision.source
 
 
 def _decode(game: Path, entry: assets.Located) -> Image:
@@ -602,14 +625,46 @@ def awaiting_layout(sources: Sequence[Source]) -> tuple[Source, ...]:
     """The sources with the pictures whose fit the placement check cannot measure yet listed for review
     (`placement_recheck`, the JP picture meanwhile): a picture whose decision takes the EN picture, of other
     dimensions than the JP picture, outside the scenario commands' picture group (`resolve.PICTURE`): the system
-    programs load it, so the port's own interface lays it out, and the placement check runs on it once that
-    layout exists (Stage 3) - an automatic re-check, not one for the owner's eye."""
+    programs load it, so the port's own interface lays it out, and that layout settles it (`laid_out`) - an automatic
+    re-check, not one for the owner's eye."""
     return tuple(
         replace(s, decision=Decision(s.cls, "placement_recheck"))
         if s.review is None and s.source == "en" and s.resized and s.group.lower() != PICTURE.lower()
         else s
         for s in sources
     )
+
+
+def laid_out(sources: Sequence[Source], drawn: Mapping[str, AbstractSet[str]], archive: str) -> tuple[Source, ...]:
+    """The sources with the pictures awaiting the interface's layout (`placement_recheck`) settled by it: `drawn` gives
+    the copies whose picture the port's interface draws, by the hash of the picture's name in the system archive (name
+    hash `archive`; `bgi.interface.drawn_names`). The layout cuts and places a picture by the rectangles of the copy it
+    draws, so that copy's picture fits by construction and the other copy's, of other dimensions, is never drawn there;
+    a picture it draws nowhere has no placement to misfit and keeps the JP picture. Left listed: one drawn from both
+    copies, one of another archive, and one the table names by a keyed label (its name's hash is not known here)."""
+
+    def settle(s: Source) -> Source:
+        if s.review != "placement_recheck" or name_hash(s.group) != archive or s.name.startswith("x-"):
+            return s
+        copies = drawn.get(name_hash(s.name), frozenset({"jp"}))
+        return replace(s, settled=(INTERFACE, next(iter(copies)))) if len(copies) == 1 else s
+
+    return tuple(settle(s) for s in sources)
+
+
+def chosen(sources: Sequence[Source], choices: Mapping[tuple[str, str], str]) -> tuple[tuple[Source, ...], int]:
+    """The sources with the owner's choices (a copy by the hashes of the lookup group and label:
+    `bgi.picture_choices.read`) over the classifier's decisions, and how many choices name no source."""
+    out = tuple(replace(s, settled=(OWNER, choices[s.label])) if s.label in choices else s for s in sources)
+    return out, len(set(choices) - {s.label for s in sources})
+
+
+def decided_counts(sources: Sequence[Source]) -> JsonObject:
+    """How many sources each decider settled, by copy."""
+    return {
+        who: {copy: sum(1 for s in sources if s.settled == (who, copy)) for copy in ("jp", "en")}
+        for who in PICTURE_DECIDED
+    }
 
 
 def placed(sources: Sequence[Source], misfits: set[tuple[str, str]]) -> tuple[tuple[Source, ...], int]:
@@ -620,10 +675,9 @@ def placed(sources: Sequence[Source], misfits: set[tuple[str, str]]) -> tuple[tu
     where its decision takes the EN picture; and how many misfits name no such picture."""
     out, hit = [], set()
     for s in sources:
-        label = (name_hash(s.group), name_hash(s.name))  # as pictures.json and placements.json name it
-        if label in misfits and s.review is None and s.source == "en":
+        if s.label in misfits and s.review is None and s.source == "en":
             out.append(replace(s, decision=Decision(s.cls, "placement")))
-            hit.add(label)
+            hit.add(s.label)
         else:
             out.append(s)
     return tuple(out), len(misfits - hit)
@@ -663,22 +717,19 @@ def text_regions(jp: Image, en: Image) -> tuple[tuple[int, int, int, int], ...]:
     return tuple(sorted(out))
 
 
-COLUMNS = ["group", "name", "category", "class", "source", "review"]
-
-
 def document(sources: Sequence[Source]) -> JsonObject:
     """profiles/subahibi/pictures.json: the class, source and review reason of every picture that differs
-    between the copies, by the hashes of its lookup group and label (utsusemi.common.name_hash, ruling LR-77); a
-    picture it does not name is the same in both copies, or in one copy only."""
-    rows: list[JsonValue] = [
-        [name_hash(s.group), name_hash(s.name), s.category, s.cls, s.source, s.review] for s in sources
-    ]
+    between the copies, and who decided the source over them, by the hashes of its lookup group and label
+    (utsusemi.common.name_hash, ruling LR-77); a picture it does not name is the same in both copies, or in one copy
+    only."""
+    rows: list[JsonValue] = [[*s.label, s.category, s.cls, s.source, s.review, s.decided] for s in sources]
     classes: JsonObject = {c: SOURCE[c] for c in CLASSES}
     return {
         "format": PICTURES_FORMAT,
         "classes": classes,
         "reviews": list[JsonValue](REVIEW),
-        "columns": list[JsonValue](COLUMNS),
+        "deciders": list[JsonValue](PICTURE_DECIDED),
+        "columns": list[JsonValue](PICTURE_COLUMNS),
         "rows": rows,
     }
 
@@ -697,7 +748,8 @@ def review_markdown(sources: Sequence[Source]) -> str:
         "",
         "Generated by `utsusemi align` (do not edit): every picture both copies hold under one name with other "
         "decoded pixels, classified by computation only; the table per picture is profiles/subahibi/pictures.json. "
-        "A picture listed for review keeps the JP picture until the owner decides.",
+        "A picture listed for review keeps the JP picture until it is decided (the owner on the picture-review page, "
+        "the port's interface for the pictures it lays out).",
         "",
         "| category | " + " | ".join(CLASSES) + " |",
         "|---|" + "---|" * len(CLASSES),
@@ -709,11 +761,12 @@ def review_markdown(sources: Sequence[Source]) -> str:
         "",
         "## For review",
         "",
-        "| group | name | category | class | reason | thresholds |",
-        "|---|---|---|---|---|---|",
+        "| group | name | category | class | reason | thresholds | decided |",
+        "|---|---|---|---|---|---|---|",
     ]
     md += [
-        f"| {s.group} | {s.name} | {s.category} | {s.cls} | {s.review} | {'; '.join(s.decision.flips)} |"
+        f"| {s.group} | {s.name} | {s.category} | {s.cls} | {s.review} | {'; '.join(s.decision.flips)} | "
+        f"{' '.join(s.settled) if s.settled else '-'} |"
         for s in sources
         if s.review is not None
     ]

@@ -15,7 +15,7 @@ T-TRACE-INV: an invariant whose owner exists must be named by a test; a test may
 | INV-DATA-1 | `tools.lint` | `tools/lint.py` | `converter/tests/test_profile.py`, `tools/tests/test_lint_fixtures.py` | tested |
 | INV-DATA-2 | `psp.pack` | `converter/src/utsusemi/psp/pack` | `converter/tests/test_codec.py`, `converter/tests/test_plan.py`, `converter/tests/test_psp_pack.py`, `converter/tests/test_psp_uitext.py`, `engine/tests/test_pack.c` | tested |
 | INV-DATA-3 | `save` | `engine/src/save/` | `converter/tests/test_psp_pack.py`, `engine/tests/test_save.c`, `engine/tests/test_text_backlog.c` | tested |
-| INV-DATA-4 | `bgi.profile` | `converter/src/utsusemi/bgi/profile` | `converter/tests/test_profile.py` | tested |
+| INV-DATA-4 | `bgi.profile` | `converter/src/utsusemi/bgi/profile` | `converter/tests/test_picture_choices.py`, `converter/tests/test_profile.py` | tested |
 | INV-DATA-5 | `gen` | `engine/src/gen/` | `converter/tests/test_codec.py`, `converter/tests/test_psp_bytecode.py`, `converter/tests/test_psp_pack.py`, `engine/tests/test_gen.c` | tested |
 | INV-DATA-6 | `bgi.lower` | `converter/src/utsusemi/bgi/lower` | `converter/tests/test_lower.py`, `tools/tests/test_lint_fixtures.py` | tested |
 | INV-DATA-7 | `bgi` | `converter/src/utsusemi/bgi/` | `converter/tests/test_assets.py`, `converter/tests/test_lower.py` | tested |

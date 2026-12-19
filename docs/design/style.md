@@ -199,7 +199,7 @@ PSP platform files (layer 1 `psp/`) get clang-tidy beside psp-gcc's warnings and
 | <a id="p-err-1"></a>P-ERR-1 | Each module raises its own `XxxError(ValueError)` with the reason and the location (file/entry/offset); no bare or broad `except` that swallows | a failure says what and where (the existing style: `ArchiveError`, `PictureError`) | ruff `E722`, `BLE001` |
 | <a id="p-sub-1"></a>P-SUB-1 | External programs only through `utsusemi.common.run`, which checks the tool's pinned version | reproducible builds (INV-CONV-1) | `lint.py api` (`subprocess` imported only in `common`) |
 | <a id="p-out-1"></a>P-OUT-1 | Every CLI command supports `--json`; JSON is written by `common.json_dump` (sorted keys, fixed separators, ASCII) | agent-readable, diffable outputs | tests per command |
-| <a id="p-repo-1"></a>P-REPO-1 | No command writes inside the repository except `align` into the profile (validated), `frame-review` into the profile's `framing.json` (validated, atomic; decision D5 of wave 4) and the generators into their declared targets | the data rule | runtime guard (exists), tests |
+| <a id="p-repo-1"></a>P-REPO-1 | No command writes inside the repository except `align` into the profile (validated), `frame-review` into the profile's `framing.json` (validated, atomic; decision D5 of wave 4), `picture-review` into the owner's choices of its `pictures.json` (the same) and the generators into their declared targets | the data rule | runtime guard (exists), tests |
 | <a id="p-test-1"></a>P-TEST-1 | Tests use synthetic data from `tests/encoders.py`; no test reads `psp3000-data` | the gate runs without game data | `lint.py data` |
 
 `converter/pyproject.toml` additions:

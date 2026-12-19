@@ -12,6 +12,8 @@
 // path and the paths (the wiring of ui and video: test_app_ui.c). Each scenario boots in a child process of its own
 // (boot carves partition memory once per process); the loader thread is not started, the test pumps it.
 
+#include <string.h>
+
 #include "io/io.h"
 #include "us_test_app.h"
 
@@ -179,6 +181,8 @@ static void check_session(void) {
     US_TEST_CHECK(us_app_stats().missed == 0u && us_app_stats().stalled == 0u);
     // system.md section 1: END saves the system record, driven from gpu's overlay
     US_TEST_CHECK(us_app_stats().system_save == US_OK && us_dlg_host_seen().starts > starts);
+    // the XMB's save list shows the game's name (the owner's request of 2026-12-19)
+    US_TEST_CHECK(strcmp(us_dlg_host_seen().title, "Subarashiki Hibi ~Furenzoku Sonzai~") == 0);
 }
 
 // The overrun policy (render.md section 6, INV-TIME-3): a frame late by two vblanks is counted once as a miss and two

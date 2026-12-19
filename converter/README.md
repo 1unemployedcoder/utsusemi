@@ -3,7 +3,7 @@
 
 # utsusemi — the converter
 
-The Mac-side converter of the Utsusemi project (Subarashiki Hibi on the PSP-3000): the Python package
+The converter of the Utsusemi project (Subarashiki Hibi on the PSP-3000): the Python package
 `utsusemi` with its command line `utsusemi`. The whole repository is published under the MIT licence
 (`../LICENSE`), every file of it included. No game data is part of it (the data rule below). Design: `../docs/design/subsystems/converter.md`, `architecture.md` section 4.
 
@@ -489,7 +489,14 @@ EN <-> JP alignment of every text unit and the UI-visible strings: content-free 
 | `pictures_for_review.undecided` | count | the measures fall between the thresholds |
 | `pictures_for_review.other` | count | a difference that is neither text nor mosaic |
 | `pictures_for_review.placement` | count | the EN picture, of other dimensions, does not fit a placement the timeline shows (utsusemi lower's placement check, recorded with --placements) |
-| `pictures_for_review.placement_recheck` | count | the EN picture, of other dimensions, is laid out by the port's own interface: the placement check re-runs on it once that layout exists (Stage 3); an automatic re-check, not one for the owner's eye |
+| `pictures_for_review.placement_recheck` | count | the EN picture, of other dimensions, is laid out by the port's own interface: that layout settles it (pictures_decided.interface); an automatic re-check, not one for the owner's eye |
+| `pictures_decided` | object | the pictures whose copy somebody decided over the class, by decider and copy (pictures.json, ADR-0088) |
+| `pictures_decided.owner` | object | by the owner on the picture-review page (kept by every align) |
+| `pictures_decided.owner.jp` | count | the JP picture |
+| `pictures_decided.owner.en` | count | the EN picture |
+| `pictures_decided.interface` | object | by the layout of the port's interface, the pictures of other dimensions the system programs load (placement_recheck) |
+| `pictures_decided.interface.jp` | count | the JP picture: the one the interface lays out, or one it draws nowhere |
+| `pictures_decided.interface.en` | count | the EN picture: the one the interface lays out |
 | `decode_digests` | object | the decode digest of each copy (utsusemi.bgi.decode_digest, INV-CONV-5) taken from its inventory: written to decode.json, or with --check compared with it |
 | `decode_digests.jp` | object | the JP copy's, from its inventory |
 | `decode_digests.jp.counts` | object | the digest's items of each kind |
@@ -754,6 +761,41 @@ serve the menus' button placement page on 127.0.0.1 (the owner's offsets into th
 | `saves` | count | offsets saved into the profile's table |
 | `screens_moved` | count | screens of this source the table moves when the server stops |
 | `profile` | string | the game profile folder whose menu_offsets.json the page writes |
+
+### `utsusemi picture-review`
+
+serve the picture review page on 127.0.0.1 (the owner's choice between the copies' pictures into the profile's pictures.json).
+
+    uv run utsusemi picture-review --ir IR --jp JP --en EN --jp-inventory JP_INVENTORY
+                                   --en-inventory EN_INVENTORY [--port PORT] [--profile PROFILE]
+                                   [--json]
+
+| argument | meaning | default |
+|---|---|---|
+| `--ir IR` | the IR folder of `utsusemi lower --traces` (shot-pictures.json, units/) |  |
+| `--jp JP` | the JP copy's folder |  |
+| `--en EN` | the EN copy's folder |  |
+| `--jp-inventory JP_INVENTORY` | the JP copy's inventory entries.csv |  |
+| `--en-inventory EN_INVENTORY` | the EN copy's inventory entries.csv |  |
+| `--port PORT` | the port on 127.0.0.1 (0: a free one) |  |
+| `--profile PROFILE` | the game profile folder (default: utsusemi/bgi/profiles/subahibi/) |  |
+| `--json` | print one JSON document (spec/schemas/cli/) instead of prose |  |
+
+`--json`: The picture review page served on 127.0.0.1 until stopped (Ctrl-C): the pictures that differ between the copies and that the classifier left to the owner's eye; his choices written into the profile's pictures.json. The document comes when the server stops. The `result` (`spec/schemas/cli/picture-review.json`):
+
+| field | type | meaning |
+|---|---|---|
+| `url` | string | where the page was served (127.0.0.1 only) |
+| `pictures` | count | pictures listed for the owner's eye (pictures.json's reviews, the interface's own re-check apart) |
+| `to_decide` | count | of them, the pictures whose choice changes what the PSP shows |
+| `series` | count | their series: variants of one illustration that differ in the same place, decided together |
+| `no_effect` | object of count | the pictures no choice changes, by why (the menus' art, the choices' buttons, shown nowhere, an EN picture that does not fit its place) |
+| `decided` | object | of the pictures to decide, those with the owner's choice when the server stopped, by copy |
+| `decided.jp` | count | the JP picture |
+| `decided.en` | count | the EN picture |
+| `left` | count | of the pictures to decide, those without a choice then (they keep the JP picture) |
+| `written` | count | choices written while it served |
+| `profile` | string | the game profile folder whose pictures.json the page writes |
 <!-- /gen:cli -->
 
 - `extract`: entries with their DSC/BSE layers removed; `--convert` writes pictures as PNG, BW

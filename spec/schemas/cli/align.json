@@ -42,6 +42,7 @@
     "messages",
     "out",
     "pictures",
+    "pictures_decided",
     "pictures_for_review",
     "problems",
     "profile",
@@ -230,10 +231,59 @@
       },
       "placement_recheck": {
        "$ref": "common.json#/$defs/count",
-       "description": "the EN picture, of other dimensions, is laid out by the port's own interface: the placement check re-runs on it once that layout exists (Stage 3); an automatic re-check, not one for the owner's eye"
+       "description": "the EN picture, of other dimensions, is laid out by the port's own interface: that layout settles it (pictures_decided.interface); an automatic re-check, not one for the owner's eye"
       }
      },
      "description": "the pictures listed for review (the JP picture until the owner decides), by reason (pictures.json, ADR-0088)"
+    },
+    "pictures_decided": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "interface",
+      "owner"
+     ],
+     "properties": {
+      "owner": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "en",
+        "jp"
+       ],
+       "properties": {
+        "jp": {
+         "$ref": "common.json#/$defs/count",
+         "description": "the JP picture"
+        },
+        "en": {
+         "$ref": "common.json#/$defs/count",
+         "description": "the EN picture"
+        }
+       },
+       "description": "by the owner on the picture-review page (kept by every align)"
+      },
+      "interface": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "en",
+        "jp"
+       ],
+       "properties": {
+        "jp": {
+         "$ref": "common.json#/$defs/count",
+         "description": "the JP picture: the one the interface lays out, or one it draws nowhere"
+        },
+        "en": {
+         "$ref": "common.json#/$defs/count",
+         "description": "the EN picture: the one the interface lays out"
+        }
+       },
+       "description": "by the layout of the port's interface, the pictures of other dimensions the system programs load (placement_recheck)"
+      }
+     },
+     "description": "the pictures whose copy somebody decided over the class, by decider and copy (pictures.json, ADR-0088)"
     },
     "decode_digests": {
      "type": "object",

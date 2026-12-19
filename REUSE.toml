@@ -24,12 +24,17 @@ SPDX-FileCopyrightText = "2026 The Utsusemi Authors"
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
-path = ["converter/src/utsusemi/cli/review_strings.json", "converter/src/utsusemi/cli/menureview_strings.json"]
+path = ["converter/src/utsusemi/cli/review_strings.json", "converter/src/utsusemi/cli/menureview_strings.json", "converter/src/utsusemi/cli/picreview_strings.json"]
 SPDX-FileCopyrightText = "2026 The Utsusemi Authors"
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
 path = ["spec/schemas/**/*.json"]
+SPDX-FileCopyrightText = "2026 The Utsusemi Authors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["tools/bundlekit/PLAYER-GUIDE.txt"]
 SPDX-FileCopyrightText = "2026 The Utsusemi Authors"
 SPDX-License-Identifier = "MIT"
 

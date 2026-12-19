@@ -12,10 +12,12 @@ from . import jsonout
 from .errors import ConverterError, MissingInputError
 from .hashing import fnv1a64, key_hash, name_hash, sha256_file, sha256_hex
 from .jsonout import JsonObject, JsonValue, as_json, as_json_object, json_dump, json_dumps
-from .repo import REPO_ROOT, DataRuleError, existing, outside_repo
+from .repo import FONTS_DIR, PACKAGE_DIR, REPO_ROOT, DataRuleError, existing, outside_repo, repo_file
 from .runner import CompletedBytes, CompletedText, ToolMissingError, ToolVersionError, resolve, run
 
 __all__ = [
+    "FONTS_DIR",
+    "PACKAGE_DIR",
     "REPO_ROOT",
     "CompletedBytes",
     "CompletedText",
@@ -36,6 +38,7 @@ __all__ = [
     "key_hash",
     "name_hash",
     "outside_repo",
+    "repo_file",
     "resolve",
     "run",
     "sha256_file",

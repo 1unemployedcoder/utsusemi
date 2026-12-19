@@ -14,7 +14,8 @@ compares and removes only its own; a file no writer declares fails every writer'
   through utsusemi.bgi.profile.write: the EN <-> JP alignment of every text unit and its coverage;
 - ui.json (UI): the UI-visible strings and pictures the port must render;
 - pictures.json (`validate_pictures`, ADR-0088): the class, source copy and review reason of every picture
-  that differs between the copies;
+  that differs between the copies, and who decided the source over them; the one table whose rows a second command
+  writes, the owner's decisions by the picture-review page (`Table.decider`, utsusemi.bgi.picture_choices);
 - decode.json (DECODE, INV-CONV-5): per copy, the decode digest of utsusemi.bgi.decode_digest - a SHA-256
   over every decoded picture and frame - and the count of its items of each kind;
 - hints.json (HINTS, decisions D2 and D3 of wave 4): per picture the timeline shows, by its key hash, the copy shown,
@@ -333,8 +334,8 @@ PICTURE_REVIEW = (
     "undecided",  # the measures fall between the thresholds
     "other",  # a difference that is neither text nor mosaic
     "placement",  # the EN picture, of other dimensions, does not fit a placement the timeline shows (utsusemi lower)
-    "placement_recheck",  # the EN picture, of other dimensions, is laid out by the port's own interface: the placement
-    # check re-runs on it once that layout exists (Stage 3); an automatic re-check, not one for the owner's eye
+    "placement_recheck",  # the EN picture, of other dimensions, is laid out by the port's own interface: settled by the
+    # interface's layout (PICTURE_DECIDED `interface`); an automatic re-check, not one for the owner's eye
 )
 CG_CATEGORIES = ("event_cg", "special_cg")
 PICTURE_DECISIONS = {  # (class, review reason) pairs a row may hold
@@ -355,23 +356,31 @@ PICTURE_DECISIONS = {  # (class, review reason) pairs a row may hold
     ("text", "placement_recheck"),
     ("mosaic", "placement_recheck"),
 }
-PICTURE_COLUMNS = ["group", "name", "category", "class", "source", "review"]
-# /3: the review reason `placement` (pass 4's placement check); /4: `placement_recheck`; /5: names hashed (ruling LR-77)
-PICTURES_FORMAT = "utsusemi-pictures/5"
+# who decided a row's source over its class and review reason (null: nobody, `picture_source` gives it)
+PICTURE_DECIDED = (
+    "owner",  # the owner, on the picture-review page (utsusemi.bgi.picture_choices); align keeps it
+    "interface",  # the port's interface, whose layout the automatic re-check runs on (picture_sources.laid_out)
+)
+PICTURE_COLUMNS = ["group", "name", "category", "class", "source", "review", "decided"]
+# /3: the review reason `placement` (pass 4's placement check); /4: `placement_recheck`; /5: names hashed (ruling
+# LR-77); /6: `decided`
+PICTURES_FORMAT = "utsusemi-pictures/6"
 
 
 def picture_source(cls: str, review: str | None) -> str:
-    """The copy whose picture is used: the class's own, or the JP picture while it is listed for review."""
+    """The copy whose picture is used where nobody decided it (`decided` null): the class's own, or the JP picture while
+    it is listed for review."""
     return "jp" if review is not None else PICTURE_SOURCE[cls]
 
 
 def validate_pictures(t: object) -> list[str]:
     """Errors of pictures.json against its schema (empty: valid): every row the hashes of a lookup group and a
-    picture label, a category, a class, the source that class and the review reason give, and the reason (or null)."""
+    picture label, a category, a class, the source that class and the review reason give, the reason (or null), and who
+    decided the source instead (or null: PICTURE_DECIDED)."""
     if not isinstance(t, dict):
         return ["not an object"]
     bad = []
-    if set(t) != {"format", "classes", "reviews", "columns", "rows"}:
+    if set(t) != {"format", "classes", "reviews", "deciders", "columns", "rows"}:
         bad.append(f"keys {sorted(t)}")
     if t.get("format") != PICTURES_FORMAT:
         bad.append("format")
@@ -379,6 +388,8 @@ def validate_pictures(t: object) -> list[str]:
         bad.append("classes")
     if t.get("reviews") != list(PICTURE_REVIEW):
         bad.append("reviews")
+    if t.get("deciders") != list(PICTURE_DECIDED):
+        bad.append("deciders")
     if t.get("columns") != PICTURE_COLUMNS:
         bad.append("columns")
     rows = t.get("rows")
@@ -391,14 +402,26 @@ def validate_pictures(t: object) -> list[str]:
 def _picture_row(r: object) -> bool:
     if not (isinstance(r, list) and len(r) == len(PICTURE_COLUMNS) and all(isinstance(x, str) for x in r[:5])):
         return False
-    group, name, category, cls, source, review = r
+    group, name, category, cls, source, review, decided = r
     return (
         (review is None or isinstance(review, str))
         and (cls, review) in PICTURE_DECISIONS
         and bool(NAME.match(group) and NAME.match(name))
         and category in PICTURE_CATEGORIES
-        and source == picture_source(cls, review)
+        and _picture_decided(source, picture_source(cls, review), review, decided)
         and (review not in ("cg_text", "size_cg") or category in CG_CATEGORIES)
+    )
+
+
+def _picture_decided(source: str, by_class: str, review: str | None, decided: object) -> bool:
+    """Whether a row's source is the one its class gives, or one its decider may give: the interface only the pictures
+    it lays out (`placement_recheck`), the owner every other."""
+    if decided is None:
+        return source == by_class
+    return (
+        decided in PICTURE_DECIDED
+        and source in ("jp", "en")
+        and (decided == "interface") == (review == "placement_recheck")
     )
 
 
@@ -635,13 +658,18 @@ STEAMPROFILE = "steamprofile"  # `tools/steamprofile.py write` (its regeneration
 MENU_REVIEW = "menu-review"  # the menu-review page (`utsusemi menu-review`, utsusemi.ir.menupos and its validation)
 SHIPMEASURED = "shipmeasured"  # `tools/shipmeasured.py MEASURED` (its --check, data-check's form)
 WRITERS = (ALIGN, FRAME_REVIEW, GAMENAMES, STEAMPROFILE, MENU_REVIEW, SHIPMEASURED)
+# the picture-review page (`utsusemi picture-review`, utsusemi.bgi.picture_choices): no table of its own, the owner's
+# decisions in a table its writer makes
+PICTURE_REVIEW_PAGE = "picture-review"
 
 
 class Table(NamedTuple):
-    """A profile table: its schema and its declared writer (one of WRITERS)."""
+    """A profile table: its schema, its declared writer (one of WRITERS) and, where the owner decides rows of it, the
+    page that writes his decisions into it (`decided`), which the writer then keeps."""
 
     validate: Callable[[object], list[str]]
     writer: str
+    decider: str | None = None
 
 
 # Every table of the profile by its path, but the alignment tables (TABLE: align's, `validate_alignment`): its schema
@@ -649,7 +677,7 @@ class Table(NamedTuple):
 TABLES: Mapping[str, Table] = {
     "alignment/summary.json": Table(validate_summary, ALIGN),
     "ui.json": Table(validate_ui, ALIGN),
-    "pictures.json": Table(validate_pictures, ALIGN),
+    "pictures.json": Table(validate_pictures, ALIGN, PICTURE_REVIEW_PAGE),
     "decode.json": Table(validate_decode, ALIGN),
     "hints.json": Table(validate_hints, ALIGN),
     "framing.json": Table(validate_framing, FRAME_REVIEW),
@@ -673,6 +701,12 @@ def writer(rel: str) -> str | None:
         return ALIGN
     t = TABLES.get(rel)
     return t.writer if t else None
+
+
+def decider(rel: str) -> str | None:
+    """The page that writes the owner's decisions into a profile table by its path (None: nobody but its writer)."""
+    t = TABLES.get(rel)
+    return t.decider if t else None
 
 
 def owned(name: str, rels: Collection[str]) -> list[str]:

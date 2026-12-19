@@ -20,10 +20,10 @@ import pytest
 
 from utsusemi.bgi import assets, dispatch, profile_schema
 from utsusemi.bgi.openbgi import Command
-from utsusemi.cli import cost, makepsp
+from utsusemi.cli import cost, makepsp, xmbart
 from utsusemi.cli.report import Report, UsageError
 from utsusemi.common import name_hash
-from utsusemi.psp import pbp
+from utsusemi.psp import pbp, xmb
 
 
 def sfo(entries: dict[str, str]) -> bytes:
@@ -142,8 +142,10 @@ def _args(tmp_path: Path, **over: object) -> argparse.Namespace:
 
 @pytest.fixture
 def told(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The copies taken as the profile's (the identity step has its own tests below)."""
+    """The copies taken as the profile's (the identity step has its own tests below), the program as it would be made
+    from the copy it is given (test_xmb.py)."""
     monkeypatch.setattr(makepsp, "_identify", lambda version, jp, en, kohd, root: Report(True, {}, ("identify: ok",)))
+    monkeypatch.setattr(xmbart, "program", lambda given, game, facts: f"{facts.name} of {game.name}".encode())
 
 
 def test_the_steps_run_in_order_and_the_card_holds_copies(
@@ -161,16 +163,16 @@ def test_the_steps_run_in_order_and_the_card_holds_copies(
     card = tmp_path / "out" / "PSP" / "GAME" / "utsusemi"
     assert sorted(p.name for p in card.iterdir()) == ["EBOOT.PBP", "pack01.usp", "script00.usp"]
     assert not any(p.is_symlink() for p in card.iterdir())
-    assert pbp.check_product(card / "EBOOT.PBP") is None
+    assert (card / "EBOOT.PBP").read_bytes() == b"jp of jp"  # the game's name and pictures, from the HD copy
     census = json.loads((tmp_path / "out" / "work" / "jp" / "census" / "census.json").read_text(encoding="utf-8"))
     assert census["dispatch_table"]  # the real profile's dispatch facts
     lines = [json.loads(x) for x in capsys.readouterr().err.splitlines()]
     assert [(x["name"], x["state"]) for x in lines][:3] == [
         ("identify", "start"),
         ("identify", "done"),
-        ("inventory-jp", "start"),
+        ("program", "start"),
     ]
-    assert lines[-1] == {"step": 8, "of": 8, "name": "card", "state": "done"}
+    assert lines[-1] == {"step": 9, "of": 9, "name": "card", "state": "done"}
     assert rep.result["card_files"] == 3
 
 
@@ -224,6 +226,19 @@ def test_a_refused_copy_ends_the_run_with_its_check_and_no_card(tmp_path: Path, 
     assert not rep.ok and rep.result["failed_step"] == "align" and rep.result["card"] is None
     assert any("wrong copy" in line for line in rep.lines)
     assert not (tmp_path / "out" / "PSP").exists()
+
+
+def test_a_copy_without_its_title_picture_stops_before_the_long_steps(
+    tmp_path: Path, told: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def lacks(given: Path, game: Path, facts: xmbart.Facts) -> bytes:
+        raise xmb.XmbError("no title picture")
+
+    monkeypatch.setattr(xmbart, "program", lacks)
+    steps = Steps()
+    rep = makepsp.make(_args(tmp_path, progress=False), steps)
+    assert not rep.ok and rep.result["failed_step"] == "program" and steps.argv == []
+    assert any("no title picture" in line for line in rep.lines) and not (tmp_path / "out" / "PSP").exists()
 
 
 @pytest.mark.parametrize(
@@ -377,8 +392,9 @@ def test_the_steam_version_runs_its_own_steps(tmp_path: Path, capsys: pytest.Cap
     census = json.loads((tmp_path / "out" / "work" / "en" / "census" / "census.json").read_text(encoding="utf-8"))
     assert census["dispatch_table"]  # the EN copy's dispatch facts
     lines = [json.loads(x) for x in capsys.readouterr().err.splitlines()]
-    assert lines[-1] == {"step": 6, "of": 6, "name": "card", "state": "done"}
+    assert lines[-1] == {"step": 7, "of": 7, "name": "card", "state": "done"}
     card = tmp_path / "out" / "PSP" / "GAME" / "utsusemi"
+    assert (card / "EBOOT.PBP").read_bytes() == b"en of en"
     assert sorted(x.name for x in card.iterdir()) == ["EBOOT.PBP", "pack01.usp", "script00.usp"]
 
 

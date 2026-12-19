@@ -56,7 +56,7 @@ if TYPE_CHECKING:
     from ..psp.pack import Package
     from .report import Sub
 
-FONTS = common.REPO_ROOT / ".tools" / "fonts"
+FONTS = common.FONTS_DIR
 COPY_ARGS = ("game", "en_game", "census_dir", "inventory", "en_inventory", "align", "channels")
 # the Steam mode's inputs (the EN copy alone, `bgi.copyset`): its folder, census, inventory and channels
 STEAM_ARGS = ("game", "census_dir", "inventory", "channels")

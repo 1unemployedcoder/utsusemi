@@ -14,7 +14,7 @@
 | **Source** | own |
 | **Why (ADR)** | ADR-0058, ADR-0005, ADR-0009, ADR-0010, ADR-0013, ADR-0020, ADR-0025, ADR-0047, ADR-0056, ADR-0057 |
 | **Invariants it owns** | INV-DATA-2, INV-MEM-6, INV-AUD-4, INV-CONV-4 |
-| **Tests** | `converter/tests/conftest.py`, `converter/tests/test_budget.py`, `converter/tests/test_cache_keys.py`, `converter/tests/test_calls.py`, `converter/tests/test_clocked.py`, `converter/tests/test_cost.py`, `converter/tests/test_ir.py`, `converter/tests/test_layout.py`, `converter/tests/test_makepsp.py`, `converter/tests/test_menupos.py`, `converter/tests/test_plan.py`, `converter/tests/test_play_hostrun.py`, `converter/tests/test_product_path.py`, `converter/tests/test_psmf.py`, `converter/tests/test_psp_atlas.py`, `converter/tests/test_psp_bytecode.py`, `converter/tests/test_psp_derived.py`, `converter/tests/test_psp_framelist.py`, `converter/tests/test_psp_mp3.py`, `converter/tests/test_psp_pack.py`, `converter/tests/test_psp_pcm.py`, `converter/tests/test_psp_textlist.py`, `converter/tests/test_psp_texture.py`, `converter/tests/test_psp_uiart.py`, `converter/tests/test_psp_uigallery.py`, `converter/tests/test_psp_uimenu.py`, `converter/tests/test_psp_uimenu_jp.py`, `converter/tests/test_psp_uitext.py`, `converter/tests/test_psp_vag.py`, `converter/tests/test_psp_voicelines.py`, `converter/tests/test_route.py`, `converter/tests/test_target.py`, `converter/tests/test_text_codec.py`, `converter/tests/test_xfade.py` |
+| **Tests** | `converter/tests/conftest.py`, `converter/tests/test_budget.py`, `converter/tests/test_cache_keys.py`, `converter/tests/test_calls.py`, `converter/tests/test_clocked.py`, `converter/tests/test_cost.py`, `converter/tests/test_installed.py`, `converter/tests/test_ir.py`, `converter/tests/test_layout.py`, `converter/tests/test_makepsp.py`, `converter/tests/test_menupos.py`, `converter/tests/test_plan.py`, `converter/tests/test_play_hostrun.py`, `converter/tests/test_product_path.py`, `converter/tests/test_psmf.py`, `converter/tests/test_psp_atlas.py`, `converter/tests/test_psp_bytecode.py`, `converter/tests/test_psp_derived.py`, `converter/tests/test_psp_framelist.py`, `converter/tests/test_psp_mp3.py`, `converter/tests/test_psp_pack.py`, `converter/tests/test_psp_pcm.py`, `converter/tests/test_psp_textlist.py`, `converter/tests/test_psp_texture.py`, `converter/tests/test_psp_uiart.py`, `converter/tests/test_psp_uigallery.py`, `converter/tests/test_psp_uimenu.py`, `converter/tests/test_psp_uimenu_jp.py`, `converter/tests/test_psp_uitext.py`, `converter/tests/test_psp_vag.py`, `converter/tests/test_psp_voicelines.py`, `converter/tests/test_route.py`, `converter/tests/test_target.py`, `converter/tests/test_text_codec.py`, `converter/tests/test_xfade.py`, `converter/tests/test_xmb.py` |
 <!-- /gen:module -->
 
 ## How and why
@@ -102,6 +102,12 @@ vocabulary (A-DEP-2 and the vocabulary rule of `docs/design/style.md` section 8,
 - `uimenu_jp` — the full set's menus' art (rulings LR-330, LR-336): the JP copy's title, in-game menu, config and save
   screen at the game's scale, its buttons as shown and (under the cursor) pressed, ours among them, the config's
   Japanese labels replaced by ours (`uilabel.relabel`), as `uimenu`'s elements.
+- `pbp`, `xmb` — the EBOOT as the PSP's XMB shows it (the owner's request of 2026-12-19): `pbp` reads a PBP and its
+  PARAM.SFO (what `make-psp` tells the product build by) and packs one again under another title and with other
+  pictures, its program byte for byte; `xmb` cuts the icon (the logo whole) and the background (the title screen's own
+  band) from a copy's title picture, as PNGs of stored blocks, so a copy gives the same bytes on every machine.
+  `cli.xmbart` hands them the copy's picture and the profile's facts. The published program carries no picture: the
+  card's is made on the player's machine.
 - `uigallery` — the gallery's art and definition (ui.md §2 Gallery, formats.toml `[ui.gallery]`): the title's Extra
   button and the column it opens, the CG and scene replay pages (tabs cut from the copy's two tab pictures and right-aligned,
   the CG grid's rows closed up to end on the screen), each entry's frame and thumbnail as one picture per state

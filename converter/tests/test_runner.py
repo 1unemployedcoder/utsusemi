@@ -273,3 +273,28 @@ def test_a_players_fetched_encoder_is_its_publishers_pinned_build(
     monkeypatch.setenv(runner.TOOLS_ENV, runner.FETCHED)
     assert common.resolve("x264") == exe and asked == [("x264", "x264.exe" if sys.platform == "win32" else "x264")]
     assert runner.taken("x264").startswith("r3222 (fetched https://artifacts.videolan.org/")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Homebrew is the Mac's")
+def test_the_encoders_homebrew_lacks_are_named_by_formula(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """What the patcher says before a run: an encoder is there when its program on PATH lies in its formula's keg
+    (ffprobe is ffmpeg's); one of another keg or of no keg is not Homebrew's formula."""
+    for formula, tool in (("ffmpeg", "ffmpeg"), ("ffmpeg", "ffprobe"), ("lame", "lame")):
+        _brew(tmp_path, formula, "9.9", tool, "x", monkeypatch)
+    _brew(tmp_path, "x264-fork", "9.9", "x264", "x", monkeypatch)
+    assert runner.homebrew_missing() == ["x264"]
+    (tmp_path / "bin" / "x264").unlink()
+    (tmp_path / "bin" / "ffprobe").unlink()
+    assert runner.homebrew_missing() == ["ffmpeg", "x264"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Homebrew is the Mac's")
+def test_homebrews_programs_are_found_by_an_app_the_finder_starts(tmp_path: Path) -> None:
+    """The Finder gives an application the system's folders only: the first Homebrew there is goes before them."""
+    system = "/usr/bin:/bin"
+    assert runner.homebrew_path(system, (tmp_path / "a" / "bin",)) == system
+    for where in ("a", "b"):
+        _script(tmp_path / where / "bin" / "brew", "true")
+    bins = (tmp_path / "a" / "bin", tmp_path / "b" / "bin")
+    assert runner.homebrew_path(system, bins) == f"{bins[0]}:{system}"
+    assert runner.homebrew_path(f"/usr/bin:{bins[0]}", bins) == f"{bins[0]}:/usr/bin"

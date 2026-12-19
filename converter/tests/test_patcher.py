@@ -18,6 +18,13 @@ import pytest
 
 from utsusemi.cli import patcher
 from utsusemi.cli.patcher import Patcher
+from utsusemi.common import ToolMissingError, ToolVersionError, runner
+
+
+@pytest.fixture(autouse=True)
+def _encoders_there(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A Mac whose Homebrew holds every encoder (a runner's may not): the tests of its absence say otherwise."""
+    monkeypatch.setattr(runner, "homebrew_missing", lambda: [])
 
 
 def _ready(tmp_path: Path, **over: object) -> Patcher:
@@ -59,7 +66,9 @@ def test_what_stops_a_run_is_said_before_it_starts(tmp_path: Path) -> None:
 
 def test_the_command_is_make_psp_with_progress_and_json(tmp_path: Path) -> None:
     argv = _ready(tmp_path, use_kohd=True).command()
-    assert argv[:4] == [sys.executable, "-m", "utsusemi.cli", "make-psp"]
+    # isolated: nothing of the folder it is started from, the user's site or the environment enters the conversion; no
+    # bytecode written (a signed or read-only bundle); UTF-8 whatever the system's locale (a copy's Japanese folder)
+    assert argv[:8] == [sys.executable, "-I", "-B", "-X", "utf8", "-m", "utsusemi.cli", "make-psp"]
     assert argv[argv.index("--version") + 1] == "hd+steam" and argv[-2:] == ["--progress", "--json"]
     assert argv[argv.index("--eboot") + 1] == str(tmp_path / "EBOOT.PBP")
 
@@ -109,6 +118,51 @@ def test_a_run_in_a_child_process_hands_its_lines_and_end(tmp_path: Path, monkey
     assert Patcher.outcome(*result[0])[0]
 
 
+def test_a_long_report_does_not_stop_the_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A failed step's report can be longer than a pipe holds (64 KiB on macOS, 4 KiB on Windows), and the child writes
+    it while its stderr is still open: both are read at once."""
+    stand_in = tmp_path / "stand_in.py"
+    stand_in.write_text(
+        "import json, sys\n"
+        "print(json.dumps({'ok': False, 'result': {'failed_step': 'convert', 'problems': ['FAIL x' * 50000]}}))\n"
+        "print('the last line', file=sys.stderr)\n"
+        "sys.exit(1)\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(Patcher, "command", lambda self: [sys.executable, "-I", str(stand_in)])
+    got: list[str] = []
+    result: list[tuple[str, int]] = []
+    t = patcher.run_in_child(_ready(tmp_path), got.append, lambda out, code: result.append((out, code)))
+    t.join(30)
+    assert got == ["the last line"] and result and result[0][1] == 1
+    assert Patcher.outcome(*result[0])[1].startswith("Refused at the step convert: FAIL x")
+
+
+def test_on_a_mac_the_missing_encoders_are_named_before_a_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    p = _ready(tmp_path)
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(runner, "homebrew_missing", lambda: ["lame", "x264"])
+    assert p.problems() == [
+        "Homebrew has no lame, x264: open Terminal, run `brew install lame x264`, then press Make again."
+    ]
+
+    def no_brew() -> list[str]:
+        raise ToolMissingError("brew: not found on PATH")
+
+    monkeypatch.setattr(runner, "homebrew_missing", no_brew)
+    (said,) = p.problems()
+    assert said.startswith("Homebrew is missing") and "https://brew.sh" in said
+    assert "`brew install ffmpeg lame x264`" in said
+
+    def broken() -> list[str]:
+        raise ToolVersionError("brew: printed no prefix")
+
+    monkeypatch.setattr(runner, "homebrew_missing", broken)  # said, and the window still opens
+    assert p.problems() == ["brew: printed no prefix"]
+    monkeypatch.setattr(sys, "platform", "win32")  # Windows fetches its encoders: nothing to install
+    assert p.problems() == []
+
+
 @pytest.mark.skipif(
     os.environ.get("UTSUSEMI_TK_SMOKE") != "1", reason="the window is built where a display is meant for it (CI)"
 )
@@ -122,3 +176,13 @@ def test_the_window_builds_and_its_kohd_box_follows_the_version(tmp_path: Path) 
         assert kohd_box.instate(["disabled"])
     finally:
         root.destroy()
+
+
+@pytest.mark.skipif(
+    os.environ.get("UTSUSEMI_TK_SMOKE") != "1", reason="the window is built where a display is meant for it (CI)"
+)
+def test_the_smoke_run_shows_the_window_once_and_reports(tmp_path: Path) -> None:
+    """`--smoke FILE`, what tools/bundle.py check starts a bundle's own launcher with."""
+    assert patcher.main(["--eboot", str(tmp_path / "none.pbp"), "--smoke", str(tmp_path / "report.json")]) == 0
+    doc = json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))
+    assert doc["window"] == "Utsusemi patcher" and doc["eboot"] is False and doc["python"] == sys.executable

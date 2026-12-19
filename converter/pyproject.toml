@@ -4,7 +4,7 @@
 [project]
 name = "utsusemi-converter"
 version = "0.1.0"
-description = "Mac-side converter of the Utsusemi project (Subarashiki Hibi on the PSP-3000); published under MIT; holds no game data, reads the owner's copies and writes outside the repository"
+description = "The converter of the Utsusemi project (Subarashiki Hibi on the PSP-3000), for macOS and Windows; published under MIT; holds no game data, reads the player's own copies and writes outside the repository"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -41,12 +41,13 @@ where = ["src"]
 include = ["utsusemi*"]
 
 [tool.setuptools.package-data]
-# the game profile's tables (docs/design/profile.md) and the extensions' type stubs
-"utsusemi.bgi" = ["_native.pyi"]
-"utsusemi.psp" = ["_native.pyi"]
+# the game profile's tables (docs/design/profile.md), the extensions' type stubs and their C sources (an installed
+# converter hashes them into its digests as a checkout does: common.codedigest, psp.manifest)
+"utsusemi.bgi" = ["_native.pyi", "_native*.c", "_native.h"]
+"utsusemi.psp" = ["_native.pyi", "_native*.c"]
 "utsusemi.bgi.profiles.subahibi" = ["*.json", "alignment/*.json", "alignment/*/*.json"]
-# the frame-review and menu-review pages' text (Russian: the owner reads it)
-"utsusemi.cli" = ["review_strings.json", "menureview_strings.json"]
+# the frame-review, menu-review and picture-review pages' text (Russian: the owner reads it)
+"utsusemi.cli" = ["review_strings.json", "menureview_strings.json", "picreview_strings.json"]
 
 [tool.uv]
 # every locked package, the transitive ones included, is at least two weeks old on the pin date

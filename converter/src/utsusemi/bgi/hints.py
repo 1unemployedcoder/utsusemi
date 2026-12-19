@@ -231,6 +231,26 @@ def steam_coverage(
     ]
 
 
+def behind(doc: JsonObject, jp: Pictures, sources: Sequence[picture_sources.Source], key: ProfileKey) -> list[str]:
+    """The hints table `doc` against pictures.json's decisions (`sources`): its rows name the copy a package takes each
+    shown picture from, so a row behind a decision - the owner's choice made since the table was - would show the other
+    picture. A row of no picture the JP copy loads is the coverage check's (`coverage`)."""
+    decided = {(s.group, s.name): s.source for s in sources}
+    want = {
+        key_hash(p.key): decided.get((p.entry.group, safe_name(p.entry.name, key)), "jp") for p in jp.by_name.values()
+    }
+    table = doc["rows"]
+    assert isinstance(table, list)
+    late = [str(r[0]) for r in table if isinstance(r, list) and want.get(str(r[0]), r[1]) != r[1]]
+    if not late:
+        return []
+    return [
+        f"{TABLE}: {len(late)} shown pictures come from another copy than pictures.json decides "
+        f"(the first: {late[0]}); the package would show the other picture: run `utsusemi align "
+        "--shown` with lower's shown.json"
+    ]
+
+
 SAME_FRAME = frozenset({"bake-mask"})  # converter-made pictures drawn in their first source picture's frame
 FLIPBOOK = (
     "flipbook"  # `flipbook:<patterns>,<interval>:<picture key>`: the picture cut into equal patterns side by side

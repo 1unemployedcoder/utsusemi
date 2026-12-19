@@ -148,14 +148,28 @@ def _main() -> bytes:
     return Asm().call(0x0F4).build()
 
 
+def _replays() -> bytes:
+    """0x13a(0, 2, "rp", "extra_1", gflag(7)): the arguments pushed right to left."""
+    a = Asm()
+    a.line().push(7).t(0x0E7).s("extra_1").s("rp").push(2).push(0).t(0x13A)
+    return a.build()
+
+
+def test_the_thumbnails_are_named_by_the_lists_alone(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The labels of what the gallery draws, read from the copy's list files without lowering it (the picture-review
+    page: no choice of a picture changes a thumbnail); a file that is no list is not read."""
+    monkeypatch.setattr(pi, "REPLAY_LIST", name_hash("replays"))
+    table = {**TABLE, 0x13A: program.Signature(5, 0)}
+    got = gallery.thumbnails([("main", b"not a scenario"), ("replays", _replays())], table)
+    assert got == {(pi.GALLERY_GROUP, name_hash("rp"))}
+
+
 def test_red_the_settled_game_keeps_the_gallerys_lists(monkeypatch: pytest.MonkeyPatch) -> None:
     """ADR-0076: the whole-game replay's second lowering builds the game again; the gallery's lists must survive it
     (the title's extra root's own test: test_lower_clear's settled-game test)."""
     monkeypatch.setattr(procedures, "TITLE_EXTRA_FILE", name_hash("extra_1"))
     monkeypatch.setattr(pi, "REPLAY_LIST", name_hash("replays"))
-    replays = Asm()  # 0x13a(0, 2, "rp", "extra_1", gflag(7)): the arguments pushed right to left
-    replays.line().push(7).t(0x0E7).s("extra_1").s("rp").push(2).push(0).t(0x13A)
-    files = [("main", _main()), ("extra_1", _main()), ("replays", replays.build())]
+    files = [("main", _main()), ("extra_1", _main()), ("replays", _replays())]
     table = {**TABLE, 0x13A: program.Signature(5, 0)}
     revs = {n: "0123456789abcdef" for n, _ in files}
     game = lower.lower_game(files, table, RES, revs)

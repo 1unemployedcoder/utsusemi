@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import cast
 
 from ..common import ConverterError, JsonObject, json_dumps, sha256_hex
-from ..common.repo import REPO_ROOT
+from ..common.repo import PACKAGE, repo_file
 from ..common.runner import VERSIONS, pins
 from ..gen import formats as gf
 from .pack import HEADER, Package, stamp
@@ -40,7 +40,7 @@ from .reread import reread
 FORMAT = "utsusemi-manifest/1"
 NAME = "manifest.json"
 TOOLS = ("ffmpeg", "lame", "x264")  # the external programs the back end runs
-SOURCES = (("converter/src/utsusemi", (".py", ".c", ".h", ".json", ".toml")), ("spec", (".toml", ".json")))
+SOURCES = ((PACKAGE, (".py", ".c", ".h", ".json", ".toml")), ("spec", (".toml", ".json")))
 FILES = ("converter/uv.lock", "tools/versions.toml")
 CHUNK = 1 << 23  # the pieces a pack is read back in
 
@@ -49,14 +49,15 @@ class ManifestError(ConverterError):
     """A package whose packs on disk are not the ones the manifest records."""
 
 
-def converter_digest(root: Path = REPO_ROOT) -> str:
-    """The SHA-256 of the converter's files (see the module text): over each file's path and SHA-256, sorted."""
-    paths = [root / f for f in FILES]
+def converter_digest() -> str:
+    """The SHA-256 of the converter's files (see the module text): over each file's repository path and SHA-256, sorted
+    (the same for a checkout and for the converter installed from it: common.repo)."""
+    paths = {f: repo_file(f) for f in FILES}
     for folder, suffixes in SOURCES:
-        paths += [
-            p for p in sorted((root / folder).rglob("*")) if p.suffix in suffixes and "__pycache__" not in p.parts
-        ]
-    lines = sorted(f"{p.relative_to(root).as_posix()}\0{sha256_hex(p.read_bytes())}\n" for p in paths)
+        at = repo_file(folder)
+        files = [p for p in sorted(at.rglob("*")) if p.suffix in suffixes and "__pycache__" not in p.parts]
+        paths |= {f"{folder}/{p.relative_to(at).as_posix()}": p for p in files}
+    lines = sorted(f"{name}\0{sha256_hex(p.read_bytes())}\n" for name, p in paths.items())
     return sha256_hex("".join(lines).encode("utf-8"))
 
 

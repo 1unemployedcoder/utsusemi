@@ -8,9 +8,9 @@ copies' pictures (the picture the port shows: the profile's hints.json names the
 into the profile's framing.json (`bgi.decisions`: validated, atomic). A group's decision is written for every shot of
 the group but those the owner decided alone; a shot's decision is its own from then on (ruling W4-R5 item 5). The
 movies' tab lists the JP copy's movies with their frames and writes the owner's aspect per movie into the same table
-(`cli.review_movies`; ADR-0035, ruling LR-144). Pictures exist only in memory and in the responses. A POST must carry
-the page's token (made when the server starts) and name this server as its host, so no other page can write the
-table. The command prints one document when the server stops (Ctrl-C): where it served and what was decided."""
+(`cli.review_movies`; ADR-0035, ruling LR-144). Pictures exist only in memory and in the responses, which
+only this page gets (`cli.loopback`). The command prints one document when the server stops (Ctrl-C): where it served
+and what was decided."""
 
 from __future__ import annotations
 
@@ -19,12 +19,11 @@ import csv
 import json
 import re
 import secrets
-import sys
 import threading
 from collections import OrderedDict
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -32,6 +31,7 @@ from .. import common
 from ..common import JsonObject, JsonValue, jsonout
 from ..gen import ops as gen_ops
 from ..gen.vram import SCREEN
+from . import loopback
 from .report import Report, UsageError, add_json, path_text
 
 if TYPE_CHECKING:
@@ -41,7 +41,6 @@ if TYPE_CHECKING:
     from .report import Sub
     from .review_movies import MovieView
 
-HOST = "127.0.0.1"
 SHOTS_FORMAT = "utsusemi-shots/2"
 _SOURCE_KEY = re.compile(r"src:[a-z0-9_.\-]{1,40}/(?:[A-Za-z0-9_\-]{1,40}|x-[0-9a-f]{16}):[0-9a-f]{16}")
 CACHE = 64  # decoded pictures kept in memory
@@ -363,68 +362,44 @@ class Review:
             return 500, b'{"error": "the movie\'s frame could not be decoded"}', "application/json"
 
 
-def handler(review: Review, port: Callable[[], int]) -> type[BaseHTTPRequestHandler]:
-    class Handler(BaseHTTPRequestHandler):
-        def log_message(self, format: str, *args: Any) -> None:
-            return  # no request log: paths name shots only, but the console stays quiet
+def handler(review: Review) -> type[loopback.Page]:
+    class Handler(loopback.Page):
+        token = review.token
 
-        def _send(self, code: int, body: bytes, kind: str) -> None:
-            self.send_response(code)
-            self.send_header("Content-Type", kind)
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(body)
-
-        def _json(self, code: int, doc: JsonObject) -> None:
-            self._send(code, common.json_dumps(doc).encode("ascii"), "application/json")
-
-        def _ours(self) -> bool:
-            here = f"{HOST}:{port()}"
-            origin = self.headers.get("Origin")
-            return self.headers.get("Host") == here and origin in (None, f"http://{here}")
-
-        def do_GET(self) -> None:
-            if not self._ours():
-                return self._json(403, {"error": "not this server's host"})
+        def get(self) -> None:
             if self.path == "/":
                 from .review_page import render
 
-                return self._send(200, render(review.token), "text/html; charset=utf-8")
+                return self.send(200, render(review.token), loopback.HTML)
             if self.path == "/api/shots":
-                return self._json(200, review.listing())
+                return self.send_json(200, review.listing())
             if (movies := review.movie_get(self.path)) is not None:
-                return self._send(*movies)
+                return self.send(*movies)
             m = re.fullmatch(r"/frame/([0-9a-f]{16}-[0-9a-z.\-]{1,24})\.png", self.path)
             try:
                 png = review.frame(m.group(1)) if m else None
             except (common.ConverterError, OSError):  # a picture that does not decode: no details (they name files)
-                return self._json(500, {"error": "the key frame could not be composed"})
+                return self.send_json(500, {"error": "the key frame could not be composed"})
             if png is None:
-                return self._json(404, {"error": "no such shot"})
-            return self._send(200, png, "image/png")
+                return self.send_json(404, {"error": "no such shot"})
+            return self.send(200, png, loopback.PNG)
 
-        def do_POST(self) -> None:
-            ours = self._ours() and self.headers.get("X-Token") == review.token
-            if self.path not in ("/api/decide", "/api/movie") or not ours:
-                return self._json(403, {"error": "refused: not this page"})
-            n = int(self.headers.get("Content-Length") or 0)
-            decide = review.decide if self.path == "/api/decide" else review.decide_movie
+        def post(self) -> None:
+            decide = {"/api/decide": review.decide, "/api/movie": review.decide_movie}.get(self.path)
+            if decide is None:
+                return self.send_json(403, {"error": "refused: not this page"})
             try:
-                written = decide(json.loads(self.rfile.read(min(n, 1 << 22)) or b"null"))
+                written = decide(self.body(1 << 22))
             except (ReviewError, ValueError) as e:
-                return self._json(400, {"error": str(e)})
-            return self._json(200, {"written": written, "progress": review.progress()})
+                return self.send_json(400, {"error": str(e)})
+            return self.send_json(200, {"written": written, "progress": review.progress()})
 
     return Handler
 
 
 def serve(review: Review, port: int = 0) -> ThreadingHTTPServer:
     """The server bound to 127.0.0.1 (port 0: a free one), not yet serving."""
-    box: list[ThreadingHTTPServer] = []
-    server = ThreadingHTTPServer((HOST, port), handler(review, lambda: box[0].server_address[1]))
-    box.append(server)
-    return server
+    return loopback.serve(handler(review), port)
 
 
 def cmd_frame_review(a: argparse.Namespace) -> Report:
@@ -450,16 +425,9 @@ def cmd_frame_review(a: argparse.Namespace) -> Report:
     movies = review_movies.read(copies[0], inventories[0])
     review = Review(shots, groups, Library(copies, inventories, sources), root, (movies, review_movies.grab))
     server = serve(review, a.port)
-    url = f"http://{HOST}:{server.server_address[1]}/"
-    print(f"frame-review: serving {url} (Ctrl-C stops)", flush=True, file=sys.stderr)
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        server.server_close()
+    loopback.run(server, "frame-review")
     p = review.progress()
-    result: JsonObject = {"url": url, "shots": p["total"], "groups": p["groups"],
+    result: JsonObject = {"url": loopback.url(server), "shots": p["total"], "groups": p["groups"],
                           "needs_decision": sum(1 for g in groups if g.needs), "approved": p["done"],
                           "groups_approved": p["groups_done"], "written": review.written,
                           "movies": len(movies), "movies_decided": sum(1 for m in movies if m.id in review.aspects),

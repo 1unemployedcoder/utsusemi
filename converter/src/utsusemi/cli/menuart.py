@@ -149,17 +149,10 @@ def music_rects() -> list[tuple[int, int, int, int]]:
     return out
 
 
-def gallery_names() -> list[str]:
-    """The name hashes of the gallery's pictures in the JP copy's system archive (the profile's)."""
-    return [pi.JP_TITLE_BUTTONS["title_gallery"], *pi.GALLERY_COLUMN.values(), pi.CG_BACKGROUND, pi.CG_LABEL,
-            pi.CG_FRAME, *pi.CG_TAB_STRIPS, pi.REPLAY_BACKGROUND, pi.REPLAY_LABEL, pi.REPLAY_FRAME,
-            *pi.REPLAY_TAB_STRIPS, pi.MUSIC_BACKGROUND, *pi.MUSIC_SHEETS]  # fmt: skip
-
-
 def gallery_source(game_jp: Path) -> uigallery.Source:
     """The JP copy's gallery art as the back end takes it (ruling LR-330): its own Extra button and the buttons of the
     column it opens (English words; the port shows the states JP_BUTTON_SHOWN and JP_BUTTON_CURSOR as the title's)."""
-    pics = interface.pictures(game_jp, gallery_names())
+    pics = interface.pictures(game_jp, interface.gallery_names())
 
     def tabs(strips: tuple[str, ...]) -> uigallery.Tabs:
         x, step, y, side = pi.TAB_CUT

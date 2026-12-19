@@ -282,18 +282,38 @@ libusb = "1.0.30"
 apple_clang = "21.0.0"
 uv = "0.12.15"
 
+# The CPython the player's bundle carries (tools/bundle.py): python-build-standalone's relocatable build with Tk, the
+# newest release at least two weeks old on 2026-12-19. `licences`: the same release's full archive, read only for its
+# python/licenses/ (the texts of what the build links: OpenSSL, SQLite, Tcl and Tk, ...), which the small one leaves
+# out. Each sha256 is GitHub's digest of the asset, confirmed by hashing a download on 2026-12-19.
+[player_python.macos-arm64]
+version = "3.14.10+20261201"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.14.10%2B20261201-aarch64-apple-darwin-install_only_stripped.tar.gz"
+sha256 = "3106ec6408d5b9ebbb759ca09a1206e5191223d571af57de5fb34fe8c30fa703"
+licences_url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.14.10%2B20261201-aarch64-apple-darwin-pgo%2Blto-full.tar.zst"
+licences_sha256 = "13d37d7bbf79bc42910e4a33e59e2c277ff83369da4246fcfbdea159daa066b5"
+
+[player_python.windows-x64]
+version = "3.14.10+20261201"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.14.10%2B20261201-x86_64-pc-windows-msvc-install_only_stripped.tar.gz"
+sha256 = "9da2532eff1a9e6615487c342e62dfc023ade01e7c1d55e87ad68b2a034599d3"
+licences_url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.14.10%2B20261201-x86_64-pc-windows-msvc-pgo-full.tar.zst"
+licences_sha256 = "98878f0405522d17efaa9769d090d3ec01cce23ee6ae769bd7c5b259c9df190d"
+
 # The encoders a player's conversion fetches from their publishers on first use where no Homebrew pin can be met
 # (`utsusemi make-psp --fetch-encoders`, utsusemi.common.fetch; lane PUBLISH, ruling LR-348; Windows: macOS keeps the
-# Homebrew fallback). Each: the build's URL and SHA-256 (confirmed by hashing a download on 2026-12-17), its version
+# Homebrew fallback). Each: the build's URL and SHA-256 (confirmed by hashing a download on 2026-12-17, ffmpeg's
+# month-end build on 2026-12-19), its version
 # as the manifest records it, the files kept from it (archive member -> file name; "" the download itself), its
 # licence and where its source is. Utsusemi redistributes none of them.
+# the last build of its month: the publisher keeps those for two years and a daily build for two weeks (its README)
 [player_encoders.windows-x64.ffmpeg]
-url = "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-16-13-58/ffmpeg-n9.1-53-gc00b149001-win64-lgpl-9.1.zip"
-sha256 = "c651731d7fc9cb04d51140dad9e2b4c24fbef58d9cfb5bdffba82c61347b5f5a"
-version = "n9.1-53-gc00b149001"
+url = "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-win64-lgpl-9.1.zip"
+sha256 = "b6542fbb6d391bab3c52f77210e2403b3804b90241c3099f8497d8f4ca772536"
+version = "n9.1-7-gb19b76de55"
 licence = "LGPL-2.1-or-later (the build's LICENSE.txt, kept beside it)"
-source = "https://github.com/FFmpeg/FFmpeg at commit c00b149001; the build scripts: https://github.com/FFmpeg-Builds/FFmpeg-Builds"
-files = { "ffmpeg-n9.1-53-gc00b149001-win64-lgpl-9.1/bin/ffmpeg.exe" = "ffmpeg.exe", "ffmpeg-n9.1-53-gc00b149001-win64-lgpl-9.1/bin/ffprobe.exe" = "ffprobe.exe", "ffmpeg-n9.1-53-gc00b149001-win64-lgpl-9.1/LICENSE.txt" = "LICENSE.txt" }
+source = "https://github.com/FFmpeg/FFmpeg at commit b19b76de55; the build scripts: https://github.com/FFmpeg-Builds/FFmpeg-Builds"
+files = { "ffmpeg-n9.1-7-gb19b76de55-win64-lgpl-9.1/bin/ffmpeg.exe" = "ffmpeg.exe", "ffmpeg-n9.1-7-gb19b76de55-win64-lgpl-9.1/bin/ffprobe.exe" = "ffprobe.exe", "ffmpeg-n9.1-7-gb19b76de55-win64-lgpl-9.1/LICENSE.txt" = "LICENSE.txt" }
 
 [player_encoders.windows-x64.x264]
 url = "https://artifacts.videolan.org/x264/release-win64/x264-r3222-b35605a.exe"

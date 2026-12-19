@@ -61,6 +61,10 @@ make check                    # the gate: quick + sanitizer tests, EBOOT builds,
 
 ## For players: make the PSP version from your copies
 
+Download the patcher for your system from the project's releases page: a folder with everything in it but the game and
+the encoders, with its own guide (`PLAYER-GUIDE.txt`). It is for a Mac with Apple silicon (macOS 14 or later) and for
+64-bit Windows. `tools/bundle.py` makes it. From a checkout of this repository the same patcher is:
+
 ```sh
 uv run --locked --project converter utsusemi-patcher       # the window: version, folders, KoHD box, Make
 # or the same from the command line:
@@ -73,7 +77,8 @@ uv run --locked --project converter utsusemi make-psp --version hd+steam|steam \
 the game profile. Before anything else it checks every scenario file of your copies against the profile's hashes;
 a wrong or unpatched copy is refused within seconds, and the message names the check that failed. Without the KoHD
 patch, the KoHD chapter is left out: there is no title button for it. The result is `<out>/PSP/GAME/utsusemi`; copy
-`<out>/PSP` to the memory card's root.
+`<out>/PSP` to the memory card's root. The PSP lists it as Subarashiki Hibi, with an icon and a background that
+`make-psp` cuts from your copy's title screen; the program you download holds no picture of the game.
 
 Encoders: macOS needs Homebrew for them (`brew install ffmpeg lame x264`). This is a known compromise: there are no
 pinned macOS builds yet. `--any-homebrew-version` uses whatever versions your Homebrew has installed. On Windows, `--fetch-encoders` downloads pinned builds from their publishers into your user data

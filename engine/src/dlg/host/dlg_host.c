@@ -191,6 +191,7 @@ int32_t us_dlg_port_start(const us_dlg_save_t *req, const us_dlg_port_priorities
     s.seen.language = language;
     s.seen.cross_confirms = cross_confirms;
     const bool save = req->mode == US_DLG_AUTOSAVE || req->mode == US_DLG_LISTSAVE;
+    copy_text(s.seen.title, sizeof s.seen.title, req->title != NULL ? req->title : "");
     copy_text(s.seen.subtitle, sizeof s.seen.subtitle, save ? req->subtitle : "");
     copy_text(s.seen.detail, sizeof s.seen.detail, save ? req->detail : "");
     if (s.fail_start < 0) {

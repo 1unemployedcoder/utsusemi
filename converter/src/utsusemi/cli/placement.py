@@ -3,14 +3,15 @@
 # Own work.
 """Pass 4's placement check over a copy (`utsusemi lower --traces`, `cli.timeline`; utsusemi.ir.placement): the
 pictures whose chosen source has other dimensions than the JP picture, watched on every placement the planning
-runs show. The population is every picture of the game profile's pictures.json whose class takes the EN picture
-(listed for review or not only for `placement`: the check's own result) and whose EN entry differs in size from
-the JP entry (both inventories). A misfit sends the picture back to review: `placements.json` (outside the
-repository) lists the misfits, `utsusemi align --placements` records them in pictures.json (review `placement`, the
-JP picture until the owner decides), and the check fails while pictures.json records other misfits than it finds.
-A picture of other dimensions that the port's own interface lays out (review `placement_recheck`, set by align)
-waits for that layout (Stage 3); an op that shows one fails the check. Pictures are named by their JP asset key's
-hash only.
+runs show. The population is every picture of the game profile's pictures.json whose source is the EN picture (by its
+class, or by the owner's choice on the picture-review page) or that is listed for `placement` (the check's own result),
+and whose EN entry differs in size from the JP entry (both inventories). A misfit sends the picture back to review:
+`placements.json` (outside the repository) lists the misfits, `utsusemi align --placements` records them in
+pictures.json (review `placement`, the JP picture until the owner decides), and the check fails while pictures.json
+records other misfits than it finds. The owner's own choice is never turned over so: where it does not fit, the check
+fails naming it, until he takes the JP picture. A picture of other dimensions that the port's own interface lays out
+(review `placement_recheck`) is settled by that layout in align (`picture_sources.laid_out`); an op that shows one
+fails the check. Pictures are named by their JP asset key's hash only.
 
 A choice's option pictures (`CHOICE_PICTURE`: the EN copy's picture of the option, or our label on the plate the EN
 option pictures share; ruling LR-261, LR-286 (d)) are not placed by scene coordinates but by ui's rule (ui.md
@@ -60,8 +61,8 @@ CHOICES = ("CHOICE_PICTURE",)  # the ops whose picture ui's rule places (`choice
 
 @dataclass(frozen=True)
 class Member:
-    """One picture of the population: its pictures.json label (lookup group, name), category, JP asset key, sizes
-    and whether pictures.json records it as a misfit."""
+    """One picture of the population: its pictures.json label (lookup group, name), category, JP asset key, sizes,
+    whether pictures.json records it as a misfit and whether the owner chose its EN picture."""
 
     group: str
     name: str
@@ -69,6 +70,7 @@ class Member:
     key: str
     sizes: Sizes
     recorded: bool
+    chosen: bool = False
 
 
 class Placed:
@@ -87,12 +89,13 @@ class Placed:
         self.named, self.named_keys = named
         self.problems = problems
         self.observer = observer
-        self.awaiting = 0  # pictures.json's pictures awaiting the interface's layout (placement_recheck)
+        self.awaiting = 0  # pictures.json's pictures the interface's layout left unsettled (placement_recheck)
 
     @classmethod
     def of(cls, game: Game, layouts: Mapping[str, UnitLayout], jp: Resolver, en: Resolver) -> Placed:
         from ..bgi import profile
-        from ..bgi.profile_schema import PICTURE_COLUMNS, PICTURE_SOURCE
+        from ..bgi.picture_sources import OWNER
+        from ..bgi.profile_schema import PICTURE_COLUMNS
         from ..ir import model as ir
         from ..ir.placement import Placements, Sizes
 
@@ -101,12 +104,17 @@ class Placed:
         # pictures.json names a picture by the hashes of its lookup group and label (ruling LR-77)
         jp_names = {(name_hash(g), name_hash(n)): x for (g, n), x in jp.by_name.items()}
         en_names = {(name_hash(g), name_hash(n)): x for (g, n), x in en.by_name.items()}
-        members, problems, awaiting = [], [], set()
+        members, problems = [], []
+        laid_out: set[str] = set()  # the pictures the port's interface lays out: no op of the scenario shows one
+        awaiting = 0
         for r in doc["rows"]:
-            group, name, review = r[col["group"]], r[col["name"]], r[col["review"]]
-            if review == "placement_recheck" and (j := jp_names.get((group, name))) is not None:
-                awaiting.add(j.key)  # laid out by the port's interface: checked once that layout exists
-            if PICTURE_SOURCE[r[col["class"]]] != "en" or review not in (None, "placement"):
+            group, name, review, decided = (r[col[c]] for c in ("group", "name", "review", "decided"))
+            if review == "placement_recheck":
+                awaiting += decided is None
+                if (j := jp_names.get((group, name))) is not None:
+                    laid_out.add(j.key)
+                continue
+            if r[col["source"]] != "en" and review != "placement":
                 continue
             j, e = jp_names.get((group, name)), en_names.get((group, name))
             if j is None or e is None:
@@ -114,7 +122,8 @@ class Placed:
                 continue
             if (j.width, j.height) != (e.width, e.height):
                 sizes = Sizes((j.width, j.height), (e.width, e.height))
-                members.append(Member(group, name, r[col["category"]], j.key, sizes, review == "placement"))
+                chosen = decided == OWNER and r[col["source"]] == "en"
+                members.append(Member(group, name, r[col["category"]], j.key, sizes, review == "placement", chosen))
         keys = {m.key: m.sizes for m in members}
         watched: dict[str, Sizes | None] = dict(keys)
         named: set[tuple[str, int | None, str]] = set()
@@ -127,7 +136,7 @@ class Placed:
                     for a in o.symbols():
                         if not isinstance(a, ir.AssetRef):
                             continue
-                        if any(k in a.identity for k in awaiting):
+                        if any(k in a.identity for k in laid_out):
                             problems.append(
                                 f"placement: unit {_h(unit)} site {o.src or 0:#x}: {o.name} shows a picture "
                                 "pictures.json lists as laid out by the port's interface (placement_recheck)"
@@ -143,7 +152,7 @@ class Placed:
             for k, t in lw.tracks.items()
         }
         placed = cls(tuple(members), (frozenset(named), frozenset(named_keys)), problems, Placements(watched, tracks))
-        placed.awaiting = len(awaiting)
+        placed.awaiting = awaiting
         return placed
 
     def facts(self, out: Path) -> tuple[JsonObject, list[str]]:
@@ -158,10 +167,12 @@ class Placed:
                     found.setdefault(k, shown[0].misfit or "")
         outside = sorted(n for n in self.named if n[2] not in SHOWS + CHOICES)
         unmet = sorted(n for n in self.named - obs.met if n[2] in SHOWS)
-        rows: list[JsonValue] = [[by_key[k].group, by_key[k].name, r] for k, r in sorted(found.items())]
+        recorded = {m.key for m in self.members if m.recorded}
+        chosen = {m.key for m in self.members if m.chosen} - recorded  # the owner's: failed here, not turned over
+        misfits = {k: r for k, r in sorted(found.items()) if k not in chosen}
+        rows: list[JsonValue] = [[by_key[k].group, by_key[k].name, r] for k, r in misfits.items()]
         with (out / "placements.json").open("w", encoding="utf-8") as f:
             common.json_dump({"format": PLACEMENTS_FORMAT, "columns": ["group", "name", "reason"], "rows": rows}, f)
-        recorded = {m.key for m in self.members if m.recorded}
         shown_keys = {k for s in obs.shown.values() for k in by_key if k in s.picture}
         bad = list(self.problems)
         site = "placement: unit {} site {:#x}: {} {} a picture of another size from its chosen source {}"
@@ -176,7 +187,12 @@ class Placed:
         bad += [
             f"placement: picture {_h(k)} does not fit a placement the timeline shows ({found[k]}): record it, "
             "`utsusemi align --placements <out>/placements.json` (the JP picture until the owner decides)"
-            for k in sorted(set(found) - recorded)
+            for k in sorted(set(misfits) - recorded)
+        ]
+        bad += [
+            f"placement: picture {_h(k)}: the owner chose its EN picture, which does not fit a placement the timeline "
+            f"shows ({found[k]}): the JP picture is the one that fits (`utsusemi picture-review`)"
+            for k in sorted(set(found) & chosen)
         ]
         bad += [
             f"placement: picture {_h(k)} is recorded as a misfit but fits every placement the timeline shows: "
@@ -200,6 +216,7 @@ class Placed:
             "misfits_by_reason": dict(sorted(Counter(found.values()).items())),
             "misfit_pictures": [_h(k) for k in sorted(found)],
             "recorded": len(recorded),
+            "chosen_by_the_owner": sum(1 for m in self.members if m.chosen),
             "awaiting_interface_layout": self.awaiting,
         }
         return doc, bad

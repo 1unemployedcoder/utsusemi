@@ -54,8 +54,10 @@ typedef enum us_app_why_t {
     US_APP_WHY_EXIT = 6,   // the title's or the in-game menu's exit (ruling LR-261)
 } us_app_why_t;
 
-// The title the save dialogs show: PARAM.SFO's, provisional until the owner names it (Stage 5).
-#define US_APP_GAME_TITLE "Utsusemi"
+// The title of the saves in the XMB's save list: the game's name (the owner's request of 2026-12-19; the converter
+// gives the program on the card the same one, utsusemi.cli.xmbart). A save is found by save.c's game name and
+// dlg_psp.c's key, never by this title: a save made under another one loads.
+#define US_APP_GAME_TITLE "Subarashiki Hibi ~Furenzoku Sonzai~"
 
 // The bytes of fx's effects section kept across a movie (us_fx_effects_write's: two simulations' flags, stamps, seeds
 // and parameters, 38 bytes).

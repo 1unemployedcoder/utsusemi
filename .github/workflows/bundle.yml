@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Utsusemi Authors
+#
+# The player's bundles built and tried on GitHub's hosted runners, started by hand only (Actions > bundle > Run
+# workflow). Synthetic data only, as in ci.yml: no game copy, no converter output, no EBOOT and no names key reaches a
+# runner. Per platform: tools/bundle.py build (the pinned CPython, the locked packages, the converter with its two C
+# extensions built here) and tools/bundle.py check (the bundle's own interpreter in a clean environment: the
+# extensions imported, the patcher's window shown once by the launcher a player opens, a wrong folder refused by
+# make-psp). The artifact is the unfinished bundle: tools/bundle.py finish, on the owner's Mac, compares it file for
+# file with its own assembly, adds the EBOOT, searches every file and makes the zip that is released.
+# Line endings as in git (core.autocrlf off): the bundle's files are compared byte for byte with the repository's.
+name: bundle
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            platform: macos-arm64
+          - os: windows-latest
+            platform: windows-x64
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      UV_PYTHON_PREFERENCE: only-managed
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Line endings as in git
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Build the bundle, without the EBOOT
+        run: uv run --locked --project converter python -I -B tools/bundle.py build --out "$RUNNER_TEMP/bundle"
+      - name: Try it (a clean environment, the launcher's window, a wrong folder refused)
+        run: uv run --locked --project converter python -I -B tools/bundle.py check --json --bundle "$RUNNER_TEMP/bundle"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unfinished-${{ matrix.platform }}
+          path: ${{ runner.temp }}/bundle/*.unfinished.zip
+          if-no-files-found: error
+          compression-level: 0

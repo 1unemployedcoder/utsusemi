@@ -46,7 +46,7 @@ import freetype  # type: ignore[import-untyped]
 import numpy as np
 from fontTools.ttLib import TTFont  # type: ignore[import-untyped]
 
-from ..common import REPO_ROOT, ConverterError, MissingInputError, sha256_file
+from ..common import FONTS_DIR, REPO_ROOT, ConverterError, MissingInputError, sha256_file
 from ..gen import cost as gc
 from ..gen import formats as gf
 from ..gen import ops as g
@@ -57,7 +57,6 @@ from ..ir.pricing import MEASURED_OVER
 from ..ir.target import Costs, Face, GlyphBox, LineMetrics, Size, SizeClass, Tiles
 
 VERSIONS = REPO_ROOT / "tools" / "versions.toml"
-FONTS_DIR = REPO_ROOT / ".tools" / "fonts"
 PIN_SECTIONS: Mapping[Face, str] = {
     "latin": "font_latin",
     "cjk": "font_cjk",

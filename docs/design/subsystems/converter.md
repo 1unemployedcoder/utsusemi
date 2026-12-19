@@ -33,7 +33,7 @@ ids, labels) that the back end resolves — one vocabulary, generated encoders.
 | decode archives, layers, pictures, sounds, BF_Movie, movies, scenarios | `arc`, `layers`, `picture`, `sound`, `bfmovie`, `movie`, `scenario`, `_native` (C); `assets` (the entry the engine loads, source asset keys, ADR-0090) | asset sources (RGBA, PCM/Ogg + loop, MPEG-1) with their keys, token streams |
 | analyse (Stage 1 tools, kept: the oracles need them) | `census`, `openbgi`, `player`, `fold`, `evidence`, `commands` | census, traces, command table |
 | align EN/JP and KoHD | `align`, `ui` | alignment tables (profile), texts outside the repo |
-| classify the pictures that differ between the copies (ADR-0088) | `picture_sources` | the source per picture (profile), the review list outside the repo |
+| classify the pictures that differ between the copies (ADR-0088) | `picture_sources`, `picture_choices` (the owner's choices) | the source per picture (profile), the review list outside the repo |
 | profile (publishable data) | `profile` (schemas, validating writer, the key of the text hashes), `profiles/subahibi/` (the data) | judgements, alignment, UI list, picture sources, archive precedence |
 | framing hints and decisions (wave 4) | `cascade` (our own multi-block LBP cascade evaluator, ruling W4-R4), `faces` (the pinned face cascade and the picture's preparation), `hints` (the shown pictures' face boxes and text regions), `decisions` (the owner's cameras and movie aspects) | `hints.json` (by `align --shown`), `framing.json` (by the frame-review page) |
 | lower BGI commands to IR | `program` (the stack machine as statements), `specialize` (locals, constants and loops compiled away), `slots` (the whole-game object replay, static and then along the timeline's replay), `motion` (projection, the D3 tween check, sampled tracks), `resolve` (operand asset keys), `lower` | IR units per `spec/bgi-coverage.toml`, with their texts, folded commands, tracks and the operands still pending a note |
@@ -99,13 +99,34 @@ section 3): of the 23 [s1:ir/timeline.json#choices.choices=23] choices drawn wit
 0 [s1:ir/timeline.json#choices.off_screen=0] do not fit it, and 1 [s1:ir/timeline.json#choices.cropped=1], the
 grid of one option repeated over the copy's whole screen, stays at its places in the band, cropped as the menus' backgrounds are by
 the owner's decision (PLAN.md, 2026-12-13; ruling LR-322), held only while its options are the same and its result is
-never read. The package run makes the same check (passes 5-10 run it as `lower` and `convert` do). A system picture of other dimensions (one the system programs load, so the port's own interface lays it out)
-keeps the JP picture until the check can run on that layout at Stage 3 (`placement_recheck`, an automatic re-check,
-not one for the owner's eye; 46 [s1:ir/timeline.json#placements.awaiting_interface_layout=46] pictures). A picture
+never read. The package run makes the same check (passes 5-10 run it as `lower` and `convert` do). A system picture of other dimensions (one the system programs load, so the port's own interface lays it out) is
+listed for an automatic re-check on that layout (`placement_recheck`, not one for the owner's eye), which `align` runs
+(`picture_sources.laid_out` over `interface.drawn_names`): the interface cuts and places each picture by the rectangles
+of the copy it draws it from (its menus and gallery the JP copy's, its window pieces the EN copy's; ui.md section 2), so
+that copy's picture fits by construction and the other copy's, of other dimensions, never lies there; one it draws
+nowhere has no placement and keeps the JP picture. It settles 46 [s1:facts.json#pictures.total.decided_interface=46] pictures
+and leaves 0 [s1:ir/timeline.json#placements.awaiting_interface_layout=0]. A picture
 listed for review keeps the JP picture until the owner decides; ADR-0088's revisit fired:
 466 [s1:facts.json#pictures.total.review=466] of the 640 [s1:facts.json#pictures.total.differing=640] differing pictures are listed. The choice per picture is recorded in the profile
-(`profiles/subahibi/pictures.json`: picture name, class, source `jp` | `en`, review reason —
-identifiers only).
+(`profiles/subahibi/pictures.json`: the hashes of its lookup group and label, category, class, source `jp` | `en`, review
+reason and who decided the source over them, `owner` | `interface` — identifiers only).
+
+The owner decides on the picture-review page (`utsusemi picture-review`, `cli.picreview`): each listed pair as the PSP
+shows it, at its placement in a shot under his camera of that shot, with the difference measured there; his ratified policy is a
+suggestion, never written without his action. The page asks only about the pictures a choice changes on the PSP, the ones
+`hints.json` holds (the package takes a picture from the copy its row there names), and tells the others by why none
+does: the menus' and gallery's art with its thumbnails (always the JP copy's), the window's and the choices' buttons
+(always the EN copy's), a picture the port shows nowhere, and one whose EN picture, of other dimensions, does not fit its
+placement. A choice lives in the table's own row (`bgi.picture_choices`, `decided` `owner`), over the classifier's source
+and beside its class and reason; `align` keeps it whatever it classifies, and fails rather than drop one that names no
+differing picture. A choice reaches a package only through `hints.json`, so `align` (data-check's and a player's
+conversion's check alike) fails while a row there names another copy than the decision, and `align --shown` makes the rows
+again; a package converted before that would show the other picture. An EN picture the owner chose joins the placement
+check like one its class takes; a misfit fails the build in his choice's name and is never turned over by
+`align --placements`. He decided every picture the page asked about, 201 [s1:facts.json#pictures.total.decided_owner=201]
+of them; with his choices 352 [s1:facts.json#pictures.total.source_en=352] of the differing pictures take the EN picture.
+The text regions of `hints.json` are measured only for a picture of class `text`, so the framing's counts of text-bearing
+shots (section 3) leave out the text of an EN picture he chose over another class.
 
 **b5c9493c052f25d7** (ADR-0037): data-check asserts the counts the adjudication verified — 712 lines [s1:../converter/src/utsusemi/bgi/profiles/subahibi/alignment/summary.json#files.b5c9493c052f25d7.counts.msg.jp_units=712], of
 which 712 line hashes [s1:facts.json#kohd.af_hashes_in_extra=712] and all 516 voices [s1:facts.json#kohd.af_voices_in_extra=516] are found in `fd29ee12a979cb69`, and the cross-file alignment
@@ -173,18 +194,18 @@ The camera of a shot (`ir.framing`): the union of its faces and picture text reg
 screen's window when it fits there; where the shot shows text in the bottom window, the band above that window's
 panel (the positioned text of 0x146/0x147 lies inside the window's text area, so the panel is the screen-space text
 region); an NVL shot or one whose window shows no text uses the whole screen; else the window keeping the most faces
-whole, the miss listed. Shots whose faces do not fit (93 [s1:ir/timeline.json#framing.reasons.faces_do_not_fit=93]),
-with no face found (2161 [s1:ir/timeline.json#framing.reasons.no_face=2161]) or with picture text
-(8 [s1:ir/timeline.json#framing.text_bearing_shots=8], of which 2 [s1:ir/timeline.json#framing.text_cannot_fit=2]
+whole, the miss listed. Shots whose faces do not fit (99 [s1:ir/timeline.json#framing.reasons.faces_do_not_fit=99]),
+with no face found (2113 [s1:ir/timeline.json#framing.reasons.no_face=2113]) or with picture text
+(54 [s1:ir/timeline.json#framing.text_bearing_shots=54], of which 20 [s1:ir/timeline.json#framing.text_cannot_fit=20]
 cannot fit one window: ADR-0026's count, crop with scroll the default the owner decides from) need the owner's look.
 The frame-review page decides groups: shots whose key frames show the same composition, which show the same pictures
 at the same placements anywhere and use the same band, share one decision (overridable per shot, the override kept in
 `framing.json`), 1794 [s1:ir/timeline.json#framing.groups.total=1794] groups for the
 4176 [s1:ir/timeline.json#framing.shots=4176] shots, in the order faces that do not fit
-(66 [s1:ir/timeline.json#framing.groups.faces_do_not_fit=66] groups), text
-(7 [s1:ir/timeline.json#framing.groups.text=7]), no face found
-(943 [s1:ir/timeline.json#framing.groups.no_face=943], event and special CGs before backgrounds), then the fitting
-ones (778 [s1:ir/timeline.json#framing.groups.fitting=778]) for batch approval. Until `framing.json` exists the hints
+(69 [s1:ir/timeline.json#framing.groups.faces_do_not_fit=69] groups), text
+(34 [s1:ir/timeline.json#framing.groups.text=34]), no face found
+(916 [s1:ir/timeline.json#framing.groups.no_face=916], event and special CGs before backgrounds), then the fitting
+ones (775 [s1:ir/timeline.json#framing.groups.fitting=775]) for batch approval. Until `framing.json` exists the hints
 are the cameras and the shots are counted unreviewed; once it exists a shot without the owner's camera fails the build.
 
 **Pass 6 as built (wave 4, decision D6).** `ir.scale` walks the whole-game replay once more, on the units with their
@@ -482,7 +503,7 @@ Every command takes `--json` and then prints one JSON document (schema in
 `spec/schemas/cli/<command>.json`, generated docs) instead of prose; exit codes: `0` ok, `1` checks failed,
 `2` usage, `3` missing input. Main commands after the rework: `inventory`, `census`, `trace`,
 `playthrough`, `evidence`, `commands`, `align`, `convert` (whole package), `frame-review`
-(serves the framing review page on localhost), `oracle-trace`, `oracle-pixels`, `channels`,
+(serves the framing review page on localhost), `picture-review` (the picture review page, alike), `oracle-trace`, `oracle-pixels`, `channels`,
 `verify` (a card against a manifest). `retrace` re-runs a standard trace of the reference player with its own inputs
 (input script, state, stub, choices, stop rule) and writes beside it the side files T-TRACE reads
 (`background.jsonl`, the other threads' calls; `returns.jsonl`, the motion record threads' primitive returns from the

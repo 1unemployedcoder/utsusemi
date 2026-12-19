@@ -30,9 +30,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .errors import ConverterError
+from .repo import PACKAGE_DIR as PACKAGE_DIR
+from .repo import repo_file
 
 PACKAGE = "utsusemi"
-PACKAGE_DIR = Path(__file__).resolve().parents[1]
 NATIVE = "_native"  # an extension module's last name: `<package>._native`, built from `<package>/_native*.c`
 PURE = frozenset({"dataclass", "property", "staticmethod", "classmethod", "cached_property", "cache", "lru_cache"})
 
@@ -63,7 +64,8 @@ class Reach:
 
     def __init__(self, package: str = PACKAGE, root: Path = PACKAGE_DIR, setup: Path | None = None) -> None:
         self.package, self.root = package, root
-        self.setup = setup if setup is not None else root.parents[1] / "setup.py"
+        beside = repo_file("converter/setup.py") if root == PACKAGE_DIR else root.parents[1] / "setup.py"
+        self.setup = setup if setup is not None else beside
         self.statements: dict[tuple[str, int], ast.stmt] = {}
         self.natives: set[str] = set()
         self._mods: dict[str, _Module | None] = {}

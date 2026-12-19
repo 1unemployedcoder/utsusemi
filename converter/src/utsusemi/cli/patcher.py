@@ -11,11 +11,14 @@ builds the command line (`command`), and reads make-psp's --progress lines and i
 `outcome`); `Patcher` needs no display, so the gate tests it headless. The run is make-psp in a child process (the
 converter's own interpreter), its stderr read line by line on a thread and handed to the window's loop.
 
-    utsusemi-patcher [--eboot FILE]
+    utsusemi-patcher [--eboot FILE] [--smoke FILE]
 
 The EBOOT is the runtime's product build the player's bundle carries (default: `<prefix>/share/utsusemi/EBOOT.PBP`
 beside the interpreter, or $UTSUSEMI_EBOOT), and so are the pinned fonts (`<prefix>/share/utsusemi/fonts`, or
-$UTSUSEMI_FONTS; without them make-psp's default, a checkout's .tools/fonts)."""
+$UTSUSEMI_FONTS; without them make-psp's default, a checkout's .tools/fonts). The encoders: on macOS the player's
+Homebrew, its folder put before the search path (the Finder gives an application the system's folders only) and what it
+lacks said before a run; on Windows make-psp fetches them. --smoke builds the window, shows it once, writes what it
+found as JSON into FILE and ends (tools/bundle.py check starts a bundle's launcher so)."""
 
 from __future__ import annotations
 
@@ -27,7 +30,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ..common import runner
+from ..common import ConverterError, ToolMissingError, runner
 from .makepsp import HD_STEPS, STEAM_STEPS
 
 VERSIONS = {"steam": "Steam", "hd+steam": "HD + Steam"}
@@ -84,11 +87,33 @@ class Patcher:
             out.append("The result folder is not empty: choose a new one.")
         if not self.eboot.is_file():
             out.append(f"The PSP program (EBOOT.PBP) is missing from this patcher: {self.eboot}")
-        return out
+        return out + self.encoder_problems()
+
+    @staticmethod
+    def encoder_problems() -> list[str]:
+        """What the player's Mac lacks of the encoders (Windows: nothing, make-psp fetches them)."""
+        if sys.platform != "darwin":
+            return []
+        try:
+            missing = runner.homebrew_missing()
+        except ToolMissingError:
+            return [
+                "Homebrew is missing, and the patcher uses its ffmpeg, LAME and x264: install it from https://brew.sh, "
+                "open Terminal, run `brew install ffmpeg lame x264`, then press Make again."
+            ]
+        except ConverterError as exc:  # a Homebrew that does not answer
+            return [str(exc)]
+        if not missing:
+            return []
+        return [
+            f"Homebrew has no {', '.join(missing)}: open Terminal, run `brew install {' '.join(missing)}`, then "
+            "press Make again."
+        ]
 
     def command(self) -> list[str]:
-        """make-psp's command line for these choices, on the converter's own interpreter."""
-        argv = [sys.executable, "-m", "utsusemi.cli", "make-psp", "--version", self.version]
+        """make-psp's command line for these choices, on the converter's own interpreter: isolated (-I: nothing of the
+        folder it is started from or of the environment), writing no bytecode into the bundle (-B), in UTF-8."""
+        argv = [sys.executable, "-I", "-B", "-X", "utf8", "-m", "utsusemi.cli", "make-psp", "--version", self.version]
         if self.version == "hd+steam":
             argv += ["--jp", self.jp]
         argv += ["--en", self.en]
@@ -141,15 +166,19 @@ class Patcher:
 
 def run_in_child(p: Patcher, on_line: object, on_end: object) -> threading.Thread:
     """make-psp in a child process; each stderr line to `on_line(line)`, then `on_end(stdout, code)` (both called on
-    the thread: the window hands them to its loop)."""
+    the thread: the window hands them to its loop). Its stdout is read beside its stderr: a report longer than a pipe
+    holds would stop the child, which writes it before its stderr ends."""
 
     def work() -> None:
         proc = runner.start_converter(p.command())
         assert proc.stderr is not None and proc.stdout is not None
+        out: list[str] = []
+        reader = threading.Thread(target=lambda f: out.append(f.read()), args=(proc.stdout,), daemon=True)
+        reader.start()
         for line in proc.stderr:
             on_line(line.rstrip("\n"))  # type: ignore[operator]
-        out = proc.stdout.read()
-        on_end(out, proc.wait())  # type: ignore[operator]
+        reader.join()
+        on_end("".join(out), proc.wait())  # type: ignore[operator]
 
     t = threading.Thread(target=work, daemon=True)
     t.start()
@@ -169,6 +198,22 @@ def window(p: Patcher) -> None:  # pragma: no cover - opens the window
     build(p)[0].mainloop()
 
 
+def smoke(p: Patcher, report: Path) -> None:  # pragma: no cover - opens the window
+    """The window shown once and closed; what a bundle's check reads of it into `report`."""
+    root, _ = build(p)
+    root.update()
+    doc = {
+        "window": root.title(),
+        "tk": root.tk.call("info", "patchlevel"),
+        "python": sys.executable,
+        "eboot": p.eboot.is_file(),
+        "fonts": bundled("fonts", "UTSUSEMI_FONTS").is_dir(),
+        "encoders": p.encoder_problems(),
+    }
+    root.destroy()
+    report.write_text(json.dumps(doc), encoding="utf-8")
+
+
 def build(p: Patcher) -> tuple[Any, Any]:
     """The window over `p` and its KoHD box, not yet shown (`window` runs it; CI builds it once, UTSUSEMI_TK_SMOKE)."""
     import tkinter as tk
@@ -181,7 +226,8 @@ def build(p: Patcher) -> tuple[Any, Any]:
     version = tk.StringVar(value=p.version)
     use_kohd = tk.BooleanVar(value=p.use_kohd)
     paths = {k: tk.StringVar(value=getattr(p, k)) for k in ("jp", "en", "kohd", "out")}
-    status = tk.StringVar(value="Choose the version and the folders, then Make.")
+    hello = ["Choose the version and the folders, then Make.", *p.encoder_problems()]
+    status = tk.StringVar(value="\n".join(hello))
     bar = ttk.Progressbar(frm, length=420, maximum=1.0)
     kohd_box = ttk.Checkbutton(frm, text="Add the KoHD patch", variable=use_kohd)
 
@@ -244,6 +290,17 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - opens the 
 
     ap = argparse.ArgumentParser(prog="utsusemi-patcher", description=__doc__)
     ap.add_argument("--eboot", default=None)
+    ap.add_argument("--smoke", default=None, help="show the window once, write what it found into this file, end")
     a = ap.parse_args(argv)
-    window(Patcher(Path(a.eboot) if a.eboot else default_eboot()))
+    if sys.platform == "darwin":
+        os.environ["PATH"] = runner.homebrew_path(os.environ.get("PATH", os.defpath))
+    p = Patcher(Path(a.eboot) if a.eboot else default_eboot())
+    if a.smoke:
+        smoke(p, Path(a.smoke))
+    else:
+        window(p)
     return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

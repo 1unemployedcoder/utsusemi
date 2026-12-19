@@ -16,8 +16,9 @@
 #define US_DLG_HOST_FOCUS  (-1) // the slot the request names (the dialog's first focus)
 #define US_DLG_HOST_CANCEL (-2) // the player backs out
 
-// The utility's fields a save's subtitle and detail go to (the PSPSDK's SceUtilitySavedataSFOParam savedataTitle and
-// detail, which dlg_psp.c copies them into).
+// The utility's fields a save's title, subtitle and detail go to (the PSPSDK's SceUtilitySavedataSFOParam title,
+// savedataTitle and detail, which dlg_psp.c copies them into).
+#define US_DLG_HOST_TITLE_BYTES    128u
 #define US_DLG_HOST_SUBTITLE_BYTES 128u
 #define US_DLG_HOST_DETAIL_BYTES   1024u
 
@@ -41,6 +42,7 @@ typedef struct us_dlg_host_seen_t {
                                                // section 2: the utility needs it)
     int32_t language;                          // the language it was started with
     bool cross_confirms;                       // the confirm button it was started with
+    char title[US_DLG_HOST_TITLE_BYTES];       // the request's title ("": it has none, as a load's must not)
     char subtitle[US_DLG_HOST_SUBTITLE_BYTES]; // a save mode's subtitle as the utility's field holds it ("": a load)
     char detail[US_DLG_HOST_DETAIL_BYTES];     // and its detail
 } us_dlg_host_seen_t;

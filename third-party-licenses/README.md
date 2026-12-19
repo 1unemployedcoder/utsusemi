@@ -15,11 +15,19 @@ covers a file of this repository; the repository's own licences are in `../LICEN
 | `newlib/` | newlib (libc, libm) | `COPYING.NEWLIB` |
 | `noto-sans/` | Noto Sans, the provisional Latin face (SIL OFL 1.1; decision D2 of wave 3) | `LICENSE` |
 | `noto-sans-jp/` | Noto Sans JP, the provisional CJK face (SIL OFL 1.1; decision D2 of wave 3) | `LICENSE` |
+| `freetype/` | FreeType, inside the player's bundle in freetype-py's wheel (the FreeType licence) | `LICENSE` |
+| `harfbuzz/` | HarfBuzz, inside the player's bundle in freetype-py's wheel ("Old MIT") | `COPYING` |
 
 The two library notices are copied byte for byte from the pinned PSPDEV release (`../tools/versions.toml`),
 where they live under `psp/share/licenses/`; the folder names follow PSPDEV's own
 `psp-create-license-directory`. That tool also adds pthread-embedded, which the engine does not
 link (ADR-0089, checked by `lint.py link`), so it is absent here.
+
+FreeType and HarfBuzz are compiled into the library freetype-py's wheel carries (the versions its
+`setup-build-freetype.py` names, checked by `bundle.py check`), and the wheel holds the text of neither: these are the
+files `docs/FTL.TXT` (tag `VER-2-13-2`) and `COPYING` (tag `8.3.0`) of their repositories, byte for byte. The texts of
+the bundle's other parts (CPython and what it links, the Python packages) come from their own pinned archives
+(`../tools/bundlekit/assemble.py`).
 
 The fonts the font pack is made from are not in this repository either: `tools/setup.sh --install`
 fetches them from the URLs pinned in `../tools/versions.toml` (`[font_latin]`, `[font_cjk]`, `[font_latin_bold]`, `[font_cjk_bold]`) and the

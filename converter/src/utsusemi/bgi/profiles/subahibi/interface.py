@@ -102,6 +102,11 @@ TITLE_SIBLINGS = (
     "b071f534653371fc", "b98830346a77d5c7", "c231cb346f600ad2", "cb48063474a46e9d", "8dcc49345193e410",
 )  # fmt: skip
 TITLE_COLUMN = (416, 498, 80)  # x, the first button's y, the step
+# the logo's box in the background (x0, y0, x1, y1 past the last), measured on the copy: every strong edge above the
+# copyright line lies in it (the rest is a smooth ramp)
+TITLE_LOGO = (195, 148, 1088, 394)
+# the game's name as the PSP shows it (the program's title and the saves': the owner's request of 2026-12-19)
+GAME_TITLE = "Subarashiki Hibi ~Furenzoku Sonzai~"
 
 # The in-game menu (e3dd504bb9e48c4b:598-813): three strips of the whole screen, as shown, under the cursor and pressed
 # (86d9900af0b5c98f:64-74), each holding the column's ten buttons, 388 x 80 from y 38 at x 0, in the order the menu
@@ -182,6 +187,9 @@ JP_BUTTON_SHOWN, JP_BUTTON_CURSOR = 0, 2
 # measured: kept whole).
 JP_TITLE_BACKGROUND = "82542b4374857e59"
 JP_TITLE_BAND = 12
+# the logo's box in the background (x0, y0, x1, y1 past the last), measured on the copy by the density of its strong
+# edges against the art around it: rows 42 to 288, columns 48 to 656, the last rows rounded up to 300
+JP_TITLE_LOGO = (48, 42, 656, 300)
 JP_TITLE_BUTTONS = {
     "title_new_game": "bdbc7969aa4f677f",
     "title_load": "b4a65e69a50b3a14",

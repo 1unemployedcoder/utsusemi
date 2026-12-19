@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 import pytest
+from utsusemi.cli import xmbart
 
 import package as pk
 import reftraces as rt
@@ -190,6 +191,7 @@ def fake(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> pk.Copies:
 
     monkeypatch.setattr(ex, "write_expect", write)
     monkeypatch.setattr(spk, "directory", lambda p: p)
+    monkeypatch.setattr(xmbart, "program", lambda eboot, game, facts: f"{eboot} of {game} {facts.name}".encode())
     import slicekit.hostrun as shr
 
     monkeypatch.setattr(shr, "parse", lambda lines: type("R", (), {"ops": [tuple(x.split()[1:]) for x in lines]}))
@@ -229,7 +231,8 @@ def test_run_chains_its_stages_and_leaves_the_card_tree(fake: pk.Copies) -> None
     assert (fake.out / "data" / "jp" / "trace-skip").is_dir() and (fake.out / "data" / pk.STAMP).is_file()
     tree = fake.out / "tree" / "PSP" / "GAME" / pk.TITLE
     assert sorted(p.name for p in tree.iterdir()) == ["EBOOT.PBP", "voice00.usp"]
-    assert (tree / "EBOOT.PBP").resolve() == (fake.out / "eboots" / "perf" / "EBOOT.PBP").resolve()
+    perf = fake.out / "eboots" / "perf" / "EBOOT.PBP"
+    assert (tree / "EBOOT.PBP").read_bytes() == f"{perf} of {fake.game} jp".encode()  # as make-psp dresses it
     assert json.loads((fake.out / "package.json").read_text())["ok"]
 
 

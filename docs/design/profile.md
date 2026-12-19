@@ -18,6 +18,9 @@ framing decisions, `framing.json`, validated and written atomically; `tools/game
 gate's denylist of game names, `names.json`, through the same validating writer (its `--check`);
 `tools/steamprofile.py write` writes `hints-steam.json` and `framing-steam.json` (its `--check`, the regeneration
 check); the menu-review page (`utsusemi menu-review`) writes `menu_offsets.json` (`utsusemi.ir.menupos`'s validation);
+the picture-review page (`utsusemi picture-review`) has no table of its own: it writes the owner's choices into the
+rows of `pictures.json` (`Table.decider`; `utsusemi.bgi.picture_choices`, validated and atomic), which `align`, that
+table's writer, reads back and keeps;
 `tools/shipmeasured.py` writes `measured.json` (its `--check`).
 A file no writer declares fails every one of these checks.
 
@@ -25,7 +28,7 @@ A file no writer declares fails every one of these checks.
 |---|---|---|
 | `alignment/en/<hash>.json`, `alignment/kohd/<hash>.json` (the hash of the file's name), `alignment/summary.json` | the EN <-> JP alignment of every text unit (offsets, the hashes of the voice IDs, keyed text hashes, the translated side's own cursor placements as coordinates: `en_cursor`, format `utsusemi-alignment/3`) and its coverage | the copies' scenario files |
 | `ui.json` | the UI-visible strings and pictures the port must render (files by the hashes of their names, pictures by the hashes of their source keys) | the copies' scenario files and pictures |
-| `pictures.json` | the class, source copy and review reason of every picture that differs between the copies (ADR-0088), by the hashes of its lookup group and label | the copies' pictures |
+| `pictures.json` | the class, source copy and review reason of every picture that differs between the copies (ADR-0088), by the hashes of its lookup group and label, and who decided the source over the class: the owner, or the port's interface for a picture it lays out | the copies' pictures; the owner, through the picture-review page |
 | `decode.json` | per copy (JP, EN), the decode digest — a SHA-256 over the SHA-256 of every decoded CompressedBG picture and BF_Movie frame, in archive order (`utsusemi.bgi.decode_digest`) — and the count of its items of each kind; no per-entry hash, no name (INV-CONV-5, [T-DECODE-ID](testing.md#t-decode-id)) | the copies' inventories (their decode pass) |
 | `hints.json` | per picture the timeline shows, by the FNV-1a 64 of its source key: the copy shown, its size, its face boxes and its text regions in its own pixels (decisions D2 and D3 of wave 4; `utsusemi.bgi.hints`; the detector `utsusemi.bgi.faces`) | the copies' pictures, through `utsusemi align --shown` (the shown pictures: `utsusemi lower`'s `shown.json`) |
 | `framing.json` | per shot, by its stable name (its unit's file hash and the source offset of its transition's command, or of the last source-command op before a transition no command made with its ordinal after it; `utsusemi.ir.framing.names`, ruling W4-R5): the owner's camera, its mode and offsets, and whether he decided it for that shot alone over its review group's decision (decision D5 of wave 4; `utsusemi.bgi.decisions`); per movie, by the FNV-1a 64 of its source key, the owner's aspect: the crop of a band (its first source row; none: the middle), a stretch or a fit with bars (ADR-0035, ruling LR-144) | the owner, through the frame-review page |

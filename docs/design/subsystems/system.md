@@ -73,7 +73,8 @@ its own reason so none depends on an unseen document.
   [r:check2:sys.save.dialog_roundtrip=pass], [r:check2:sys.save.files_ok=pass]). Without the key
   every save failed with 0x80110388 (`bench/src/systest.c:41-60`).
 - ICON0 = the scene as it was when the menu opened (read from VRAM through the uncached mirror,
-  scaled to 144×80 [r:check2:sys.save.icon0_w=144] [r:check2:sys.save.icon0_h=80]); title "Subarashiki Hibi"; subtitle = the scene name; detail = comment,
+  scaled to 144×80 [r:check2:sys.save.icon0_w=144] [r:check2:sys.save.icon0_h=80]); title = the game's name (`US_APP_GAME_TITLE`; no load
+  request carries one, so a save made under another title loads); subtitle = the scene name; detail = comment,
   in-game date, play time. The scene name and the comment are the save list's strings (`formats.toml`
   `[text.strings]`: the text the `SAVE_INFO` ops set, UTF-8, keyed by the op's site), which ui finds by the site
   keys of play's info, so after a load too (ruling LR-74). The icon's look is Check 3 item 7e.

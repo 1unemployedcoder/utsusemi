@@ -347,20 +347,20 @@ def test_the_profile_document_and_the_review_list(tmp_path: Path) -> None:
     rows = cast(list[list[Any]], doc["rows"])
     assert sorted(r[:2] for r in rows) == sorted([g, name_hash(s.name)] for s in sources)
     bad_rows = [
-        [g, "pic", "ui", "text", "en", None],  # a name, not its hash
-        ["data02xxx.arc", n, "ui", "text", "en", None],  # a lookup group, not its hash
-        [g, n, "ui", "text", "jp", None],  # not the class's source
-        [g, n, "ui", "text", "en", "cg_text"],  # listed for review, yet the EN picture
-        [g, n, "ui", "text", "jp", "cg_text"],  # the CG reason outside the CGs
-        [g, n, "event_cg", "mosaic", "jp", "unstable"],  # not a pair a decision gives
-        [g, n, "a category", "text", "en", None],
+        [g, "pic", "ui", "text", "en", None, None],  # a name, not its hash
+        ["data02xxx.arc", n, "ui", "text", "en", None, None],  # a lookup group, not its hash
+        [g, n, "ui", "text", "jp", None, None],  # not the class's source
+        [g, n, "ui", "text", "en", "cg_text", None],  # listed for review, yet the EN picture
+        [g, n, "ui", "text", "jp", "cg_text", None],  # the CG reason outside the CGs
+        [g, n, "event_cg", "mosaic", "jp", "unstable", None],  # not a pair a decision gives
+        [g, n, "a category", "text", "en", None, None],
     ]
     for row in bad_rows:
         assert profile_schema.validate("pictures.json", doc | {"rows": [row]}), row
-    good = [g, n, "event_cg", "unclassified", "jp", "unstable"]
+    good = [g, n, "event_cg", "unclassified", "jp", "unstable", None]
     assert profile_schema.validate("pictures.json", doc | {"rows": [good]}) == []
     flips = ("step_share=0.8: unclassified",)
     review = ps.review_markdown(
         [ps.Source("data02xxx.arc", "pic_b", "event_cg", ps.Decision("unclassified", "unstable", flips))]
     )
-    assert "| data02xxx.arc | pic_b | event_cg | unclassified | unstable | step_share=0.8: unclassified |" in review
+    assert "| data02xxx.arc | pic_b | event_cg | unclassified | unstable | step_share=0.8: unclassified | - |" in review

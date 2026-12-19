@@ -1,0 +1,104 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "picture-review.json",
+ "title": "utsusemi picture-review --json",
+ "description": "The picture review page served on 127.0.0.1 until stopped (Ctrl-C): the pictures that differ between the copies and that the classifier left to the owner's eye; his choices written into the profile's pictures.json. The document comes when the server stops.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "command",
+  "ok",
+  "exit"
+ ],
+ "allOf": [
+  {
+   "$ref": "common.json#/$defs/outcome"
+  }
+ ],
+ "properties": {
+  "command": {
+   "const": "picture-review"
+  },
+  "ok": {
+   "type": "boolean",
+   "description": "true exactly when exit is 0"
+  },
+  "exit": {
+   "$ref": "common.json#/$defs/exit"
+  },
+  "error": {
+   "$ref": "common.json#/$defs/error"
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "decided",
+    "left",
+    "no_effect",
+    "pictures",
+    "profile",
+    "series",
+    "to_decide",
+    "url",
+    "written"
+   ],
+   "properties": {
+    "url": {
+     "type": "string",
+     "description": "where the page was served (127.0.0.1 only)"
+    },
+    "pictures": {
+     "$ref": "common.json#/$defs/count",
+     "description": "pictures listed for the owner's eye (pictures.json's reviews, the interface's own re-check apart)"
+    },
+    "to_decide": {
+     "$ref": "common.json#/$defs/count",
+     "description": "of them, the pictures whose choice changes what the PSP shows"
+    },
+    "series": {
+     "$ref": "common.json#/$defs/count",
+     "description": "their series: variants of one illustration that differ in the same place, decided together"
+    },
+    "no_effect": {
+     "type": "object",
+     "additionalProperties": {
+      "$ref": "common.json#/$defs/count"
+     },
+     "description": "the pictures no choice changes, by why (the menus' art, the choices' buttons, shown nowhere, an EN picture that does not fit its place)"
+    },
+    "decided": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "en",
+      "jp"
+     ],
+     "properties": {
+      "jp": {
+       "$ref": "common.json#/$defs/count",
+       "description": "the JP picture"
+      },
+      "en": {
+       "$ref": "common.json#/$defs/count",
+       "description": "the EN picture"
+      }
+     },
+     "description": "of the pictures to decide, those with the owner's choice when the server stopped, by copy"
+    },
+    "left": {
+     "$ref": "common.json#/$defs/count",
+     "description": "of the pictures to decide, those without a choice then (they keep the JP picture)"
+    },
+    "written": {
+     "$ref": "common.json#/$defs/count",
+     "description": "choices written while it served"
+    },
+    "profile": {
+     "type": "string",
+     "description": "the game profile folder whose pictures.json the page writes"
+    }
+   }
+  }
+ }
+}

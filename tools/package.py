@@ -33,7 +33,8 @@ its own middle (one middle per package, never run twice), beside the EBOOTs' bui
 frame-counter build); a package made of what the last one was
 (OUT/made-of.json: the converter's files with the specs and pins, the inputs' bytes, the measured times' bytes, the
 timeline's tool code) is not converted again: an iteration of the runtime alone rebuilds the EBOOTs and checks them.
-Then the card tree OUT/tree (PSP/GAME/utsusemi: the frame-counter build's EBOOT and the packs, links) for `tools/psp.sh
+Then the card tree OUT/tree (PSP/GAME/utsusemi: the frame-counter build's EBOOT, with the game's name and title
+pictures as make-psp gives the product's, and the packs, links) for `tools/psp.sh
 deploy --port N --build OUT/tree`, which may start now; then `slice.py hostrun` beside `slice.py smoke`, the smoke in
 RUN/smoke (RUN = OUT/slice) with the timeline's steps, so it never reads a host run half written, and once both ended
 the smoke's trace against the host run's op for op (`slicekit.hostrun.same_run`, INV-SCR-4: what `smoke` checks when
@@ -78,6 +79,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from utsusemi.cli import xmbart
 from utsusemi.common import codedigest, lifetime
 
 from reftraces import TRACE_GLOB, TRACES, RefusedError, reference_traces
@@ -454,7 +456,8 @@ def run(c: Copies) -> dict[str, Any]:
         return r.doc()
     tree = out / "tree" / "PSP" / "GAME" / TITLE  # the deploy may start now, beside the host run and the smoke
     tree.mkdir(parents=True)
-    (tree / "EBOOT.PBP").symlink_to(eboots / "perf" / "EBOOT.PBP")
+    perf, facts = eboots / "perf" / "EBOOT.PBP", xmbart.EN if c.en_game is None else xmbart.JP
+    (tree / "EBOOT.PBP").write_bytes(xmbart.program(perf, c.game, facts))  # the game's name and pictures: make-psp's
     for f in sorted(pkg.glob("*.usp")):
         (tree / f.name).symlink_to(f)
     r.add(Stage("tree", True, 0.0, str(out / "tree")))

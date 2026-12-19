@@ -107,6 +107,23 @@ def jp_menu_pictures(game: Path, archive: str = SYSTEM_ARCHIVE) -> dict[str, Byt
     return _pictures(game, set(jp_menu_names()), archive)
 
 
+def gallery_names() -> list[str]:
+    """The name hashes of the gallery's pictures in the JP copy's system archive (the profile's)."""
+    from .profiles.subahibi import interface as pi
+
+    return [pi.JP_TITLE_BUTTONS["title_gallery"], *pi.GALLERY_COLUMN.values(), pi.CG_BACKGROUND, pi.CG_LABEL,
+            pi.CG_FRAME, *pi.CG_TAB_STRIPS, pi.REPLAY_BACKGROUND, pi.REPLAY_LABEL, pi.REPLAY_FRAME,
+            *pi.REPLAY_TAB_STRIPS, pi.MUSIC_BACKGROUND, *pi.MUSIC_SHEETS]  # fmt: skip
+
+
+def drawn_names() -> dict[str, frozenset[str]]:
+    """The copies ("jp", "en") whose pictures of the system archive the HD mode's interface draws, by name hash: its
+    menus and gallery the JP copy's (rulings LR-330, LR-336), its window pieces the EN copy's."""
+    jp = {*jp_menu_names(), *gallery_names()}
+    en = {p.name for p in PIECES.values()}
+    return {n: frozenset({"jp"} if n not in en else {"en"} if n not in jp else {"jp", "en"}) for n in jp | en}
+
+
 def pictures(game: Path, names: list[str], archive: str = SYSTEM_ARCHIVE) -> dict[str, Bytes]:
     """The pictures of name hashes `names` from a copy's system archive (either copy's: the gallery's are the JP
     copy's, ruling LR-330), straight RGBA by name hash; a picture the archive lacks fails."""

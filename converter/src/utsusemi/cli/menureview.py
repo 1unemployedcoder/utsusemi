@@ -9,21 +9,18 @@ has none) to get every button's place before them, and shows each menu screen at
 overlays the owner moves (one, or the screen's whole group), starting from the profile's offsets. Save writes the
 offsets (`ir.menupos.write`: validated, atomic; the other source's kept) after the conversion's own check of them
 (`ir.menupos.check`: no button off the screen or over another), so a saved table is one the next conversion takes.
-Pictures exist only in memory and in the responses. A POST must carry the page's token (made when the server starts)
-and name this server as its host, so no other page can write the table. The command prints one document when the
-server stops (Ctrl-C): where it served and what was saved."""
+Pictures exist only in memory and in the responses, which only this page gets (`cli.loopback`). The command prints one
+document when the server stops (Ctrl-C): where it served and what was saved."""
 
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import secrets
-import sys
 import threading
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -35,13 +32,12 @@ from ..common import JsonObject, JsonValue
 from ..gen import formats as gf
 from ..gen import params
 from ..ir import menupos
-from . import menuart
+from . import loopback, menuart
 from .report import Report, UsageError, add_json, path_text
 
 if TYPE_CHECKING:
     from .report import Sub
 
-HOST = "127.0.0.1"
 Bytes = npt.NDArray[np.uint8]
 ROLE_NAMES = {v: k[len("UI_ART_ROLES_") :].lower() for k, v in vars(gf).items() if k.startswith("UI_ART_ROLES_")}
 SECTOR = gf.META_SECTOR
@@ -344,62 +340,38 @@ class Review:
         return {"saved": sources.get(self.layout.source, {})}
 
 
-def handler(review: Review, port: Callable[[], int]) -> type[BaseHTTPRequestHandler]:
-    class Handler(BaseHTTPRequestHandler):
-        def log_message(self, format: str, *args: Any) -> None:
-            return  # no request log
+def handler(review: Review) -> type[loopback.Page]:
+    class Handler(loopback.Page):
+        token = review.token
 
-        def _send(self, code: int, body: bytes, kind: str) -> None:
-            self.send_response(code)
-            self.send_header("Content-Type", kind)
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(body)
-
-        def _json(self, code: int, doc: JsonObject) -> None:
-            self._send(code, common.json_dumps(doc).encode("ascii"), "application/json")
-
-        def _ours(self) -> bool:
-            here = f"{HOST}:{port()}"
-            origin = self.headers.get("Origin")
-            return self.headers.get("Host") == here and origin in (None, f"http://{here}")
-
-        def do_GET(self) -> None:
-            if not self._ours():
-                return self._json(403, {"error": "not this server's host"})
+        def get(self) -> None:
             if self.path == "/":
                 from .menureview_page import render
 
-                return self._send(200, render(review.token), "text/html; charset=utf-8")
+                return self.send(200, render(review.token), loopback.HTML)
             if self.path == "/api/layout":
-                return self._json(200, review.listing())
+                return self.send_json(200, review.listing())
             m = re.fullmatch(r"/pic/([0-9]{1,6})\.png", self.path)
             png = review.png(int(m.group(1))) if m else None
             if png is None:
-                return self._json(404, {"error": "no such picture"})
-            return self._send(200, png, "image/png")
+                return self.send_json(404, {"error": "no such picture"})
+            return self.send(200, png, loopback.PNG)
 
-        def do_POST(self) -> None:
-            ours = self._ours() and self.headers.get("X-Token") == review.token
-            if self.path != "/api/save" or not ours:
-                return self._json(403, {"error": "refused: not this page"})
-            n = int(self.headers.get("Content-Length") or 0)
+        def post(self) -> None:
+            if self.path != "/api/save":
+                return self.send_json(403, {"error": "refused: not this page"})
             try:
-                doc = review.save(json.loads(self.rfile.read(min(n, 1 << 20)) or b"null"))
+                doc = review.save(self.body(1 << 20))
             except (MenuReviewError, menupos.MenuPosError, ValueError) as e:
-                return self._json(400, {"error": str(e)})
-            return self._json(200, doc)
+                return self.send_json(400, {"error": str(e)})
+            return self.send_json(200, doc)
 
     return Handler
 
 
 def serve(review: Review, port: int = 0) -> ThreadingHTTPServer:
     """The server bound to 127.0.0.1 (port 0: a free one), not yet serving."""
-    box: list[ThreadingHTTPServer] = []
-    server = ThreadingHTTPServer((HOST, port), handler(review, lambda: box[0].server_address[1]))
-    box.append(server)
-    return server
+    return loopback.serve(handler(review), port)
 
 
 def cmd_menu_review(a: argparse.Namespace) -> Report:
@@ -414,18 +386,11 @@ def cmd_menu_review(a: argparse.Namespace) -> Report:
     review = Review(layout, root)
     review.current()  # a table that is not one fails before the page is served
     server = serve(review, a.port)
-    url = f"http://{HOST}:{server.server_address[1]}/"
-    print(f"menu-review: serving {url} (Ctrl-C stops)", flush=True, file=sys.stderr)
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        server.server_close()
+    loopback.run(server, "menu-review")
     saved = menupos.document({layout.source: review.current()})["sources"]
     assert isinstance(saved, dict)
     moved = saved.get(layout.source, {})
-    result: JsonObject = {"url": url, "source": layout.source, "screens": len(layout.screens),
+    result: JsonObject = {"url": loopback.url(server), "source": layout.source, "screens": len(layout.screens),
                           "buttons": len(layout.buttons()), "saves": review.saves,
                           "screens_moved": len(moved) if isinstance(moved, dict) else 0,
                           "profile": path_text(root)}  # fmt: skip

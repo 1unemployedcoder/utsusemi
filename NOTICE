@@ -29,6 +29,10 @@ Third-party parts that a build or a release carries but that are not files of th
   AGENTS.md).
 - Python packages the converter's lock pins (converter/uv.lock), installed by uv, each under its own
   licence.
+- The player's bundle (tools/bundle.py) also carries CPython with the libraries it links
+  (python-build-standalone, the build pinned in tools/versions.toml), fontTools, freetype-py (with
+  FreeType and HarfBuzz inside) and NumPy. Each one's licence text is in the bundle's folder
+  licenses/. The bundle carries no ffmpeg, LAME or x264.
 
 Subarashiki Hibi and its contents belong to their rights holders. No part of the game is in this
 repository. The converter reads the user's own copies on the user's machine.

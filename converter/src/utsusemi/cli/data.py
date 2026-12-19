@@ -145,7 +145,7 @@ def _misfits(path: str | None, root: Path) -> set[tuple[str, str]]:
     """The placement check's misfits (the hashes of the lookup group and label) that pictures.json lists for review
     (`placement`): those of `--placements` (`utsusemi lower`'s placements.json: the check's result, recorded), else the
     ones the profile's pictures.json already lists (kept, as decode.json keeps its digests)."""
-    from ..bgi import profile_schema
+    from ..bgi import picture_choices as pc
     from .placement import PLACEMENTS_FORMAT
 
     if path is not None:
@@ -154,12 +154,34 @@ def _misfits(path: str | None, root: Path) -> set[tuple[str, str]]:
         if not isinstance(rows, list):
             raise common.ConverterError(f"{path} is not a {PLACEMENTS_FORMAT} document")
         return {(str(r[0]), str(r[1])) for r in rows}
-    p = root / "pictures.json"
-    if not p.is_file():
+    if not (root / pc.TABLE).is_file():
         return set()
-    doc = json.loads(p.read_text(encoding="ascii"))
-    col = {c: i for i, c in enumerate(doc.get("columns") or profile_schema.PICTURE_COLUMNS)}
-    return {(r[col["group"]], r[col["name"]]) for r in doc.get("rows") or [] if r[col["review"]] == "placement"}
+    return {(str(r[pc.GROUP]), str(r[pc.NAME])) for r in pc.rows(root)[1] if r[pc.REVIEW] == "placement"}
+
+
+def _sources(
+    a: argparse.Namespace, root: Path, copies: tuple[Path, Path], pictures: tuple[Pictures, Pictures], key: ProfileKey
+) -> tuple[tuple[Source, ...], list[str]]:
+    """The source of every picture that differs between the copies (pictures.json's rows) and the problems: the
+    classifier's (`picture_sources`), the placement check's misfits, the interface's layout over the pictures it lays
+    out, and the owner's choices the profile holds over them all."""
+    from ..bgi import interface, picture_choices, picture_sources, ui
+    from ..bgi.profiles.subahibi.interface import SYSTEM_ARCHIVE
+
+    bad = []
+    found = picture_sources.classify_copies(*copies, ui.differing(*pictures), key)
+    found, unmatched = picture_sources.placed(picture_sources.awaiting_layout(found), _misfits(a.placements, root))
+    if unmatched and a.placements:
+        bad.append(f"placements: {unmatched} misfits name no picture whose decision takes the EN picture")
+    found = picture_sources.laid_out(found, interface.drawn_names(), SYSTEM_ARCHIVE)
+    table = root / picture_choices.TABLE
+    found, lost = picture_sources.chosen(found, picture_choices.read(root) if table.is_file() else {})
+    if lost:
+        bad.append(
+            f"{picture_choices.TABLE}: {lost} of the owner's choices names no picture that differs between these "
+            "copies; not dropped: take it back on the picture-review page or give the copies it was made on"
+        )
+    return found, bad
 
 
 def _publishable(tables: dict[str, common.JsonObject], root: Path, res: Result) -> tuple[list[str], int]:
@@ -240,7 +262,7 @@ def _texts_out(out: Path, res: Result, ui_doc: common.JsonObject) -> None:
 
 
 def cmd_align(a: argparse.Namespace) -> Report:
-    from ..bgi import align, decode_digest, faces, openbgi, picture_sources, profile, ui
+    from ..bgi import align, decode_digest, faces, hints, openbgi, picture_sources, profile, ui
     from ..bgi.profiles.subahibi.judgements import DEBUG_FILES, KOHD_CROSS_FILES, KOHD_FILE, KOHD_README
 
     jp = common.existing(a.jp, "JP copy", folder=True)
@@ -258,17 +280,16 @@ def cmd_align(a: argparse.Namespace) -> Report:
     res = align.run(jp, en, binary, kohd, set(DEBUG_FILES), KOHD_CROSS_FILES, (KOHD_FILE, KOHD_README), root)
     jp_pics, en_pics = ui.picture_index(jp, res.key), ui.picture_index(en, res.key)
     ui_doc = ui.build(res, jp_pics, en_pics)
-    sources = picture_sources.classify_copies(jp, en, ui.differing(jp_pics, en_pics), res.key)
-    sources, unmatched = picture_sources.placed(picture_sources.awaiting_layout(sources), _misfits(a.placements, root))
+    sources, bad = _sources(a, root, (jp, en), (jp_pics, en_pics), res.key)
     tables = dict(res.tables) | {"ui.json": ui_doc, "pictures.json": picture_sources.document(sources)}
     tables[DECODE_TABLE] = decode_digest.document(digests)
     hints_doc, hint_counts = _hints(a, root, (jp, en), (jp_pics, en_pics, list(sources)), res.key)
     if hints_doc is not None:
         tables[HINTS_TABLE] = hints_doc
+        bad += hints.behind(hints_doc, jp_pics, sources, res.key)
     # everything is searched before anything is written (P-REPO-1): the tables as they would be written
-    bad, n_hits = _publishable(tables, root, res)
-    if unmatched and a.placements:
-        bad.append(f"placements: {unmatched} misfits name no picture whose decision takes the EN picture")
+    unpublishable, n_hits = _publishable(tables, root, res)
+    bad += unpublishable
     copy_check = None
     if a.check:
         skipped = _skipped(root, from_profile, kohd is None)
@@ -320,6 +341,7 @@ def cmd_align(a: argparse.Namespace) -> Report:
         "copy_check": copy_check,
         "pictures": classes,
         "pictures_for_review": review,
+        "pictures_decided": picture_sources.decided_counts(sources),
         "profile_key_check": res.key.check_value(),
         "decode_digests": {c: d.as_json() for c, d in digests.items()},
         "hints": hint_counts,

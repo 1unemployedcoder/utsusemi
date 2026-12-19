@@ -2,7 +2,7 @@
 # Copyright (c) 2026 The Utsusemi Authors
 # Own work.
 """`utsusemi` command line: list, extract, inventory, census, play, trace, playthrough, evidence,
-coverage, commands, align, budget, lower, convert, frame-review, menu-review.
+coverage, commands, align, budget, lower, convert, frame-review, menu-review, picture-review.
 
 Every command takes --json and then prints exactly one JSON document (common.json_dump; schema
 spec/schemas/cli/<command>.json) instead of prose - for a usage error, a missing or unreadable input
@@ -12,7 +12,8 @@ the help is prose), 3 missing input: a file, folder or tool that is absent or ca
 (docs/design/subsystems/converter.md section 7). Every command that writes refuses an output directory
 inside the repository: game data and anything derived from it never enter it. The one exception is the game profile
 (utsusemi/bgi/profiles/subahibi/): `align` writes its content-free tables there, each validated first
-against a schema without any field a text could sit in (bgi.profile_schema.validate).
+against a schema without any field a text could sit in (bgi.profile_schema.validate), and the review pages the
+owner's decisions into the tables declared theirs.
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ from collections.abc import Sequence
 from typing import NoReturn
 
 from .. import common
-from . import convert, data, front, ir, makepsp, menureview, oracle, review
+from . import convert, data, front, ir, makepsp, menureview, oracle, picreview, review
 from .report import Parser, Report, UsageError
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_MISSING = 0, 1, 2, 3
@@ -49,6 +50,7 @@ ADDERS = (
     makepsp.add_make_psp,
     review.add_frame_review,
     menureview.add_menu_review,
+    picreview.add_picture_review,
 )
 
 

@@ -35,7 +35,7 @@ if TYPE_CHECKING:
     from .report import Sub
 
 BYTECODE = common.REPO_ROOT / "spec" / "bytecode.toml"
-FONTS = common.REPO_ROOT / ".tools" / "fonts"
+FONTS = common.FONTS_DIR
 # ops a later pass produces, not the lowering (decision D7: their use_min is checked when their producer lands)
 LATER = {"PAGE": "ir.layout", "CAMERA": "framing", "PRELOAD": "preload", "PRELOAD_FOR": "convert", "OBJ_MASK": "masks"}
 

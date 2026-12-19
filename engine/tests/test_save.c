@@ -575,6 +575,27 @@ static void test_safe_point_frames(void) {
     US_TEST_CHECK(ts_card_get("SYSA") && s_ts.card_bytes > 0u && waited_save_writes_the_card());
 }
 
+// A save made under another title loads: no load request names one (the utility finds a save by the game's name, the
+// save's and the key), so the title a later build gives its saves leaves the older ones as they are.
+static void test_a_save_under_another_title_loads(void) {
+    ts_boot(true);
+    owners_register();
+    us_save_meta_t meta = TS_META;
+    meta.title = "Utsusemi"; // the title every save had before the owner named the game's
+    us_save_start(US_SAVE_QUICK_SAVE, &meta);
+    us_save_outcome_t out = {.err = US_E_ASSERT};
+    for (uint32_t n = 0; us_save_update(&out) && n < 1000u; n++) {
+    }
+    US_TEST_CHECK(out.err == US_OK && strcmp(us_dlg_host_seen().title, "Utsusemi") == 0);
+    const uint32_t kept = s_pos.value[0];
+    s_pos.value[0] = kept + 1;
+    out = ts_run(US_SAVE_QUICK_LOAD, 0);
+    US_TEST_CHECK(out.err == US_OK && s_pos.value[0] == kept && us_dlg_host_seen().title[0] == '\0');
+    US_TEST_CHECK(ts_run(US_SAVE_QUICK_SAVE, 1u).err == US_OK); // the next save, under this build's title
+    US_TEST_CHECK(strcmp(us_dlg_host_seen().title, TS_META.title) == 0);
+    US_TEST_CHECK(ts_run(US_SAVE_QUICK_LOAD, 0).err == US_OK && us_dlg_host_seen().title[0] == '\0');
+}
+
 // Updates of the running request, each with the word (`still`, `urged`), until the utility starts once more than
 // `starts` or `n` updates have run: the updates it took (n + 1 when it did not start).
 static uint32_t updates_to_start(uint32_t starts, bool still, bool urged, uint32_t n) {
@@ -689,5 +710,6 @@ int main(void) {
     test_safe_point_frames();
     test_still_start();
     test_still_probes();
+    test_a_save_under_another_title_loads();
     return us_test_result("test_save");
 }

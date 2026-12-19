@@ -18,8 +18,10 @@ The steps, each one of the converter's own commands on folders under OUT/work (o
    profile was made from is refused by its key check value, an EN or KoHD copy by its scenario files' hashes, either
    by its decode digest (each failure names its check) - and the texts aligned;
 5. `channels` of the JP copy's sounds; 6. `convert` (the profile's pacing and measured times);
-7. the card's folder OUT/PSP/GAME/utsusemi: the EBOOT (refused unless it is the product build, by its PARAM.SFO
-   title) and the packs, copied.
+7. the card's folder OUT/PSP/GAME/utsusemi: the program and the packs, copied.
+Between 0 and 1 the card's program is made (`cli.xmbart`): the EBOOT given (refused unless it is the product build, by
+its PARAM.SFO title) under the game's title, with an icon and a background from the copy's title screen, so a copy
+without that picture is refused before the long steps.
 With --progress every step's start and end is one JSON line on stderr ({"step", "of", "name", "state"}), what the
 patcher window shows. Exit 0 made; 1 a step failed or a copy was refused; 2 usage; 3 a missing input."""
 
@@ -34,6 +36,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .. import common
+from . import xmbart
 from .convert import FONTS
 from .report import Report, UsageError, add_json, path_text
 
@@ -43,8 +46,8 @@ if TYPE_CHECKING:
 VERSIONS = ("hd+steam", "steam")
 VERSIONS_SHOWN = {"hd+steam": "HD + Steam", "steam": "Steam"}
 TITLE = "utsusemi"  # the card's folder under PSP/GAME (engine: us_app_paths)
-HD_STEPS = ("identify", "inventory-jp", "inventory-en", "dispatch", "align", "channels", "convert", "card")
-STEAM_STEPS = ("identify", "inventory-en", "dispatch", "channels", "convert", "card")  # the EN copy alone
+HD_STEPS = ("identify", "program", "inventory-jp", "inventory-en", "dispatch", "align", "channels", "convert", "card")
+STEAM_STEPS = ("identify", "program", "inventory-en", "dispatch", "channels", "convert", "card")  # the EN copy alone
 STEPS = HD_STEPS
 PROFILE_ROOT: Path | None = None  # the game profile folder (None: bgi.profile.PROFILE_DIR; the tests give their own)
 EN_AUDIO = "not consumed: audio comes from JP"  # the EN copy's sounds (data-check's form)
@@ -125,12 +128,23 @@ def make(a: argparse.Namespace, run: Runner = run_command) -> Report:
         "--measured", str(measured), "--fonts", str(a.fonts), "--out", str(work / "package"),
         *(["--cache", str(a.cache)] if a.cache else []), *(["--workers", str(a.workers)] if a.workers else []),
     ]  # fmt: skip
+    made: list[bytes] = []  # the card's program, once its step has run
+
+    def program() -> Report:
+        game, facts = (jp, xmbart.JP) if jp is not None else (en, xmbart.EN)
+        try:
+            made.append(xmbart.program(eboot, game, facts))
+        except common.ConverterError as exc:
+            return Report(False, {}, (f"refused: {exc}",))
+        return Report(True, {}, ("the program under the game's name, its icon and background from the copy",))
+
     passes: list[tuple[str, list[str] | Callable[[], Report | None]]]
     steps: tuple[str, ...]
     if jp is None:  # the Steam mode: the EN copy alone, its own sound
         steps = STEAM_STEPS
         passes = [
             ("identify", lambda: _identify(a.version, None, en, None, root)),
+            ("program", program),
             ("inventory-en", lambda: _steam_inventory(run, en, inv_en, root)),
             ("dispatch", lambda: _write_census(work / "en" / "census", root, "en")),
             ("channels", ["channels", "--inventory", str(inv_en / "inventory.json"), "--game", str(en), "--out",
@@ -143,6 +157,7 @@ def make(a: argparse.Namespace, run: Runner = run_command) -> Report:
         inv_jp = work / "jp" / "inventory"
         passes = [
             ("identify", lambda: _identify(a.version, jp, en, kohd, root)),
+            ("program", program),
             ("inventory-jp", ["inventory", "--game", str(jp), "--out", str(inv_jp)]),
             ("inventory-en", ["inventory", "--game", str(en), "--out", str(inv_en), "--skip-audio", EN_AUDIO, "--jp",
                               str(jp)]),
@@ -174,7 +189,7 @@ def make(a: argparse.Namespace, run: Runner = run_command) -> Report:
             return Report(False, _result(out, a, name, None, failed), (*lines, *failed))
         progress(i, "done")
     progress(len(steps) - 1, "start")
-    card = _card(out, eboot, work / "package")
+    card = _card(out, made[0], work / "package")
     progress(len(steps) - 1, "done")
     lines.append(f"make-psp: copy {path_text(card.parent.parent)} onto the memory card's root (PSP/GAME/{TITLE})")
     return Report(True, _result(out, a, None, card), tuple(lines))
@@ -222,11 +237,11 @@ def _write_census(folder: Path, root: Path, copy: str = "jp") -> None:
         common.json_dump(census_doc(root, copy), f)
 
 
-def _card(out: Path, eboot: Path, package: Path) -> Path:
-    """OUT/PSP/GAME/utsusemi with the EBOOT and the packs, copied (a card takes files, not links)."""
+def _card(out: Path, eboot: bytes, package: Path) -> Path:
+    """OUT/PSP/GAME/utsusemi with the program and the packs, copied (a card takes files, not links)."""
     card = out / "PSP" / "GAME" / TITLE
     card.mkdir(parents=True)
-    shutil.copyfile(eboot, card / "EBOOT.PBP")
+    (card / "EBOOT.PBP").write_bytes(eboot)
     for f in sorted(package.glob("*.usp")):
         shutil.copyfile(f, card / f.name)
     return card

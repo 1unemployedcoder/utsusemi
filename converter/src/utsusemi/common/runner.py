@@ -47,6 +47,9 @@ TOOLS_ENV = "UTSUSEMI_TOOLS"
 ANY_HOMEBREW = "homebrew-any"  # a player's conversion: Homebrew's version of a tool when its pin's keg is absent
 FETCHED = "fetched"  # a player's conversion: the encoders fetched from their publishers (common.fetch; Windows)
 TOOLS_DIR = REPO_ROOT / ".tools"
+HOMEBREW_BIN = (Path("/opt/homebrew/bin"), Path("/usr/local/bin"))  # Apple silicon's, an Intel Mac's
+# Windows: a console program started by one without a console (the patcher's window) opens no console of its own
+NO_WINDOW: int = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 # what run() returns, for callers' annotations (only this module imports subprocess)
@@ -135,6 +138,26 @@ def brew_prefix() -> Path:
     return _brew_prefix(str(Path(brew).absolute()))
 
 
+def homebrew_path(path: str, bins: Sequence[Path] = HOMEBREW_BIN) -> str:
+    """The search path `path` with the first Homebrew of `bins` before the rest: an application the Finder starts gets
+    the system's folders only, and Homebrew's programs lie outside them."""
+    brew = next((str(b) for b in bins if (b / "brew").is_file()), None)
+    return path if brew is None else os.pathsep.join([brew, *(x for x in path.split(os.pathsep) if x != brew)])
+
+
+def homebrew_missing() -> list[str]:
+    """The formulas of a player's encoders (ffmpeg with ffprobe, lame, x264) whose programs Homebrew does not hold: on
+    PATH there is none, or one that lies outside the formula's keg. ToolMissingError without Homebrew."""
+    cellar = brew_prefix() / "Cellar"
+    out: dict[str, None] = {}
+    for name in ("ffmpeg", "ffprobe", "lame", "x264"):
+        tool, exe = TOOLS[name], default_path(name)
+        assert isinstance(tool, BrewTool)
+        if exe is None or not exe.resolve().is_relative_to(cellar / tool.formula):
+            out[tool.formula] = None
+    return list(out)
+
+
 def _brew_version(name: str, tool: BrewTool, exe: Path, pin: str) -> str:
     real = exe.resolve()
     cellar = brew_prefix() / "Cellar"
@@ -193,7 +216,10 @@ def start_converter(argv: Sequence[str]) -> subprocess.Popen[str]:
 
     if not argv or argv[0] != sys.executable:
         raise ConverterError(f"start_converter: {argv[:1]} is not this interpreter ({sys.executable})")
-    return subprocess.Popen(list(argv), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    return subprocess.Popen(
+        list(argv), stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace",
+        creationflags=NO_WINDOW,
+    )  # fmt: skip
 
 
 def _stamp(path: Path) -> dict[str, str]:
@@ -365,5 +391,6 @@ def run(
         text=text,
         timeout=timeout,
         env=dict(env) if env is not None else None,
+        creationflags=0 if output == "inherit" else NO_WINDOW,
         check=False,
     )
